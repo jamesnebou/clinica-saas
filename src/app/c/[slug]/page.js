@@ -1,5 +1,6 @@
 ﻿import { Fragment } from "react";
 import { CheckCircle2, ChevronDown, Clock, CreditCard, MapPin, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { PublicBookingForm } from "./booking-form";
@@ -542,8 +543,12 @@ export default async function PublicClinicPage({ params, searchParams }) {
             </div>
           </div>
         </div>
-        <div className="mx-auto mt-12 max-w-7xl border-t border-white/10 pt-8 text-center text-xs text-white/50">
-          © {year} {brandName}. Todos os direitos reservados.
+        <div className="mx-auto mt-12 flex max-w-7xl flex-col items-center gap-5 border-t border-white/10 pt-8 text-center text-xs text-white/50">
+          <p>© {year} {brandName}. Todos os direitos reservados.</p>
+          <div className="flex items-center gap-2 text-white/60">
+            <span>Feito pela</span>
+            <Image src="/nexawi-clinicas.png" alt="NexaWi Clínicas" width={92} height={40} className="h-auto w-[92px]" />
+          </div>
         </div>
       </footer>
 
