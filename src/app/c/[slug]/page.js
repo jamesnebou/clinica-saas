@@ -547,7 +547,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
           <p>© {year} {brandName}. Todos os direitos reservados.</p>
           <div className="flex items-center gap-2 text-white/60">
             <span>Feito pela</span>
-            <Image src="/nexawi-clinicas.png" alt="NexaWi Clínicas" width={92} height={40} className="h-auto w-[92px]" />
+            <Image src="/nexawi-clinicas.png" alt="NexaWi Clínicas" width={92} height={40} unoptimized className="h-auto w-[92px]" />
           </div>
         </div>
       </footer>

@@ -98,6 +98,7 @@ async function findSlugByDomain(host) {
 
 export async function proxy(request) {
   const pathname = request.nextUrl.pathname;
+  if (pathname === "/nexawi-clinicas.png") return NextResponse.next();
   const privatePath = /^\/(dashboard(?:-admin)?|admin|onboarding|whatsapp)(\/|$)/.test(pathname);
   const publicPost = request.method === "POST" && !privatePath;
   if (publicPost) {
