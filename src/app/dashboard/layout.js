@@ -14,6 +14,8 @@ import { DemoConversionCta } from "@/components/demo/demo-conversion-cta";
 import { switchActiveClinicAction } from "./clinic-actions";
 import { DashboardThemeToggle } from "@/components/app-shell/dashboard-theme-toggle";
 import { canUseClinicAi } from "@/lib/ai/access.mjs";
+import { getPendingSystemAnnouncements } from "@/lib/announcements/service";
+import { SystemAnnouncementBanner } from "@/components/app-shell/system-announcement-banner";
 
 
 export async function generateMetadata() {
@@ -132,10 +134,11 @@ export default async function DashboardLayout({ children }) {
   const role = membership?.papel || "recepcao";
   const isDemo = isDemoLoginEmail(user?.email);
   const supabase = await createClient();
-  const [openCharge, notificationCount, plan] = await Promise.all([
+  const [openCharge, notificationCount, plan, systemAnnouncements] = await Promise.all([
     getOpenCharge(activeClinic),
     getNotificationBadgeCount(activeClinic),
     getClinicPlan(activeClinic),
+    getPendingSystemAnnouncements(context),
   ]);
   const [capabilities, terminology] = await Promise.all([
     getClinicCapabilities({ clinic: activeClinic, plan, client: supabase }),
@@ -226,6 +229,7 @@ export default async function DashboardLayout({ children }) {
         </form>
       </aside>
       <section className="min-w-0">
+        <SystemAnnouncementBanner key={`${user.id}:${activeClinic.id}:${systemAnnouncements.map((item) => item.id).join(",")}`} announcements={systemAnnouncements} />
         {isDemo ? (
           <div className="border-b border-orange-400/25 bg-[#1c1c1c] px-5 py-3 text-sm text-orange-100 shadow-sm backdrop-blur sm:px-8 lg:px-10">
             <strong>Ambiente demonstrativo.</strong> Explore à vontade. A base original é restaurada com segurança no início de cada nova demonstração.

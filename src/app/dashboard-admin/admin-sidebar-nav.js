@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   AlertTriangle,
+  Bell,
   BarChart3,
   BookOpenCheck,
   Building2,
@@ -23,6 +24,7 @@ export const adminNavItems = [
   { href: "/dashboard-admin/funil", label: "Funil comercial", icon: MousePointerClick },
   { href: "/dashboard-admin/clinicas", label: "Clínicas", icon: Building2 },
   { href: "/dashboard-admin/alertas", label: "Alertas", icon: AlertTriangle },
+  { href: "/dashboard-admin/comunicados", label: "Comunicados", icon: Bell },
   { href: "/dashboard-admin/nova-alerta", label: "Nova clínica", icon: UserCheck },
   { href: "/dashboard-admin/planos", label: "Planos", icon: CreditCard },
   { href: "/dashboard-admin/tutoriais", label: "Tutoriais", icon: BookOpenCheck },
