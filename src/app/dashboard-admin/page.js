@@ -1,5 +1,9 @@
 ﻿import { KpiCard, PageHero, formatMoney, getOverviewStats, loadDashboardAdminData, metricCards } from "./admin-core";
 
+import Link from "next/link";
+import { loadAdminAnnouncementReads } from "@/lib/announcements/admin-service";
+import { groupClinicReadReceipts } from "@/lib/announcements/validation.mjs";
+
 export const metadata = { title: "Visão geral admin | NexaWi Clínicas" };
 
 function ProgressBar({ label, value, max, helper }) {
@@ -20,8 +24,15 @@ function ProgressBar({ label, value, max, helper }) {
 }
 
 export default async function DashboardAdminOverviewPage() {
-  const { clinics, plans, analytics } = await loadDashboardAdminData();
+  const [{ clinics, plans, analytics }, confirmationResult] = await Promise.all([
+    loadDashboardAdminData(),
+    loadAdminAnnouncementReads({ limit: 10 }),
+  ]);
   const stats = getOverviewStats({ clinics, plans, analytics });
+  const recentConfirmations = [...groupClinicReadReceipts(confirmationResult.entries).values()]
+    .flatMap((byClinic) => [...byClinic.values()])
+    .sort((a, b) => Date.parse(b.confirmed_at) - Date.parse(a.confirmed_at))
+    .slice(0, 5);
 
   return (
     <div className="min-w-0 space-y-6 overflow-x-hidden">
@@ -49,6 +60,24 @@ export default async function DashboardAdminOverviewPage() {
         <ProgressBar label="Conversão CRM" value={stats.crmConverted} max={Math.max(stats.crmLeads, 1)} helper={`${stats.crmConverted} convertidos de ${stats.crmLeads} oportunidades.`} />
         <ProgressBar label="Pagamento de sinais" value={stats.sitePaidSignals} max={Math.max(stats.siteLeads, 1)} helper={`${stats.sitePaidSignals} sinais pagos de ${stats.siteLeads} leads do site.`} />
         <ProgressBar label="Recebido x previsto" value={stats.monthReceived} max={Math.max(stats.monthExpected, 1)} helper={`${formatMoney(stats.monthReceived)} recebidos de ${formatMoney(stats.monthExpected)} previstos.`} />
+      </section>
+
+      <section className="border-t border-neutral-200 pt-5" aria-labelledby="announcement-confirmations-title">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="announcement-confirmations-title" className="text-lg font-bold">Leituras de comunicados</h2>
+          <Link href="/dashboard-admin/comunicados" className="text-sm font-semibold text-[#aa4b06] hover:underline">Ver comunicados</Link>
+        </div>
+        {confirmationResult.error ? <p className="mt-3 text-sm text-amber-800">Não foi possível carregar as confirmações.</p> : recentConfirmations.length ? (
+          <ul className="mt-3 divide-y divide-neutral-200 text-sm">
+            {recentConfirmations.map((read) => (
+              <li key={`${read.announcement_id}:${read.clinica_id}`} className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:gap-3">
+                <span className="font-semibold">{read.clinicName}</span>
+                <span className="text-neutral-600">{read.announcementTitle}</span>
+                <time className="text-neutral-500" dateTime={read.confirmed_at}>{new Date(read.confirmed_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })}</time>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-3 text-sm text-neutral-500">Nenhuma leitura confirmada ainda.</p>}
       </section>
     </div>
   );

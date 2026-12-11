@@ -95,6 +95,11 @@ test("usuário real sem clínica acessando cadastro segue para onboarding", () =
   assert.match(cadastroPage, /if \(user\) redirect\(`\/onboarding\?plan=/);
 });
 
+test("entrada da clínica não desvia uma sessão sem clínica para onboarding", () => {
+  assert.match(loginPage, /if \(user && activeClinic\)\s*\{\s*redirect\("\/dashboard"\)/);
+  assert.doesNotMatch(loginPage, /if \(user && !activeClinic\)\s*\{\s*redirect\("\/onboarding"\)/);
+});
+
 test("usuário real com clínica acessando cadastro segue para dashboard", () => {
   assert.match(cadastroPage, /if \(user && activeClinic\) redirect\("\/dashboard"\)/);
 });

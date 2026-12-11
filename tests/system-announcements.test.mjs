@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   hasActiveClinicMembership,
   pendingAnnouncements,
+  groupClinicReadReceipts,
   validateAnnouncement,
 } from "../src/lib/announcements/validation.mjs";
 
@@ -34,6 +35,62 @@ test("read confirmation removes only the matching announcement", () => {
   const items = [{ id: "a" }, { id: "b" }];
   assert.deepEqual(pendingAnnouncements(items, [{ announcement_id: "a" }]), [{ id: "b" }]);
   assert.deepEqual(pendingAnnouncements(items, []), items);
+});
+
+test("admin groups read confirmations by announcement and clinic", () => {
+  const reads = [
+    { announcement_id: "a", clinica_id: "clinic-a", confirmed_at: "2026-12-11T12:00:00Z" },
+    { announcement_id: "a", clinica_id: "clinic-a", confirmed_at: "2026-12-11T11:00:00Z" },
+    { announcement_id: "a", clinica_id: "clinic-b", confirmed_at: "2026-12-11T10:00:00Z" },
+    { announcement_id: "b", clinica_id: "clinic-a", confirmed_at: "2026-12-11T09:00:00Z" },
+  ];
+  const grouped = groupClinicReadReceipts(reads);
+  assert.equal(grouped.get("a").size, 2);
+  assert.equal(grouped.get("a").get("clinic-a"), reads[0]);
+  assert.equal(grouped.get("b").size, 1);
+});
+
+test("mobile notice sits below the header and optional clinic switcher", () => {
+  const banner = readFileSync(new URL("../src/components/app-shell/system-announcement-banner.js", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("../src/app/dashboard/layout.js", import.meta.url), "utf8");
+  assert.match(banner, /hasClinicSwitcher \? "top-\[122px\]" : "top-\[65px\]"/);
+  assert.match(banner, /md:top-0/);
+  assert.match(layout, /hasClinicSwitcher=\{clinicOptions\.length > 1\}/);
+  assert.match(banner, /max-h-\[calc\(100dvh-2rem\)\]/);
+});
+
+test("admin read receipt lookup retrieves clinic and announcement labels without user details", async () => {
+  const source = readFileSync(new URL("../src/lib/announcements/admin-service.js", import.meta.url), "utf8");
+  const body = source.slice(source.indexOf("export async function"))
+    .replace("export async function", "async function");
+  const calls = [];
+  const tables = {
+    system_announcement_reads: [{ announcement_id: "a", clinica_id: "clinic-a", confirmed_at: "2026-12-11T12:00:00Z" }],
+    clinicas: [{ id: "clinic-a", nome: "Clínica fictícia" }],
+    system_announcements: [{ id: "a", title: "Aviso de teste" }],
+  };
+  const supabaseAdmin = { from(table) {
+    const call = { table, filters: [] };
+    calls.push(call);
+    const chain = {
+      select(columns) { call.columns = columns; return chain; },
+      order() { return chain; },
+      limit(value) { call.limit = value; return chain; },
+      in(field, values) { call.filters.push([field, values]); return chain; },
+      then(resolve, reject) { return Promise.resolve({ data: tables[table], error: null }).then(resolve, reject); },
+    };
+    return chain;
+  } };
+  const load = new Function("supabaseAdmin", `${body}\nreturn loadAdminAnnouncementReads;`)(supabaseAdmin);
+  const result = await load({ announcementIds: ["a"], limit: 10 });
+  assert.deepEqual(result.entries, [{
+    announcement_id: "a", clinica_id: "clinic-a", confirmed_at: "2026-12-11T12:00:00Z",
+    clinicName: "Clínica fictícia", announcementTitle: "Aviso de teste",
+  }]);
+  assert.equal(result.truncated, false);
+  assert.deepEqual(calls[0].filters, [["announcement_id", ["a"]]]);
+  assert.equal(calls[0].limit, 11);
+  assert.equal(calls[0].columns.includes("user_id"), false);
 });
 
 function actionHarness({ activeContext = context, lookup = { id: announcementId }, insertError = null } = {}) {

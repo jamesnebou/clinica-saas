@@ -27,3 +27,14 @@ export function pendingAnnouncements(announcements, reads) {
   const confirmedIds = new Set(reads.map((read) => read.announcement_id));
   return announcements.filter((announcement) => !confirmedIds.has(announcement.id));
 }
+
+export function groupClinicReadReceipts(reads) {
+  const byAnnouncement = new Map();
+  for (const read of reads) {
+    if (!read.announcement_id || !read.clinica_id) continue;
+    if (!byAnnouncement.has(read.announcement_id)) byAnnouncement.set(read.announcement_id, new Map());
+    const byClinic = byAnnouncement.get(read.announcement_id);
+    if (!byClinic.has(read.clinica_id)) byClinic.set(read.clinica_id, read);
+  }
+  return byAnnouncement;
+}

@@ -1,6 +1,8 @@
 import { Bell, Send, SquarePen, XCircle } from "lucide-react";
 import { requireInternalAdmin } from "@/lib/auth/session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { loadAdminAnnouncementReads } from "@/lib/announcements/admin-service";
+import { groupClinicReadReceipts } from "@/lib/announcements/validation.mjs";
 import {
   createSystemAnnouncementAction,
   publishSystemAnnouncementAction,
@@ -22,6 +24,10 @@ export default async function AdminComunicadosPage({ searchParams }) {
     .select("id, title, body, created_at, published_at, archived_at")
     .order("created_at", { ascending: false })
     .limit(50);
+  const receipts = error ? { entries: [], truncated: false, error: null } : await loadAdminAnnouncementReads({
+    announcementIds: (announcements || []).map((item) => item.id),
+  });
+  const readsByAnnouncement = groupClinicReadReceipts(receipts.entries);
 
   return (
     <div className="space-y-8">
@@ -54,6 +60,33 @@ export default async function AdminComunicadosPage({ searchParams }) {
               <article key={item.id} className="rounded-md border border-neutral-200 bg-white p-4">
                 <div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{item.title}</h3><span className="shrink-0 text-xs text-neutral-500">{statusOf(item)}</span></div>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-neutral-600">{item.body}</p>
+                {item.published_at ? (
+                  <div className="mt-4 border-t border-neutral-200 pt-3 text-sm">
+                    <p className="font-semibold text-neutral-800">Confirmação das clínicas</p>
+                    {receipts.error ? <p className="mt-1 text-amber-800">Não foi possível carregar as confirmações.</p> : (
+                      <>
+                        <p className="mt-1 text-neutral-600">
+                          {receipts.truncated ? "Lista parcial de clínicas com leitura confirmada" : `${readsByAnnouncement.get(item.id)?.size || 0} clínica(s) com leitura confirmada por ao menos uma pessoa`}.
+                        </p>
+                        <ul className="mt-2 space-y-1 text-neutral-600">
+                          {[...(readsByAnnouncement.get(item.id)?.values() || [])].slice(0, 5).map((read) => (
+                            <li key={read.clinica_id}>{read.clinicName} · {new Date(read.confirmed_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })}</li>
+                          ))}
+                        </ul>
+                        {(readsByAnnouncement.get(item.id)?.size || 0) > 5 ? (
+                          <details className="mt-2 text-neutral-600"><summary className="cursor-pointer font-medium">Ver demais clínicas</summary>
+                            <ul className="mt-2 space-y-1">
+                              {[...readsByAnnouncement.get(item.id).values()].slice(5).map((read) => (
+                                <li key={read.clinica_id}>{read.clinicName} · {new Date(read.confirmed_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })}</li>
+                              ))}
+                            </ul>
+                          </details>
+                        ) : null}
+                        {receipts.truncated ? <p className="mt-2 text-xs text-amber-800">Lista parcial: exibindo as confirmações mais recentes.</p> : null}
+                      </>
+                    )}
+                  </div>
+                ) : null}
                 <div className="mt-4 flex gap-2">
                   {!item.published_at && !item.archived_at ? (
                     <form action={publishSystemAnnouncementAction}><input type="hidden" name="id" value={item.id} /><button type="submit" className="inline-flex h-9 items-center gap-2 rounded-md bg-[#aa4b06] px-3 text-xs font-semibold text-white"><Send size={14} />Publicar</button></form>
