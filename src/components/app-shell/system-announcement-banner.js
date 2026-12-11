@@ -57,7 +57,7 @@ export function SystemAnnouncementBanner({ announcements, hasClinicSwitcher = fa
 
   return (
     <>
-      <div className={`sticky z-30 border-b border-amber-300 bg-amber-50 px-4 py-2 text-amber-950 shadow-sm md:top-0 ${hasClinicSwitcher ? "top-[122px]" : "top-[65px]"}`} role="status">
+      <div className={`sticky z-30 border-b border-amber-300 bg-amber-50 px-4 py-2 text-amber-950 shadow-[0_2px_8px_rgba(0,0,0,0.06)] md:top-0 ${hasClinicSwitcher ? "top-[122px]" : "top-[65px]"}`} role="status">
         <div className="mx-auto flex max-w-[1480px] items-center gap-3">
           <BellRing size={18} className="shrink-0 text-amber-800" aria-hidden="true" />
           <button type="button" onClick={() => setOpen(true)} className="flex min-h-10 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-left text-sm font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800">

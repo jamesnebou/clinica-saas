@@ -53,10 +53,18 @@ test("admin groups read confirmations by announcement and clinic", () => {
 test("mobile notice sits below the header and optional clinic switcher", () => {
   const banner = readFileSync(new URL("../src/components/app-shell/system-announcement-banner.js", import.meta.url), "utf8");
   const layout = readFileSync(new URL("../src/app/dashboard/layout.js", import.meta.url), "utf8");
+  const globalStyles = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
   assert.match(banner, /hasClinicSwitcher \? "top-\[122px\]" : "top-\[65px\]"/);
   assert.match(banner, /md:top-0/);
   assert.match(layout, /hasClinicSwitcher=\{clinicOptions\.length > 1\}/);
   assert.match(banner, /max-h-\[calc\(100dvh-2rem\)\]/);
+  assert.match(globalStyles, /\.premium-shell :where\(article, section, form, details, div\)\.shadow-sm:not\(aside\):not\(nav\)\s*\{[^}]*position: relative;/s);
+  const bannerSticky = banner.match(/<div className=\{`sticky[^`]+`\}/)?.[0];
+  const clinicSwitcherSticky = layout.match(/<form action=\{switchActiveClinicAction\} className="sticky[^"]+"/)?.[0];
+  assert.ok(bannerSticky);
+  assert.ok(clinicSwitcherSticky);
+  assert.doesNotMatch(bannerSticky, /shadow-sm/);
+  assert.doesNotMatch(clinicSwitcherSticky, /shadow-sm/);
 });
 
 test("admin read receipt lookup retrieves clinic and announcement labels without user details", async () => {
