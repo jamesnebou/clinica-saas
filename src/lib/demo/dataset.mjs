@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { DEMO_PROCEDURE_IMAGES, DEMO_PRODUCT_IMAGES } from "./site-content.mjs";
 
 export const DEMO_DATASET_VERSION = 4;
 export const DEMO_TIME_ZONE = "America/Bahia";
@@ -226,6 +227,7 @@ export function buildDemoDataset({ clinicId, userId, now = new Date() }) {
   ];
   table.procedimentos = procedureSpecs.map(([key, nome, categoria, duracao, preco, sinal, behavior], index) => ({
     id: id(`procedure:${key}`), clinica_id: clinicId, nome, categoria, duracao_minutos: duracao, preco,
+    imagem_url: DEMO_PROCEDURE_IMAGES[key],
     descricao: `Protocolo demonstrativo de ${nome.toLowerCase()} com avaliação individualizada.`, ativo: true,
     cuidados_antes: "Informe alergias, medicamentos e condições de saúde durante a avaliação.",
     cuidados_depois: "Siga as orientações da profissional e evite exposição excessiva nas primeiras horas.",
@@ -299,7 +301,7 @@ export function buildDemoDataset({ clinicId, userId, now = new Date() }) {
     { id: id("product:mascara"), clinica_id: clinicId, nome: "Máscara calmante", sku: "DEMO-MASC", categoria: "Home care", descricao: "Máscara calmante para rotina semanal.", custo: 38, preco: 99, estoque_atual: 4, estoque_reservado: 0, estoque_minimo: 6, publicado_site: true, ativo: true },
     { id: id("product:oleo"), clinica_id: clinicId, nome: "Óleo corporal nutritivo", sku: "DEMO-OLEO", categoria: "Corporal", descricao: "Cuidado corporal para uso diário.", custo: 36, preco: 89, estoque_atual: 21, estoque_reservado: 0, estoque_minimo: 6, publicado_site: true, ativo: true },
     { id: id("product:necessaire"), clinica_id: clinicId, nome: "Nécessaire de autocuidado", sku: "DEMO-NEC", categoria: "Kits", descricao: "Kit presenteável da clínica.", custo: 52, preco: 139, estoque_atual: 9, estoque_reservado: 0, estoque_minimo: 4, publicado_site: true, ativo: true },
-  ];
+  ].map((product) => ({ ...product, imagem_url: DEMO_PRODUCT_IMAGES[product.sku] }));
   table.cupons_clinica = [{ id: id("coupon:BEMVINDA"), clinica_id: clinicId, codigo: "BEMVINDA", descricao: "Cupom demonstrativo", tipo: "percentual", valor: 10, pedido_minimo: 100, limite_usos: 50, usos: 8, inicia_em: localTimestamp(now, -20, 8), termina_em: localTimestamp(now, 30, 23, 59), ativo: true }];
   table.pedidos_clinica = [
     { id: id("order:paid"), clinica_id: clinicId, cliente_id: client.mariana, status: "concluido", pagamento_status: "pago", entrega_tipo: "retirada", nome_cliente: "Mariana Costa", telefone_cliente: "77988887777", email_cliente: "mariana.demo@nexawi.com.br", subtotal: 268, desconto: 0, frete: 0, total: 268, forma_pagamento: "PIX", pago_em: localTimestamp(now, -3, 13), origem: { source: "site_demo" }, observacoes: "Pedido demonstrativo pago.", created_at: localTimestamp(now, -3, 12) },

@@ -4,6 +4,8 @@ import { canAcceptPublicOperation } from "@/lib/saas/public-access.mjs";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { availableProductStock } from "@/lib/store/config";
 import { PublicStorefront } from "../store-cart";
+import { isDemoClinic } from "@/lib/demo/config";
+import { DEMO_PRODUCT_IMAGES } from "@/lib/demo/site-content.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +31,7 @@ export default async function CompleteStorePage({ params, searchParams }) {
 
   const { data } = await supabaseAdmin
     .from("produtos_clinica")
-    .select("id, nome, categoria, descricao, preco, estoque_atual, estoque_reservado, unidade, imagem_url")
+    .select("id, nome, sku, categoria, descricao, preco, estoque_atual, estoque_reservado, unidade, imagem_url")
     .eq("clinica_id", clinic.id)
     .eq("ativo", true)
     .eq("publicado_site", true)
@@ -39,6 +41,7 @@ export default async function CompleteStorePage({ params, searchParams }) {
 
   const products = (Array.isArray(data) ? data : []).map((product) => ({
     ...product,
+    imagem_url: product.imagem_url || (isDemoClinic(clinic) ? DEMO_PRODUCT_IMAGES[product.sku] : null) || null,
     estoque_disponivel: availableProductStock(product),
   }));
   const brandName = metadata.brand_name || clinic.nome;
@@ -53,9 +56,10 @@ export default async function CompleteStorePage({ params, searchParams }) {
       }}
     >
       <header className="sticky top-0 z-40 border-b border-white/40 bg-[#17130f]/92 px-5 py-4 text-white shadow-sm backdrop-blur-xl sm:px-8">
-        <div className="mx-auto flex max-w-7xl items-center gap-5 pr-16 sm:pr-40">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-5">
           <Link href={"/c/" + slug} className="shrink-0 text-sm font-bold text-white/72 transition hover:text-white">← Voltar ao site</Link>
           <span className="truncate text-sm font-black sm:text-base">{brandName}</span>
+          <div id="public-cart-slot" className="flex shrink-0 items-center" />
         </div>
       </header>
       <PublicStorefront slug={slug} products={products} recoveryToken={query?.carrinho || ""} mode="full" />

@@ -42,7 +42,8 @@ test("site de cada clínica seleciona apenas seus próprios depoimentos", async 
 
   const page = await readFile(pagePath, "utf8");
   assert.match(page, /\.from\("clinicas"\)[\s\S]*?\.eq\("slug", slug\)/);
-  assert.match(page, /const site = meta\.site_publico \|\| \{\}/);
+  assert.match(page, /const demo = isDemoClinic\(clinic\)/);
+  assert.match(page, /: meta\.site_publico \|\| \{\}/);
   assert.match(page, /selectPublicTestimonials\(site, googleReviews\)/);
 });
 

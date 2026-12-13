@@ -5,6 +5,7 @@ import { normalizeDemoEmail } from "@/lib/domain/demo-core.mjs";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { DEMO_CLINIC_NAME, DEMO_EMAIL, DEMO_PASSWORD, DEMO_SLUG } from "./config";
 import { buildDemoDataset, DEMO_DATASET_VERSION } from "./dataset.mjs";
+import { DEMO_SITE_CONTENT } from "./site-content.mjs";
 import { logDemoError, logDemoEvent } from "./logger";
 import { summarizeDemoDataset, validateDemoDataset, validateDemoIdentity } from "./validation.mjs";
 
@@ -54,9 +55,10 @@ async function ensureDemoClinic() {
     asaas_customer_id: null, asaas_subscription_id: null,
     proxima_cobranca_em: null, bloqueada_em: null, bloqueio_motivo: null,
     metadata: {
-      demo: true, demo_dataset_version: DEMO_DATASET_VERSION,
+      demo: true, demo_dataset_version: DEMO_DATASET_VERSION, demo_site_version: 1,
       demo_full_access: true, demo_operating_since: "2023-01-15", primary_segment: "estetica", segments: ["estetica"],
-      marca_cor: "#ed7009", primary_color: "#ed7009", accent_color: "#111111", brand_name: DEMO_CLINIC_NAME,
+      marca_cor: "#9b4000", primary_color: "#9b4000", accent_color: "#ffcc7a", brand_name: DEMO_CLINIC_NAME,
+      site_publico: DEMO_SITE_CONTENT,
       site_publicado: true, site_titulo: "Beleza, tecnologia e gestão premium",
       site_subtitulo: "Demonstração real da NexaWi Clínicas com agenda, financeiro, CRM e site integrados.",
       site_descricao_curta: "Clínica demonstrativa com dados fictícios e restauração determinística.",

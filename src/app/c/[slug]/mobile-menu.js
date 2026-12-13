@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 
-export function PublicMobileMenu({ lojinhaAtiva = false, depoimentosAtivos = false }) {
+export function PublicMobileMenu({ lojinhaAtiva = false, depoimentosAtivos = false, equipeAtiva = false }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -38,6 +38,7 @@ export function PublicMobileMenu({ lojinhaAtiva = false, depoimentosAtivos = fal
           <button type="button" className="absolute inset-0 cursor-default" aria-label="Fechar menu" onClick={close} />
           <nav className="public-floating-menu-panel" aria-label="Menu do site">
             <a href="#sobre" onClick={close}>Sobre</a>
+            {equipeAtiva ? <a href="#equipe" onClick={close}>Equipe</a> : null}
             <a href="#servicos" onClick={close}>Serviços</a>
             {lojinhaAtiva ? <a href="#loja" onClick={close}>Lojinha</a> : null}
             {depoimentosAtivos ? <a href="#depoimentos" onClick={close}>Depoimentos</a> : null}

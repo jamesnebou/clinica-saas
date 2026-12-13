@@ -6,6 +6,7 @@ import { Minus, Plus, Search, ShoppingBag, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { publicImageSrcSet, publicImageUrl } from "@/lib/public-image";
+import { normalizePublicCartItems } from "@/lib/store/public-cart.mjs";
 
 function money(value) {
   return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -90,6 +91,7 @@ export function PublicStorefront({ slug, products, recoveryToken = "", mode = "s
     });
   }, [products, searchTerm, selectedCategory]);
   const productsById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
+  const cartItems = useMemo(() => normalizePublicCartItems(items, productsById), [items, productsById]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -139,21 +141,16 @@ export function PublicStorefront({ slug, products, recoveryToken = "", mode = "s
 
   useEffect(() => {
     if (!hydrated || !sessionToken) return;
-    const normalized = items.map((item) => {
-      const product = productsById.get(item.id);
-      const available = Number(product?.estoque_disponivel || item.estoque_disponivel || 0);
-      return product ? { ...item, ...product, quantidade: Math.min(Number(item.quantidade || 1), available) } : null;
-    }).filter((item) => item && item.quantidade > 0);
-    window.localStorage.setItem(storageKey(slug), JSON.stringify(normalized));
+    window.localStorage.setItem(storageKey(slug), JSON.stringify(cartItems));
     const timeout = window.setTimeout(() => {
       fetch("/api/public/store/cart", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ slug, sessionToken, items: normalized }),
+        body: JSON.stringify({ slug, sessionToken, items: cartItems }),
       }).catch(() => {});
     }, 500);
     return () => window.clearTimeout(timeout);
-  }, [hydrated, items, productsById, sessionToken, slug]);
+  }, [hydrated, cartItems, sessionToken, slug]);
 
 
   useEffect(() => {
@@ -197,8 +194,8 @@ export function PublicStorefront({ slug, products, recoveryToken = "", mode = "s
     };
   }, [mode, showcaseProducts]);
 
-  const totalQuantity = items.reduce((sum, item) => sum + Number(item.quantidade || 0), 0);
-  const subtotal = items.reduce((sum, item) => sum + Number(item.preco || 0) * Number(item.quantidade || 0), 0);
+  const totalQuantity = cartItems.reduce((sum, item) => sum + Number(item.quantidade || 0), 0);
+  const subtotal = cartItems.reduce((sum, item) => sum + Number(item.preco || 0) * Number(item.quantidade || 0), 0);
 
   function add(product) {
     setItems((current) => {
@@ -261,20 +258,20 @@ export function PublicStorefront({ slug, products, recoveryToken = "", mode = "s
     add(product);
   }
 
-  const cartLayer = hydrated ? createPortal(
-    <>
-      <button
+  const cartSlot = hydrated ? document.getElementById("public-cart-slot") : null;
+  const cartLayer = hydrated ? <>
+      {totalQuantity > 0 ? createPortal(<button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed right-20 top-[max(0.4rem,calc(env(safe-area-inset-top)+0.2rem))] z-[2147482900] flex h-[3.75rem] min-w-[3.75rem] items-center justify-center gap-3 rounded-full border border-white/15 bg-[#111]/95 px-0 text-sm font-black text-white shadow-[0_18px_55px_rgba(0,0,0,0.38)] backdrop-blur-xl transition hover:-translate-y-0.5 sm:right-24 sm:px-5 lg:right-8 lg:top-4 lg:h-14"
-        aria-label={`Abrir carrinho com ${totalQuantity} itens`}
+        className={`${cartSlot ? "relative" : "fixed bottom-5 left-5 z-[2147482900]"} flex h-10 min-w-10 items-center justify-center gap-2 rounded-full border border-white/25 bg-[#111] px-2.5 text-xs font-bold text-white shadow-lg transition hover:bg-[#292929] sm:h-11 sm:px-4`}
+        aria-label={`Abrir carrinho com ${totalQuantity} ${totalQuantity === 1 ? "item" : "itens"}`}
       >
-        <ShoppingBag size={20} />
-        <span className="hidden sm:inline">Carrinho</span>
-        <span className="absolute -bottom-1 -right-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--clinic-accent)] px-1.5 text-xs text-[#101010] sm:static">{totalQuantity}</span>
-      </button>
+        <ShoppingBag size={18} />
+        <span className="hidden xl:inline">Carrinho</span>
+        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[11px] text-[#111]">{totalQuantity}</span>
+      </button>, cartSlot || document.body) : null}
 
-      {open ? (
+      {open ? createPortal(
         <div className="fixed inset-0 z-[2147483100]" role="dialog" aria-modal="true" aria-label="Carrinho de compras">
           <button type="button" className="absolute inset-0 cursor-default bg-black/70 backdrop-blur-sm" aria-label="Fechar carrinho" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-0 right-0 flex w-full max-w-[460px] flex-col overflow-hidden border-l border-white/10 bg-[#0d0d0d] text-white shadow-[-34px_0_100px_rgba(0,0,0,0.55)]">
@@ -290,7 +287,7 @@ export function PublicStorefront({ slug, products, recoveryToken = "", mode = "s
             </div>
 
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-5 sm:px-7">
-              {items.length ? items.map((item) => (
+              {cartItems.length ? cartItems.map((item) => (
                 <article key={item.id} className="flex gap-4 rounded-2xl border border-white/10 bg-white/[0.055] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
                   <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-white/8">
                     {item.imagem_url ? <img src={publicImageUrl(item.imagem_url, { width: 96, height: 96, quality: 64 })} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <ShoppingBag className="m-6 text-white/30" size={28} />}
@@ -320,14 +317,11 @@ export function PublicStorefront({ slug, products, recoveryToken = "", mode = "s
             <div className="shrink-0 border-t border-white/10 bg-[#111] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 sm:px-7 sm:pt-6">
               <div className="flex items-center justify-between text-sm text-white/55"><span>Subtotal</span><strong className="text-2xl font-black text-white">{money(subtotal)}</strong></div>
               <p className="mt-2 text-xs leading-5 text-white/40">Frete e descontos são calculados no checkout.</p>
-              {items.length ? <a href={`/c/${slug}/checkout?cart=${encodeURIComponent(sessionToken)}`} className="mt-5 flex w-full items-center justify-center rounded-full bg-[var(--clinic-primary)] px-6 py-4 text-sm font-black text-white shadow-[0_18px_50px_color-mix(in_srgb,var(--clinic-primary)_35%,transparent)] transition hover:brightness-110">Ir para o checkout</a> : null}
+              {cartItems.length ? <a href={`/c/${slug}/checkout?cart=${encodeURIComponent(sessionToken)}`} className="mt-5 flex w-full items-center justify-center rounded-full bg-[var(--clinic-primary)] px-6 py-4 text-sm font-black text-white shadow-[0_18px_50px_color-mix(in_srgb,var(--clinic-primary)_35%,transparent)] transition hover:brightness-110">Ir para o checkout</a> : null}
             </div>
           </aside>
-        </div>
-      ) : null}
-    </>,
-    document.body,
-  ) : null;
+        </div>, document.body) : null}
+    </> : null;
 
   return (
     <>

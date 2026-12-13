@@ -89,10 +89,11 @@ test("10. página pública não solicita endpoint de reviews na v1", async () =>
   assert.match(page, /const showTestimonials = testimonials\.length > 0 \|\| Boolean\(writeUrl \|\| viewUrl\)/);
 });
 
-test("botão Carrinho tem a mesma altura e alinhamento do botão de menu mobile", async () => {
+test("botão Carrinho ocupa o cabeçalho e aparece apenas com itens", async () => {
   const cart = await readFile(new URL("../src/app/c/[slug]/store-cart.js", import.meta.url), "utf8");
-  const css = await readFile(new URL("../src/app/globals.css", import.meta.url), "utf8");
-  assert.match(cart, /top-\[max\(0\.4rem,calc\(env\(safe-area-inset-top\)\+0\.2rem\)\)\]/);
-  assert.match(cart, /h-\[3\.75rem\]/);
-  assert.match(css, /\.public-floating-menu-button[\s\S]*?height: 3\.75rem/);
+  const page = await readFile(publicPage, "utf8");
+  assert.match(cart, /getElementById\("public-cart-slot"\)/);
+  assert.match(cart, /totalQuantity > 0 \? createPortal/);
+  assert.match(page, /id="public-cart-slot"/);
+  assert.doesNotMatch(cart, /top-\[max\(0\.4rem,calc/);
 });

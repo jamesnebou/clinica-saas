@@ -19,6 +19,9 @@ import { getPrimaryClinicSegment } from "@/lib/segments/service";
 import { selectPublicTestimonials } from "@/lib/public-testimonials.mjs";
 import { simpleGoogleLinks } from "@/lib/google/simple-review-links.mjs";
 import { isFullAccessClinic } from "@/lib/saas/plan-entitlements.mjs";
+import { isDemoClinic } from "@/lib/demo/config";
+import { deterministicDemoId } from "@/lib/demo/dataset.mjs";
+import { DEMO_PROCEDURE_IMAGES, DEMO_PRODUCT_IMAGES, DEMO_PROFESSIONAL_IMAGES, DEMO_SITE_CONTENT } from "@/lib/demo/site-content.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +41,7 @@ function googleEmbedUrl(clinic, site) {
 function publicMedia(url) {
   const rawUrl = String(url || "").trim();
   if (!rawUrl) return { type: "empty" };
+  if (/^\/[\w/-]+\.(mp4|webm|ogg)$/i.test(rawUrl)) return { type: "video", url: rawUrl, label: "Vídeo" };
 
   try {
     const parsed = new URL(rawUrl);
@@ -89,7 +93,7 @@ function PublicMediaFrame({ url, title, fallbackImageUrl }) {
   }
 
   if (media.type === "video") {
-    return <video src={media.url} title={title} className="h-full min-h-[320px] w-full object-cover" controls playsInline preload="metadata" />;
+    return <video src={media.url} title={title} poster={fallbackImageUrl || undefined} className="h-full min-h-[320px] w-full object-cover" controls playsInline preload="metadata" />;
   }
 
   if (media.type === "image") {
@@ -211,8 +215,8 @@ function SectionHeading({ eyebrow, title, description, center = false, tone = "l
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const { data } = await supabaseAdmin.from("clinicas").select("nome, metadata").eq("slug", slug).maybeSingle();
-  const site = data?.metadata?.site_publico || {};
+  const { data } = await supabaseAdmin.from("clinicas").select("nome, slug, metadata").eq("slug", slug).maybeSingle();
+  const site = isDemoClinic(data) && data.metadata?.demo_site_version !== 1 ? DEMO_SITE_CONTENT : data?.metadata?.site_publico || {};
   const segment = getSegmentDefinition(data?.metadata?.primary_segment || "estetica");
   const faviconSource = site.favicon_url || data?.metadata?.logo_url || "";
   const faviconUrl = publicImageUrl(faviconSource, { width: 128, height: 128, quality: 80, resize: "contain" });
@@ -238,12 +242,16 @@ export default async function PublicClinicPage({ params, searchParams }) {
   if (!clinic || (clinic.status === "inadimplente" && !isFullAccessClinic(clinic))) notFound();
 
   const meta = clinic.metadata || {};
-  const site = meta.site_publico || {};
+  const demo = isDemoClinic(clinic);
+  const site = demo && meta.demo_site_version !== 1 ? DEMO_SITE_CONTENT : demo ? {
+    ...DEMO_SITE_CONTENT,
+    ...Object.fromEntries(Object.entries(meta.site_publico || {}).filter(([, value]) => value !== "" && value !== null && value !== undefined && (!Array.isArray(value) || value.length > 0))),
+  } : meta.site_publico || {};
   const lojinhaAtiva = site.lojinha_ativa !== false;
   if (site.publicado === false) notFound();
 
-  const primaryColor = safeColor(meta.primary_color, "#2e3a2d");
-  const accentColor = safeColor(meta.accent_color, "#d99bae");
+  const primaryColor = safeColor(demo && meta.primary_color === "#ed7009" ? "#9b4000" : meta.primary_color, "#2e3a2d");
+  const accentColor = safeColor(demo && meta.accent_color === "#111111" ? "#ffcc7a" : meta.accent_color, "#d99bae");
   const segment = await getPrimaryClinicSegment(clinic.id, supabaseAdmin);
   const terminology = segment.labels;
   const procedimentoLower = terminology.procedimento.toLocaleLowerCase("pt-BR");
@@ -268,7 +276,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
       .order("nome", { ascending: true }),
     supabaseAdmin
       .from("produtos_clinica")
-      .select("id, nome, categoria, descricao, preco, estoque_atual, estoque_reservado, unidade, imagem_url")
+      .select("id, nome, sku, categoria, descricao, preco, estoque_atual, estoque_reservado, unidade, imagem_url")
       .eq("clinica_id", clinic.id)
       .eq("ativo", true)
       .eq("publicado_site", true)
@@ -277,9 +285,10 @@ export default async function PublicClinicPage({ params, searchParams }) {
       .order("nome", { ascending: true }),
   ]);
 
-  const publicProcedures = Array.isArray(procedimentos) ? procedimentos : [];
-  const publicProfessionals = Array.isArray(profissionais) ? profissionais : [];
-  const publicProducts = Array.isArray(produtos) ? produtos : [];
+  const demoProcedureImagesById = demo ? new Map(Object.entries(DEMO_PROCEDURE_IMAGES).map(([key, url]) => [deterministicDemoId(clinic.id, `procedure:${key}`), url])) : null;
+  const publicProcedures = (Array.isArray(procedimentos) ? procedimentos : []).map((item) => ({ ...item, imagem_url: item.imagem_url || demoProcedureImagesById?.get(item.id) || null }));
+  const publicProfessionals = (Array.isArray(profissionais) ? profissionais : []).map((item) => ({ ...item, imagem_url: demo ? DEMO_PROFESSIONAL_IMAGES[item.nome] : null }));
+  const publicProducts = (Array.isArray(produtos) ? produtos : []).map((item) => ({ ...item, imagem_url: item.imagem_url || (demo ? DEMO_PRODUCT_IMAGES[item.sku] : null) || null }));
 
   const brandName = meta.brand_name || clinic.nome;
   const logoUrl = meta.logo_url || "";
@@ -327,24 +336,26 @@ export default async function PublicClinicPage({ params, searchParams }) {
             ) : (
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/12"><Sparkles size={19} /></span>
             )}
-            <span className="truncate text-xs font-bold uppercase tracking-[0.28em]">{brandName}</span>
+            <span className="truncate text-xs font-bold uppercase tracking-[0.28em]">{demo ? <><span className="sm:hidden">NexaWi Demo</span><span className="hidden sm:inline">{brandName}</span></> : brandName}</span>
           </a>
           <nav className="hidden items-center gap-5 text-sm font-semibold text-white/78 lg:flex">
             <a href="#sobre">Sobre</a>
+            {demo ? <a href="#equipe">Equipe</a> : null}
             <a href="#servicos">Serviços</a>
             {lojinhaAtiva ? <a href="#loja">Lojinha</a> : null}
             {showTestimonials ? <a href="#depoimentos">Depoimentos</a> : null}
             <a href="#localizacao">Localização</a>
             <a href="popup">Quero saber mais</a>
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 pr-16 lg:pr-0">
             <a href="/login-cliente" className="hidden rounded-full border border-white/20 px-4 py-2 text-xs font-bold text-white/60 transition hover:bg-white/10 hover:text-white sm:inline-flex">Área da clínica</a>
             <a href="#agendar" className="hidden rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#17130f] lg:inline-flex">Agendar</a>
+            {lojinhaAtiva && publicProducts.length ? <div id="public-cart-slot" className="flex shrink-0 items-center" /> : null}
           </div>
         </div>
       </header>
 
-      <section id="topo" className="relative flex min-h-[calc(100svh-4.5rem)] items-start justify-center px-5 pb-16 pt-10 text-center text-white sm:min-h-screen sm:items-center sm:px-8 sm:py-28">
+      <section id="topo" className="relative flex min-h-[min(42rem,calc(100svh-9rem))] items-start justify-center px-5 pb-16 pt-10 text-center text-white sm:min-h-[min(44rem,calc(100svh-9rem))] sm:items-center sm:px-8 sm:py-20">
         <picture className="absolute inset-0">
           <source
             media="(max-width: 639px)"
@@ -368,7 +379,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
             {site.subtitulo_hero || `Conheça a clínica, veja os ${procedimentosLower} e reserve seu horário online com segurança.`}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3 sm:mt-8">
-            <a href="#agendar" className="rounded-full bg-[var(--clinic-accent)] px-7 py-4 text-sm font-bold text-[#17130f] shadow-[0_20px_48px_rgba(0,0,0,0.24)]">Agendar {procedimentoLower}</a>
+            <a href="#agendar" className="rounded-full border border-white bg-white px-7 py-4 text-sm font-bold text-[#17130f] shadow-[0_20px_48px_rgba(0,0,0,0.24)] transition hover:bg-[#f5eee8]">Agendar {procedimentoLower}</a>
             <a href="#servicos" className="rounded-full border border-white/40 bg-white/10 px-7 py-4 text-sm font-bold text-white backdrop-blur">Conheça os serviços</a>
           </div>
         </div>
@@ -377,7 +388,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
         </div>
       </section>
 
-      <section id="sobre" className="public-section-soft mx-auto grid max-w-7xl gap-14 px-5 py-24 sm:px-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
+      <section id="sobre" className="public-section-soft mx-auto grid max-w-7xl gap-14 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
         <div className="relative">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={publicImageUrl(professionalImage, { width: 800, height: 1000, quality: 72 })} srcSet={publicImageSrcSet(professionalImage, [480, 640, 800], { aspectRatio: 0.8, quality: 72 })} sizes="(max-width: 1024px) 100vw, 46vw" alt={professionalName} loading="lazy" decoding="async" className="public-card-reveal public-reveal-left aspect-[4/5] w-full rounded-[2rem] object-cover shadow-[0_30px_86px_rgba(23,19,15,0.18)]" />
@@ -394,6 +405,21 @@ export default async function PublicClinicPage({ params, searchParams }) {
           </div>
         </div>
       </section>
+
+      {demo && publicProfessionals.length ? (
+        <section id="equipe" className="mx-auto max-w-7xl px-5 py-20 sm:px-8">
+          <SectionHeading eyebrow="Equipe demonstrativa" title="Conheça as profissionais" description="Perfis e retratos fictícios para mostrar como a equipe aparece no site de uma clínica." />
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {publicProfessionals.map((professional) => (
+              <article key={professional.id} className="overflow-hidden rounded-lg bg-white shadow-[0_14px_42px_rgba(23,19,15,0.08)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={professional.imagem_url} alt={`Retrato ilustrativo de ${professional.nome}`} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover" />
+                <div className="p-5"><h3 className="text-lg font-bold text-[#181510]">{professional.nome}</h3><p className="mt-1 text-sm text-neutral-600">{professional.especialidade}</p></div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {site.campanha_ativa ? (
         <section className="site-campaign-section px-5 py-24 sm:px-8">
@@ -439,7 +465,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
                 <a href={videoCtaUrl || "#agendar"} data-lead-popup={videoCtaOpensLead ? "true" : undefined} className="mt-8 inline-flex rounded-full bg-[var(--clinic-accent)] px-6 py-3 text-sm font-black text-[#17130f]">{site.video_cta_label || "Agendar avaliação"}</a>
               </div>
               <div className="site-video-frame aspect-video overflow-hidden rounded-[1.5rem]">
-                <PublicMediaFrame url={site.video_url} title={site.video_titulo || brandName} />
+                <PublicMediaFrame url={site.video_url} title={site.video_titulo || brandName} fallbackImageUrl={site.clinica_foto_2 || heroImage} />
               </div>
             </div>
           </div>
@@ -560,7 +586,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
 
       <PublicLeadForm slug={clinic.slug} query={query} />
       <PublicAnalyticsTracker slug={clinic.slug} />
-      <PublicMobileMenu lojinhaAtiva={lojinhaAtiva} depoimentosAtivos={showTestimonials} />
+      <PublicMobileMenu lojinhaAtiva={lojinhaAtiva} depoimentosAtivos={showTestimonials} equipeAtiva={demo} />
     </main>
   );
 }
