@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { publicImageSrcSet, publicImageUrl } from "@/lib/public-image";
@@ -210,19 +210,20 @@ export function PublicServicesSection({ procedimentos = [], terminology = {} }) 
           }}
         >
           <div ref={trackRef} className="public-services-track flex w-max items-start gap-5 px-16 sm:px-24">
-          {servicesLoop.map((item, index) => (
-            <button
+          {servicesLoop.map((item, index) => {
+            const featured = Boolean(item.destaque_site);
+            return (
+              <button
               key={`${item.id}-${index}`}
               type="button"
-              data-featured={item.destaque_site ? "true" : "false"}
+              data-featured={featured ? "true" : "false"}
               onClick={() => {
                 if (draggedRef.current) return;
                 setSelected(item);
               }}
-              className="group public-card-reveal public-reveal-up public-service-card public-service-card-dark w-[330px] shrink-0 overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/[0.075] p-0 text-left text-white backdrop-blur-2xl md:w-[390px]"
+              className={`group public-card-reveal public-reveal-up public-service-card public-service-card-dark w-[330px] shrink-0 overflow-hidden rounded-lg border p-0 text-left md:w-[390px] ${featured ? "public-service-card-featured text-[#17130f]" : "border-white/10 bg-white/[0.075] text-white backdrop-blur-2xl"}`}
             >
-              {item.destaque_site ? <span className="public-service-reflection" aria-hidden="true" /> : null}
-              <div className="relative aspect-square w-full overflow-hidden border-b border-white/10 bg-black/20">
+              <div className={`relative aspect-square w-full overflow-hidden border-b ${featured ? "border-black/10" : "border-white/10"} bg-black/20`}>
                 {item.imagem_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -241,37 +242,40 @@ export function PublicServicesSection({ procedimentos = [], terminology = {} }) 
                     <strong className="mt-4 text-2xl font-semibold text-white/88">{item.nome}</strong>
                   </div>
                 )}
+                {featured ? <span className="absolute left-4 top-4 z-10 inline-flex items-center gap-1.5 rounded bg-[#17130f] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.08em] text-white shadow-lg"><Star size={13} className="text-[var(--clinic-accent)]" fill="currentColor" aria-hidden="true" /> Em destaque</span> : null}
+                {featured ? <span className="absolute inset-x-0 bottom-0 h-1 bg-[var(--clinic-primary)]" aria-hidden="true" /> : null}
               </div>
               <div className="flex h-[370px] flex-col p-6">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--clinic-accent)]">{item.categoria || serviceSingular}</p>
+                    <p className={`text-xs font-bold uppercase tracking-[0.22em] ${featured ? "public-service-featured-accent" : "text-[var(--clinic-accent)]"}`}>{item.categoria || serviceSingular}</p>
                     <h3
-                      className="mt-3 h-16 overflow-hidden text-2xl font-semibold text-white"
+                      className={`mt-3 h-16 overflow-hidden text-2xl font-semibold ${featured ? "text-[#17130f]" : "text-white"}`}
                       style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}
                     >
                       {item.nome}
                     </h3>
                   </div>
-                  <span className="shrink-0 whitespace-nowrap rounded-full border border-white/10 bg-white/10 px-3 py-1 text-xs font-bold text-white/78">{item.duracao_minutos} min</span>
+                  <span className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${featured ? "border-black/10 bg-white/75 text-[#403b35]" : "border-white/10 bg-white/10 text-white/78"}`}>{item.duracao_minutos} min</span>
                 </div>
                 <p
-                  className="mt-5 h-[5.25rem] text-sm leading-7 text-white/62"
+                  className={`mt-5 h-[5.25rem] text-sm leading-7 ${featured ? "text-[#514b44]" : "text-white/62"}`}
                   style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 3, overflow: "hidden" }}
                 >
                   {item.descricao || `${serviceSingular} com avaliação e orientações personalizadas.`}
                 </p>
-                <span className="mt-3 inline-flex text-xs font-black text-[var(--clinic-accent)]">Ver mais...</span>
-                <div className="mt-auto flex items-end justify-between gap-4 border-t border-white/10 pt-5">
+                <span className={`mt-3 inline-flex text-xs font-black ${featured ? "public-service-featured-accent" : "text-[var(--clinic-accent)]"}`}>Ver mais...</span>
+                <div className={`mt-auto flex items-end justify-between gap-4 border-t pt-5 ${featured ? "border-black/10" : "border-white/10"}`}>
                   <div>
-                    <p className="text-xs text-white/42">Valor</p>
-                    <strong className="text-2xl text-white">{money(displayPrice(item))}</strong>
+                    <p className={`text-xs ${featured ? "text-[#625950]" : "text-white/42"}`}>Valor</p>
+                    <strong className={`text-2xl ${featured ? "text-[#17130f]" : "text-white"}`}>{money(displayPrice(item))}</strong>
                   </div>
-                  <p className="max-w-36 text-right text-xs font-semibold text-white/50">{serviceLabel(item)}</p>
+                  <p className={`max-w-36 text-right text-xs font-semibold ${featured ? "text-[#625950]" : "text-white/50"}`}>{serviceLabel(item)}</p>
                 </div>
               </div>
-            </button>
-            ))}
+              </button>
+            );
+          })}
           </div>
         </div>
 

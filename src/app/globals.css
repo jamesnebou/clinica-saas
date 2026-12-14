@@ -499,99 +499,74 @@ a[href][class*="rounded"]:active {
 .site-campaign-section {
   position: relative;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 18% 10%, color-mix(in srgb, var(--clinic-accent, #10b981) 18%, transparent), transparent 26rem),
-    radial-gradient(circle at 82% 16%, color-mix(in srgb, var(--clinic-primary, #047857) 20%, transparent), transparent 28rem),
-    linear-gradient(135deg, #0e0e0e 0%, #030303 46%, #080808 100%);
+  border-block: 1px solid rgba(255, 255, 255, 0.12);
+  background: #121916;
 }
 
-.site-video-section::before,
 .site-campaign-section::before {
   pointer-events: none;
   position: absolute;
   inset: 0;
   content: "";
-  background-image:
-    linear-gradient(115deg, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 28px),
-    linear-gradient(25deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 24px),
-    repeating-radial-gradient(circle at 24% 34%, rgba(77, 77, 77, 0.493) 0 1px, transparent 2px 8px);
-  opacity: 0.42;
-  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--clinic-primary, #047857) 14%, transparent), transparent 48%);
 }
 
-.site-video-section::after,
-.site-campaign-section::after {
-  pointer-events: none;
-  position: absolute;
-  inset: auto 10% 0 10%;
-  height: 1px;
-  content: "";
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--clinic-accent, #10b981) 50%, rgba(255, 255, 255, 1)), transparent);
-  opacity: 0.48;
-}
-
-.site-dark-glass-card {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.12);
-  border-radius: 2.25rem;
-  background:
-    radial-gradient(circle at 24% 22%, color-mix(in srgb, var(--clinic-accent, #10b981) 10%, transparent), transparent 18rem),
-    radial-gradient(circle at 86% 82%, rgba(255, 255, 255, 0.08), transparent 16rem),
-    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.01) 0 5px, transparent 1px 16px),
-    repeating-linear-gradient(25deg, rgba(255, 255, 255, 0.01) 0 5px, transparent 5px 24px),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.105), rgba(255, 255, 255, 0.035) 38%, rgba(255, 255, 255, 0.075)),
-    rgba(15, 13, 11, 0.82);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    0 34px 100px rgba(0, 0, 0, 0.34),
-    0 0 70px color-mix(in srgb, var(--clinic-accent, #10b981) 14%, transparent);
-  backdrop-filter: blur(24px) saturate(1.18);
-}
-
-.site-dark-glass-card > * {
-  position: relative;
-  z-index: 1;
-}
-
-.site-dark-glass-card::before {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  content: "";
-  background:
-    linear-gradient(120deg, transparent 0 42%, rgba(255, 255, 255, 0.11) 50%, transparent 58% 100%);
-  opacity: 0.72;
-}
-
-.site-dark-glass-card::after {
-  pointer-events: none;
-  position: absolute;
-  inset: 1px;
-  z-index: 0;
-  border-radius: inherit;
-  content: "";
-  background:
-    repeating-linear-gradient(115deg, transparent 0 13px, rgba(255, 255, 255, 0.075) 13px 14px, transparent 14px 28px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent 18%, transparent 82%, rgba(255, 255, 255, 0.08)),
-    linear-gradient(135deg, transparent 0 44%, rgba(255, 255, 255, 0.07) 50%, transparent 58% 100%);
-  opacity: 0.72;
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+.site-video-section {
+  background: #e8efeb;
 }
 
 .site-video-frame {
   position: relative;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.025)),
-    rgba(0, 0, 0, 0.48);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 24px 74px rgba(0, 0, 0, 0.35),
-    0 0 42px color-mix(in srgb, var(--clinic-primary, #047857) 16%, transparent);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #101816;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.22);
+}
+
+.site-video-frame > video,
+.site-video-frame > iframe,
+.site-video-frame > img {
+  display: block;
+}
+
+.demo-professional-photo {
+  position: relative;
+  overflow: hidden;
+}
+
+.demo-professional-photo::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background: linear-gradient(180deg, transparent 55%, rgba(23, 19, 15, 0.22));
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .demo-professional-photo img,
+  .demo-professional-photo::after {
+    transition: transform 350ms ease, filter 350ms ease, opacity 350ms ease;
+  }
+
+  .demo-professional-photo:hover img {
+    transform: scale(1.055);
+    filter: saturate(1.08);
+  }
+
+  .demo-professional-photo:hover::after {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-professional-photo img,
+  .demo-professional-photo::after {
+    transition: none;
+  }
+
+  .demo-professional-photo:hover img {
+    transform: none;
+  }
 }
 
 .public-store-viewport {
@@ -702,6 +677,24 @@ a[href][class*="rounded"]:active {
     linear-gradient(145deg, rgba(10, 10, 10, 0.986), rgb(24, 24, 24));
 }
 
+.public-service-card-featured {
+  border-color: color-mix(in srgb, var(--clinic-primary, #2e3a2d) 28%, white);
+  background: color-mix(in srgb, var(--clinic-primary, #2e3a2d) 7%, white);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+}
+
+.public-service-card-featured::before {
+  background: color-mix(in srgb, var(--clinic-primary, #2e3a2d) 7%, white);
+}
+
+.public-service-card-featured::after {
+  display: none;
+}
+
+.public-service-featured-accent {
+  color: color-mix(in srgb, var(--clinic-primary, #2e3a2d) 68%, #17130f);
+}
+
 .public-service-card::after {
   pointer-events: none;
   position: absolute;
@@ -729,32 +722,6 @@ a[href][class*="rounded"]:active {
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   mask-composite: exclude;
-}
-
-.public-service-reflection {
-  pointer-events: none;
-  position: absolute;
-  inset: -18% auto -18% -38%;
-  z-index: 0;
-  width: 34%;
-  transform: translateX(-130%) rotate(9deg);
-  border-radius: 999px;
-  background:
-    linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.02) 18%,
-      rgba(255, 255, 255, 0.2) 46%,
-      color-mix(in srgb, var(--clinic-accent, #10b981) 18%, rgba(255, 255, 255, 0.22)) 50%,
-      rgba(255, 255, 255, 0.12) 56%,
-      transparent 100%
-    );
-  filter: blur(10px);
-  opacity: 0;
-  mix-blend-mode: screen;
-  animation: public-featured-reflection 4.8s ease-in-out infinite;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 28%, #000 72%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 28%, #000 72%, transparent);
 }
 
 .whatsapp-pulse {
@@ -823,14 +790,15 @@ a[href][class*="rounded"]:active {
     background: linear-gradient(145deg, rgba(10, 10, 10, 0.99), rgb(24, 24, 24));
   }
 
+  .public-service-card-featured::before {
+    background: color-mix(in srgb, var(--clinic-primary, #2e3a2d) 7%, white);
+  }
+
   .public-service-card::after {
     animation: none;
     opacity: 0.58;
   }
 
-  .public-service-reflection {
-    display: none;
-  }
 }
 @keyframes whatsapp-pulse {
   0%,
@@ -921,30 +889,6 @@ a[href][class*="rounded"]:active {
   }
 }
 
-@keyframes public-featured-reflection {
-  0% {
-    opacity: 0;
-    transform: translateX(-130%) rotate(20deg);
-  }
-  22% {
-    opacity: 0.5;
-  }
-  44% {
-    opacity: 0;
-    transform: translateX(370%) rotate(20deg);
-  }
-  56% {
-    opacity: 0;
-    transform: translateX(350%) rotate(20deg);
-  }
-  78% {
-    opacity: 0.5;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(-130%) rotate(20deg);
-  }
-}
 /* Public site scroll reveal controlled by IntersectionObserver. */
 .public-site-shell .public-reveal {
   opacity: 1;

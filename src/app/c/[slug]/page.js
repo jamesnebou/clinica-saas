@@ -1,5 +1,5 @@
 ﻿import { Fragment } from "react";
-import { CheckCircle2, ChevronDown, Clock, CreditCard, MapPin, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, ChevronDown, Clock, CreditCard, MapPin, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -84,7 +84,7 @@ function PublicMediaFrame({ url, title, fallbackImageUrl }) {
       <iframe
         src={media.url}
         title={title}
-        className="h-full min-h-[320px] w-full border-0"
+        className="h-full w-full border-0"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
         allowFullScreen
         loading="lazy"
@@ -93,13 +93,13 @@ function PublicMediaFrame({ url, title, fallbackImageUrl }) {
   }
 
   if (media.type === "video") {
-    return <video src={media.url} title={title} poster={fallbackImageUrl || undefined} className="h-full min-h-[320px] w-full object-cover" controls playsInline preload="metadata" />;
+    return <video src={media.url} title={title} poster={fallbackImageUrl || undefined} className="h-full w-full object-cover" controls playsInline preload="metadata" />;
   }
 
   if (media.type === "image") {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={publicImageUrl(media.url, { width: 1200, quality: 72 })} srcSet={publicImageSrcSet(media.url, [640, 960, 1200], { quality: 72 })} sizes="(max-width: 1024px) 100vw, 50vw" alt={title} loading="lazy" decoding="async" className="h-[420px] w-full object-cover" />
+      <img src={publicImageUrl(media.url, { width: 1200, quality: 72 })} srcSet={publicImageSrcSet(media.url, [640, 960, 1200], { quality: 72 })} sizes="(max-width: 1024px) 100vw, 50vw" alt={title} loading="lazy" decoding="async" className="h-full w-full object-cover" />
     );
   }
 
@@ -412,8 +412,10 @@ export default async function PublicClinicPage({ params, searchParams }) {
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {publicProfessionals.map((professional) => (
               <article key={professional.id} className="overflow-hidden rounded-lg bg-white shadow-[0_14px_42px_rgba(23,19,15,0.08)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={professional.imagem_url} alt={`Retrato ilustrativo de ${professional.nome}`} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover" />
+                <div className="demo-professional-photo">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={professional.imagem_url} alt={`Retrato ilustrativo de ${professional.nome}`} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover" />
+                </div>
                 <div className="p-5"><h3 className="text-lg font-bold text-[#181510]">{professional.nome}</h3><p className="mt-1 text-sm text-neutral-600">{professional.especialidade}</p></div>
               </article>
             ))}
@@ -422,15 +424,27 @@ export default async function PublicClinicPage({ params, searchParams }) {
       ) : null}
 
       {site.campanha_ativa ? (
-        <section className="site-campaign-section px-5 py-24 sm:px-8">
-          <div className="public-card-reveal public-reveal-up site-dark-glass-card mx-auto grid max-w-7xl gap-8 p-6 text-white lg:grid-cols-[1.05fr_0.95fr] lg:p-10 lg:items-center">
-            <div>
-              <SectionHeading eyebrow="Campanha" title={site.campanha_titulo || `${terminology.procedimento} em campanha`} description={site.campanha_subtitulo || "Uma condição especial para iniciar seu cuidado com orientação profissional."} tone="dark" />
-              <RichText text={site.campanha_texto || "Destaque aqui o produto, serviço ou protocolo que a clínica deseja vender mais neste momento."} className="mt-6 text-base leading-8 text-white/70" />
-              <a href={campaignCtaHref} data-lead-popup={campaignCtaOpensLead ? "true" : undefined} className="mt-8 inline-flex rounded-full bg-[var(--clinic-accent)] px-6 py-3 text-sm font-black text-[#17130f]">{site.campanha_cta_label || "Quero saber mais"}</a>
+        <section className="site-campaign-section px-5 py-16 text-white sm:px-8 sm:py-24">
+          <div className="relative mx-auto max-w-7xl">
+            <div className="mb-8 flex items-center gap-4 border-b border-white/20 pb-5 text-[11px] font-bold uppercase tracking-[0.22em] text-white/70">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--clinic-accent)]" />
+              <span>Em exibição</span>
+              <span className="ml-auto hidden text-white/40 sm:inline">{brandName}</span>
             </div>
-            <div className="site-video-frame overflow-hidden rounded-[1.75rem]">
-              <PublicMediaFrame url={site.campanha_media_url} title={site.campanha_titulo || "Campanha"} fallbackImageUrl={site.campanha_image_url || heroImage} />
+            <div className="grid gap-10 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-center lg:gap-14">
+              <div className="public-card-reveal public-reveal-left lg:py-8">
+                <SectionHeading eyebrow="Campanha" title={site.campanha_titulo || `${terminology.procedimento} em campanha`} description={site.campanha_subtitulo || "Uma condição especial para iniciar seu cuidado com orientação profissional."} tone="dark" />
+                <RichText text={site.campanha_texto || "Destaque aqui o produto, serviço ou protocolo que a clínica deseja vender mais neste momento."} className="mt-6 text-base leading-8 text-white/70" />
+                <a href={campaignCtaHref} data-lead-popup={campaignCtaOpensLead ? "true" : undefined} className="mt-8 inline-flex items-center gap-3 rounded-md bg-white px-6 py-3.5 text-sm font-bold text-[#17130f] transition hover:bg-[#e8f0ec]">
+                  {site.campanha_cta_label || "Quero saber mais"} <ArrowUpRight size={18} aria-hidden="true" />
+                </a>
+              </div>
+              <div className="public-card-reveal public-reveal-right min-w-0">
+                <div className="site-video-frame aspect-video overflow-hidden rounded-lg">
+                  <PublicMediaFrame url={site.campanha_media_url} title={site.campanha_titulo || "Campanha"} fallbackImageUrl={site.campanha_image_url || heroImage} />
+                </div>
+                <p className="mt-3 text-right text-[11px] font-bold uppercase tracking-[0.2em] text-white/50">Vídeo de campanha</p>
+              </div>
             </div>
           </div>
         </section>
@@ -457,16 +471,19 @@ export default async function PublicClinicPage({ params, searchParams }) {
       {showTestimonials ? <SimpleTestimonialsSection testimonials={testimonials} writeUrl={writeUrl} viewUrl={viewUrl} clientLabel={terminology.clientes.toLocaleLowerCase("pt-BR")} /> : null}
 
       {site.video_ativo ? (
-        <section className="site-video-section px-5 py-24 sm:px-8">
-          <div className="public-card-reveal public-reveal-up site-dark-glass-card mx-auto max-w-7xl p-6 text-white lg:p-10">
-            <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
-              <div>
-                <SectionHeading eyebrow="Vídeo" title={site.video_titulo || "Conheça a clínica"} description={site.video_subtitulo || "Veja de perto a estrutura, a abordagem e os cuidados que tornam a experiência mais segura e personalizada."} tone="dark" />
-                <a href={videoCtaUrl || "#agendar"} data-lead-popup={videoCtaOpensLead ? "true" : undefined} className="mt-8 inline-flex rounded-full bg-[var(--clinic-accent)] px-6 py-3 text-sm font-black text-[#17130f]">{site.video_cta_label || "Agendar avaliação"}</a>
-              </div>
-              <div className="site-video-frame aspect-video overflow-hidden rounded-[1.5rem]">
-                <PublicMediaFrame url={site.video_url} title={site.video_titulo || brandName} fallbackImageUrl={site.clinica_foto_2 || heroImage} />
-              </div>
+        <section className="site-video-section px-5 py-16 sm:px-8 sm:py-24">
+          <div className="relative mx-auto max-w-7xl">
+            <div className="public-card-reveal public-reveal-up flex flex-col gap-8 border-b border-[#273d38]/20 pb-8 lg:flex-row lg:items-end lg:justify-between">
+              <SectionHeading eyebrow="Por dentro da clínica" title={site.video_titulo || "Conheça a clínica"} description={site.video_subtitulo || "Veja de perto a estrutura, a abordagem e os cuidados que tornam a experiência mais segura e personalizada."} />
+              <a href={videoCtaUrl || "#agendar"} data-lead-popup={videoCtaOpensLead ? "true" : undefined} className="inline-flex shrink-0 items-center justify-center gap-3 self-start rounded-md bg-[#18352e] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#285044] lg:self-auto">
+                {site.video_cta_label || "Agendar avaliação"} <ArrowUpRight size={18} aria-hidden="true" />
+              </a>
+            </div>
+            <div className="public-card-reveal public-reveal-up site-video-frame mt-9 aspect-video overflow-hidden rounded-lg">
+              <PublicMediaFrame url={site.video_url} title={site.video_titulo || brandName} fallbackImageUrl={site.clinica_foto_2 || heroImage} />
+            </div>
+            <div className="mt-4 flex items-center justify-between gap-4 text-[11px] font-bold uppercase tracking-[0.2em] text-[#38534b]">
+              <span>Vídeo institucional</span><span className="max-w-[55%] truncate text-right">{brandName}</span>
             </div>
           </div>
         </section>
