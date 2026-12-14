@@ -104,7 +104,7 @@ export async function POST(request) {
     email: consent ? clean(payload.email, 180).toLowerCase() || null : null,
     consentimento_recuperacao: consent,
     consentimento_em: consent ? now : null,
-    itens,
+    itens: items,
     subtotal: Number(subtotal.toFixed(2)),
     cupom_codigo: clean(payload.cupomCodigo, 60).toUpperCase() || null,
     origem: safePublicOriginMetadata(payload.origem),

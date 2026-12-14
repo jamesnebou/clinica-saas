@@ -55,3 +55,11 @@ test("carrinho so tem itens disponiveis da loja atual", () => {
     { id: "available", nome: "Produto", preco: 20, estoque_disponivel: 2, quantidade: 2 },
   ]);
 });
+
+test("persistencia do carrinho usa os itens normalizados", async () => {
+  const route = await readFile(new URL("../src/app/api/public/store/cart/route.js", import.meta.url), "utf8");
+  const post = route.slice(route.indexOf("export async function POST"));
+  assert.match(post, /const items = normalizePublicCartItems\(rawItems, products\)/);
+  assert.match(post, /\bitens: items,/);
+  assert.doesNotMatch(post, /^\s+itens,\s*$/m);
+});
