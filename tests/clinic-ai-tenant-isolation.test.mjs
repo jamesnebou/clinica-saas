@@ -6,14 +6,15 @@ const A = "00000000-0000-4000-8000-000000000001";
 const B = "00000000-0000-4000-8000-000000000002";
 const userA = { id: "user-a", email: "a@example.invalid" };
 const userB = { id: "user-b", email: "b@example.invalid" };
-const clinic = (id) => ({ id, nome: id === A ? "CLINIC_A" : "CLINIC_B", plan_entitlements_mode: "unlimited_lifetime", metadata: { timezone: "America/Bahia" } });
-const state = { user: userA, selected: A, rows: {}, queries: [], generated: [], limits: [], failedTable: null };
+const clinic = (id) => ({ id, nome: id === A ? "CLINIC_A" : "CLINIC_B", status: "ativa", plan_entitlements_mode: "unlimited_lifetime", metadata: { timezone: "America/Bahia" } });
+const state = { user: userA, selected: A, rows: {}, queries: [], generated: [], limits: [], failedTable: null, sourcesAllowed: true };
 globalThis.__ai02c = state;
 
 const fakeModules = new Map([
   ["next/navigation", "export const redirect = () => { throw new Error('REDIRECT'); };"],
   ["next/headers", "export const cookies = async () => ({ get: () => ({ value: globalThis.__ai02c.selected }) });"],
   ["@/lib/supabase/server", "export const createClient = async () => globalThis.__ai02c.client;"],
+  ["@/lib/ai/source-access", "export const createClinicAiSourceGuard = async () => () => globalThis.__ai02c.sourcesAllowed;"],
   ["@/lib/saas/plans", "export const isInternalAdminEmail = () => false; export const getClinicPlan = async () => null;"],
   ["@/lib/auth/permissions", "export const canAccessSection = () => false; export const getCurrentMembership = () => null; export const sectionHasCapability = () => false;"],
   ["@/lib/segments/service", "export const getClinicCapabilities = async () => ({});"],
@@ -124,6 +125,7 @@ function seed() {
   state.generated = [];
   state.limits = [];
   state.failedTable = null;
+  state.sourcesAllowed = true;
 }
 
 function request(body, origin) {
@@ -177,6 +179,23 @@ test("snapshot handles empty clinics, pagination and query failures without fore
     state.failedTable = table;
     await assert.rejects(getClinicSummarySnapshot({ supabase: state.client, clinic: clinic(A), days: 7, now }), /AI_DATA_UNAVAILABLE/);
   }
+});
+
+test("finance-only snapshot never reads agenda, customers or procedures", async () => {
+  seed();
+  const data = await getClinicSummarySnapshot({ supabase: state.client, clinic: clinic(A), days: 7, sources: ["financeiro"], now });
+  assert.equal(data.finance.realizedEntries, 2500);
+  assert.deepEqual([...new Set(state.queries.map((item) => item.table))], ["finance_movimentos"]);
+});
+
+test("summary denies a missing module before querying or generating", async () => {
+  seed();
+  state.sourcesAllowed = false;
+  const response = await POST(request({ days: 7 }));
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "AI_MODULE_UNAVAILABLE" });
+  assert.equal(state.queries.some((item) => ["agendamentos", "finance_movimentos", "clientes", "procedimentos"].includes(item.table)), false);
+  assert.equal(state.generated.length, 0);
 });
 
 test("full POST path uses server session, selected clinic, entitlement, limiter and scoped snapshot", async () => {

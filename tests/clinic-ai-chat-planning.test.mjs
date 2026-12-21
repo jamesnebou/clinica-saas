@@ -6,6 +6,7 @@ import { chatPlanSchema, planClinicChat, reconcileChatPlan, safePlannerQuestion 
 import { buildChatPeriod, explicitChatPeriodKey, fallbackPeriodKey } from "../src/lib/ai/chat-periods.mjs";
 import { chatAnswerSchema, generateClinicChatAnswer } from "../src/lib/ai/chat-generation.mjs";
 import { summarizeClinicRows } from "../src/lib/ai/clinic-summary-core.mjs";
+import { chatRequestSchema } from "../src/lib/ai/chat-intents.mjs";
 
 const clinic = { id: "00000000-0000-4000-8000-000000000001", metadata: { timezone: "America/Sao_Paulo" } };
 const now = new Date("2026-11-19T15:00:00Z");
@@ -34,6 +35,28 @@ test("planner returns only allowlisted arguments and never receives raw history"
   assert.equal(calls[0].maxOutputTokens, 180);
   assert.equal(calls[0].maxRetries, 0);
   assert.equal(calls[0].providerOptions.gateway.user, "opaque-hash");
+});
+
+test("planner blocks unsupported identity/address context and sends only abstract fields", async () => {
+  for (const question of ["Quanto faturei com maria souza?", "Analise entradas financeiras na avenida central 45"]) {
+    let called = false;
+    assert.equal(await planClinicChat({ question, model: "test/model", generate: async () => { called = true; } }), null);
+    assert.equal(called, false);
+  }
+  let sent;
+  await planClinicChat({ question: "Quanto faturei este mês?", model: "test/model", tenantHash: "opaque", previous: {
+    intent: "finance", periodKey: "this_month", metric: "private@example.invalid", objective: "analyze",
+  }, generate: async (options) => {
+    sent = options;
+    return { output: { intent: "finance", periodKey: "this_month", objective: "analyze", metric: "entries", followUp: false } };
+  } });
+  assert.ok(sent);
+  assert.equal(sent.maxRetries, 0);
+  assert.deepEqual(Object.keys(JSON.parse(sent.prompt)), ["request", "previous"]);
+  assert.doesNotMatch(JSON.stringify(sent), /faturei|private@example/i);
+  assert.equal(chatRequestSchema.safeParse({ question: "E no mês passado?", days: 30, memory: {
+    scopeKey: "a".repeat(64), intent: "finance", days: 30, metric: "private@example.invalid", objective: "analyze",
+  } }).success, false);
 });
 
 test("planner failure makes one SDK invocation and keeps the deterministic fallback available", async () => {

@@ -7,6 +7,7 @@ const messages = {
   AI_NOT_CONFIGURED: "IA ainda não configurada neste ambiente.",
   AI_RATE_LIMITED: "O limite de análises foi atingido. Tente novamente mais tarde.",
   AI_FORBIDDEN: "Acesso negado.",
+  AI_MODULE_UNAVAILABLE: "O resumo completo exige acesso à Agenda, Financeiro, Clientes e Procedimentos.",
   AI_INVALID_PERIOD: "Selecione um período válido.",
   AI_UNAVAILABLE: "Não foi possível gerar a análise agora.",
 };
@@ -15,11 +16,20 @@ function dateLabel(value, timezone) {
   return new Date(value).toLocaleDateString("pt-BR", { timeZone: timezone });
 }
 
+const factFormatters = {
+  count: new Intl.NumberFormat("pt-BR"),
+  currency: new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }),
+  percent: new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }),
+};
+
 function isCompleteSummary(payload) {
   const analysis = payload?.analysis;
   return typeof analysis?.title === "string"
     && typeof analysis.executiveSummary === "string"
     && ["highlights", "alerts", "opportunities", "recommendedActions"].every((field) => Array.isArray(analysis[field]))
+    && Array.isArray(payload.facts)
+    && payload.facts.every((fact) => typeof fact.evidenceId === "string" && typeof fact.label === "string"
+      && ["count", "currency", "percent"].includes(fact.kind) && Number.isFinite(fact.value))
     && Array.isArray(payload.sources)
     && typeof payload.period?.start === "string"
     && typeof payload.period.end === "string"
@@ -143,6 +153,15 @@ export function ClinicSummaryPanel({ scopeKey }) {
       {visibleResult ? (
         <div aria-live="polite" className="mt-6">
           <h2 className="text-xl font-bold text-neutral-950">{visibleResult.analysis.title}</h2>
+          {visibleResult.notice ? <p className="mt-3 text-sm text-amber-800">{visibleResult.notice}</p> : null}
+          {visibleResult.facts?.length ? <section className="mt-5">
+            <h3 className="text-sm font-semibold text-neutral-950">Indicadores confirmados</h3>
+            <dl className="mt-2 grid gap-x-6 sm:grid-cols-2">{visibleResult.facts.map((fact) =>
+              <div key={fact.evidenceId} className="flex justify-between gap-4 border-b border-neutral-200 py-2 text-sm">
+                <dt className="text-neutral-600">{fact.label}</dt>
+                <dd className="font-semibold tabular-nums text-neutral-900">{factFormatters[fact.kind]?.format(fact.value) ?? "—"}{fact.kind === "percent" ? "%" : ""}</dd>
+              </div>)}</dl>
+          </section> : null}
           <p className="mt-3 max-w-3xl text-sm leading-7 text-neutral-700">{visibleResult.analysis.executiveSummary}</p>
           <div className="mt-6 grid gap-x-8 md:grid-cols-2">
             <ItemList title="Destaques" icon={Sparkles} items={visibleResult.analysis.highlights} />

@@ -10,7 +10,7 @@ export const chatMemorySchema = z.strictObject({
   scopeKey: z.string().regex(/^[a-f0-9]{64}$/),
   intent: chatIntentSchema,
   days: z.union([z.literal(7), z.literal(30)]),
-  metric: z.string().max(40).nullable(),
+  metric: z.enum(Object.values(chatMetricLabels)).nullable(),
   objective: z.enum(["analyze", "explain", "compare", "improve"]),
   periodKey: z.enum(["today", "yesterday", "tomorrow", "this_week", "last_week", "this_month", "last_month", "last_7_days", "last_30_days"]).optional(),
 });

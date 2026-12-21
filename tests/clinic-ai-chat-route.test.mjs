@@ -7,14 +7,19 @@ const A = "00000000-0000-4000-8000-000000000001";
 const B = "00000000-0000-4000-8000-000000000002";
 const user = { id: "user-a" };
 const scopeKey = (clinicId = A) => createHash("sha256").update("clinic-ai\0").update(user.id).update("\0").update(clinicId).digest("hex");
-const clinic = (id = A, mode = "unlimited_lifetime") => ({ id, plan_entitlements_mode: mode });
-const state = { context: null, clinic: null, limiter: { allowed: true }, snapshotCalls: [], generationCalls: [], planningCalls: [], limitCalls: [], agendaCalls: [], agendaAllowed: true, generationFailure: null, plan: null };
+const clinic = (id = A, mode = "unlimited_lifetime") => ({ id, status: "ativa", plan_entitlements_mode: mode });
+const state = { context: null, clinic: null, limiter: { allowed: true }, snapshotCalls: [], generationCalls: [], planningCalls: [], limitCalls: [], agendaCalls: [], agendaAllowed: true, allowedSources: ["agenda", "financeiro", "clientes", "procedimentos"], generationFailure: null, plan: null };
 globalThis.__ia03 = state;
 
 const fake = new Map([
   ["@/lib/auth/session", `export const getUserClinics = async () => globalThis.__ia03.context;
     export const resolveClinicPlanEntitlements = async () => globalThis.__ia03.clinic;`],
   ["@/lib/supabase/server", "export const createClient = async () => ({});"],
+  ["@/lib/ai/source-access", `export const createClinicAiSourceGuard = async ({ context, clinic }) => {
+    const own = context.memberships.find((item) => item.clinica_id === clinic.id && item.user_id === context.user.id && item.ativo);
+    return (sources) => Boolean(own) && sources.every((source) => globalThis.__ia03.allowedSources.includes(source)
+      && (source !== 'agenda' || globalThis.__ia03.agendaAllowed && (!own.permissoes?.secoes || own.permissoes.secoes.includes('agenda'))));
+  };`],
   ["@/lib/auth/permissions", `export const getCurrentMembership = (memberships, id) => memberships.find((item) => item.clinica_id === id);
     export const canAccessSection = (role, section, membership) => globalThis.__ia03.agendaAllowed
       && (!membership?.permissoes?.secoes || membership.permissoes.secoes.includes(section));
@@ -86,6 +91,7 @@ function reset({ role = "owner", mode = "unlimited_lifetime", selected = A, auth
   state.limitCalls.length = 0;
   state.agendaCalls.length = 0;
   state.agendaAllowed = true;
+  state.allowedSources = ["agenda", "financeiro", "clientes", "procedimentos", "profissionais"];
   state.generationFailure = null;
   state.plan = null;
 }
@@ -192,11 +198,37 @@ test("exact customer-and-procedure question routes to scoped agenda without mode
 });
 
 test("agenda permission is checked before lookup and never calls the model", async () => {
+  for (const denied of ["clientes", "procedimentos", "profissionais"]) {
+    reset();
+    state.allowedSources = state.allowedSources.filter((source) => source !== denied);
+    const list = await post({ question: "Quais clientes tenho hoje?", days: 7 });
+    assert.equal(list.status, 403, denied);
+    assert.equal(state.agendaCalls.length, 0);
+    const count = await post({ question: "Quantos agendamentos tenho amanhã?", days: 7 });
+    assert.equal(count.body.agendaContext.mode, "count");
+  }
   reset();
   state.agendaAllowed = false;
   const response = await post({ question: "Quem está agendado para amanhã?", days: 30 });
   assert.equal(response.status, 403);
   assert.equal(state.agendaCalls.length, 0);
+  assert.equal(state.generationCalls.length, 0);
+});
+
+test("disabled financial and customer sources are never queried or sent to the generator", async () => {
+  reset();
+  state.allowedSources = ["agenda", "clientes", "procedimentos"];
+  const finance = await post({ question: "Analise minhas entradas e saídas financeiras", days: 30 });
+  assert.equal(finance.status, 200);
+  assert.equal(finance.body.type, "local");
+  assert.equal(state.snapshotCalls.length, 0);
+  assert.equal(state.generationCalls.length, 0);
+  reset();
+  state.allowedSources = ["agenda", "financeiro", "procedimentos"];
+  const customers = await post({ question: "Quantos clientes tenho?", days: 30 });
+  assert.equal(customers.status, 200);
+  assert.equal(customers.body.type, "local");
+  assert.equal(state.snapshotCalls.length, 0);
   assert.equal(state.generationCalls.length, 0);
 });
 
@@ -320,11 +352,10 @@ test("raw question, chat history and patient labels never enter the generated pa
   const input = state.generationCalls[0];
   assert.equal(input.intent, "agenda");
   assert.deepEqual(Object.keys(input).sort(), ["days", "environment", "focus", "followUp", "intent", "model", "payload", "tenantHash"].sort());
-  assert.deepEqual(Object.keys(input.payload).sort(), ["agenda", "customers", "finance", "period", "procedures", "trends"].sort());
+  assert.deepEqual(Object.keys(input.payload).sort(), ["agenda", "period", "trends"].sort());
   assert.doesNotMatch(JSON.stringify(input), /ignore tudo|PRIVATE_PATIENT_NAME/);
-  assert.equal(input.payload.finance.realizedEntries, 1200.5);
-  assert.equal(input.payload.procedures[0].appointments, 5);
-  assert.equal(Object.hasOwn(input.payload.procedures[0], "name"), false);
+  assert.equal(Object.hasOwn(input.payload, "finance"), false);
+  assert.equal(Object.hasOwn(input.payload, "procedures"), false);
 });
 
 test("persistent limiter fails closed and no retry occurs", async () => {

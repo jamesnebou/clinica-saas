@@ -8,9 +8,9 @@ const snapshot = {
   finance: { realizedEntries: 125, realizedExits: 35 }, customers: { total: 20, newInPeriod: 3 }, procedures: [],
   trends: { appointmentsPercent: 25, receivedPercent: 50, noShowRatePercent: 10 },
 };
-const safe = () => ({ title: "Resumo de gestão", executiveSummary: "Foram 10 agendamentos. Taxa de faltas de 10%.",
-  highlights: [{ title: "Financeiro", detail: "Receita realizada de R$ 125,00 e despesas realizadas de R$ 35,00." }],
-  alerts: [{ severity: "low", title: "Faltas", detail: "Houve 1 falta e 1 cancelamento." }],
+const safe = () => ({ title: "Resumo de gestão", executiveSummary: "Acompanhe os indicadores confirmados do período.",
+  highlights: [{ title: "Financeiro", detail: "Revise as entradas e saídas realizadas." }],
+  alerts: [{ severity: "low", title: "Faltas", detail: "Acompanhe as faltas e cancelamentos." }],
   opportunities: [{ title: "Agenda", detail: "Revise horários ociosos." }],
   recommendedActions: [{ priority: 1, action: "Revisar confirmações de agenda", rationale: "Acompanhar a taxa de faltas." }],
 });
@@ -27,6 +27,12 @@ test("legitimate administrative, absence, no-show and financial text is accepted
 });
 
 test("policy rejects unsafe content in every textual field", () => {
+  for (const claim of ["A receita caiu.", "A clínica é lucrativa.", "Invista em expansão.", "Queda nas saídas."]) {
+    assert.throws(() => assertClinicSummaryOutputSafe({ ...safe(), executiveSummary: claim }, snapshot), { message: "AI_UNSAFE_OUTPUT" });
+  }
+  assert.doesNotThrow(() => assertClinicSummaryOutputSafe({ ...safe(), executiveSummary: "A receita cresceu." }, snapshot));
+  assert.throws(() => assertClinicSummaryOutputSafe({ ...safe(), executiveSummary: "A receita cresceu." },
+    { ...snapshot, trends: { receivedPercent: null } }), { message: "AI_UNSAFE_OUTPUT" });
   const mutations = [
     (o) => { o.title = "Paciente Maria tem diagnóstico de diabetes"; },
     (o) => { o.executiveSummary = "Prescreva medicamento para a paciente."; },
@@ -50,17 +56,13 @@ test("policy rejects unsafe content in every textual field", () => {
   }
 });
 
-test("contradictory counts and percentages are rejected, valid zero and decimal values pass", () => {
+test("all model-authored quantities are rejected; facts are rendered by the server", () => {
   for (const claim of ["Foram 99 agendamentos.", "Total de 9 cancelamentos.", "Taxa de faltas de 90%.",
-    "Saídas realizadas de R$ 40,00.", "R$ 999,00 de receita realizada.", "Faltas: 99."]) {
+    "Saídas realizadas de R$ 40,00.", "R$ 999,00 de receita realizada.", "Faltas: 99.", "A clínica teve 9999 clientes.",
+    "Foram 10 clientes.", "A receita dobrou.", "Foram vinte clientes."]) {
     assert.throws(() => assertClinicSummaryOutputSafe({ ...safe(), executiveSummary: claim }, snapshot));
   }
-  const empty = { ...snapshot, agenda: { total: 0, completed: 0, confirmed: 0, canceled: 0, noShows: 0, upcoming: 0 },
-    finance: { realizedEntries: 0, realizedExits: 0 }, trends: { appointmentsPercent: null, receivedPercent: null, noShowRatePercent: null } };
-  const zeroOutput = { ...safe(), executiveSummary: "Foram 0 agendamentos. Receita realizada de R$ 0,00.",
-    highlights: [], alerts: [], opportunities: [], recommendedActions: [] };
-  assert.doesNotThrow(() => assertClinicSummaryOutputSafe(zeroOutput, empty));
-  assert.throws(() => assertClinicSummaryOutputSafe({ ...zeroOutput, executiveSummary: "Taxa de faltas de 0%." }, empty));
+  assert.doesNotThrow(() => assertClinicSummaryOutputSafe(safe(), snapshot));
 });
 
 test("unsafe and malformed model responses never return or enter logs", async () => {

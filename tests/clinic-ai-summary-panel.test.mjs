@@ -36,6 +36,7 @@ function deferred() {
 function fixture(title = "Resumo da clínica") {
   return {
     analysis: { title, executiveSummary: "Dados sintéticos", highlights: [], alerts: [], opportunities: [], recommendedActions: [] },
+    facts: [{ evidenceId: "agenda.total", label: "Agendamentos", kind: "count", value: 10 }],
     sources: ["fixture"], period: { start: "2026-10-01T00:00:00Z", end: "2026-11-01T00:00:00Z", timezone: "UTC" },
     generatedAt: "2026-11-01T00:00:00Z",
   };
@@ -238,6 +239,18 @@ test("rapid repeated submit starts only one request", async () => {
   assert.equal(panel.requests.length, 1);
   await finish(panel, 0);
   await Promise.all([first, second]);
+  panel.unmount();
+});
+
+test("summary refuses responses without deterministic facts", async () => {
+  const panel = createPanel();
+  const action = panel.button("Gerar resumo").props.onClick();
+  const incomplete = fixture("Unsupported summary");
+  delete incomplete.facts;
+  await finish(panel, 0, 200, incomplete);
+  await action;
+  assert.doesNotMatch(panel.text, /Unsupported summary/);
+  assert.match(panel.text, /Não foi possível gerar/);
   panel.unmount();
 });
 

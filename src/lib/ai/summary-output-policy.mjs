@@ -61,7 +61,19 @@ export function assertClinicSummaryOutputSafe(output, payload) {
     ...output.opportunities.flatMap(({ title, detail }) => [title, detail]),
     ...output.recommendedActions.flatMap(({ action, rationale }) => [action, rationale])];
   for (const text of texts) {
-    if (EMAIL.test(text) || CPF.test(text) || PHONE.test(text) || PATIENT_NAME.test(text) || PATIENT_FULL_NAME.test(text)
+    for (const sentence of normalize(text).split(/[.!?;\n]+/)) {
+      if (/\b(?:lucrativ\w*|lucros?|prejuizos?|rentabilidade|contrate|demita|invista)\b/.test(sentence)) throw new Error(UNSAFE_OUTPUT);
+      const up = /\b(?:cresceu|subiu|aumentou|crescimento|aumento|em alta)\b/.test(sentence);
+      const down = /\b(?:caiu|diminuiu|recuou|queda|reducao|em baixa)\b/.test(sentence);
+      if (!up && !down) continue;
+      // Accept only an unambiguous statement about a measured series.
+      const claim = /^(?:a |o |as |os )?(receita|faturamento|volume de agendamentos) (cresceu|subiu|aumentou|caiu|diminuiu|recuou)(?: no periodo)?$/.exec(sentence.trim());
+      const trend = claim?.[1] === "volume de agendamentos" ? payload?.trends?.appointmentsPercent : payload?.trends?.receivedPercent;
+      if (!claim || !Number.isFinite(trend) || (up ? trend <= 0 : trend >= 0)) throw new Error(UNSAFE_OUTPUT);
+    }
+    if (/\d|%|R\$/i.test(text) || /\b(?:dobrou|triplicou|metade|percentual|porcentagem)\b/i.test(text)
+      || /\b(?:zero|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|vinte|trinta|quarenta|cinquenta|cem|mil)\s+(?:agendamentos?|clientes?|faltas?|cancelamentos?|reais|por\s+cento)\b/i.test(normalize(text))
+      || EMAIL.test(text) || CPF.test(text) || PHONE.test(text) || PATIENT_NAME.test(text) || PATIENT_FULL_NAME.test(text)
       || hasClinicalAdvice(text) || contradictsKnownMetric(text, payload)) throw new Error(UNSAFE_OUTPUT);
   }
 }

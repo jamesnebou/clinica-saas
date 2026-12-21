@@ -115,6 +115,7 @@ export function ClinicChatPanel({ scopeKey }) {
   const lastIntentRef = useRef(null);
   const agendaContextRef = useRef(null);
   const memoryRef = useRef(null);
+  const usedSourcesRef = useRef([]);
   const mountedRef = useRef(false);
   const scopeRef = useRef(scopeKey);
   const endRef = useRef(null);
@@ -135,6 +136,7 @@ export function ClinicChatPanel({ scopeKey }) {
     lastIntentRef.current = null;
     agendaContextRef.current = null;
     memoryRef.current = null;
+    usedSourcesRef.current = [];
   }, []);
 
   const lockConversation = useCallback(() => {
@@ -167,19 +169,27 @@ export function ClinicChatPanel({ scopeKey }) {
     verificationRef.current = controller;
     const expectedScope = scopeRef.current;
     try {
-      const response = await fetch("/api/ai/session", { method: "GET", credentials: "same-origin", cache: "no-store", signal: controller.signal });
+      const saved = !hydratedRef.current ? conversationMemory.read() : null;
+      if (saved?.messages?.some((message) => !message.local && message.role === "assistant") && !saved.usedSources?.length) {
+        throw new Error("AI_FORBIDDEN");
+      }
+      const sources = saved?.usedSources || usedSourcesRef.current;
+      const params = new URLSearchParams();
+      for (const source of sources) params.append("source", source);
+      const response = await fetch(`/api/ai/session?${params}`, { method: "GET", credentials: "same-origin", cache: "no-store", signal: controller.signal });
       const payload = await response.json();
       if (!response.ok || payload?.scopeKey !== expectedScope) throw new Error("AI_FORBIDDEN");
       if (mountedRef.current && generation === verificationGenerationRef.current && scopeRef.current === expectedScope && !document.hidden) {
         if (!hydratedRef.current) {
-          const saved = conversationMemory.read();
           if (saved) {
+            if (conversationMemory.read() !== saved) throw new Error("AI_FORBIDDEN");
             setDays(saved.days);
             setMessages(saved.messages);
             messageIdRef.current = saved.messageId;
             lastIntentRef.current = saved.lastIntent;
             agendaContextRef.current = saved.agendaContext;
             memoryRef.current = saved.memory;
+            usedSourcesRef.current = saved.usedSources || [];
           }
           hydratedRef.current = true;
         }
@@ -241,7 +251,8 @@ export function ClinicChatPanel({ scopeKey }) {
       return;
     }
     conversationMemory.save({ messages, days, messageId: messageIdRef.current,
-      lastIntent: lastIntentRef.current, agendaContext: agendaContextRef.current, memory: memoryRef.current });
+      lastIntent: lastIntentRef.current, agendaContext: agendaContextRef.current, memory: memoryRef.current,
+      usedSources: usedSourcesRef.current });
   }, [conversationMemory, days, loading, messages]);
 
   useEffect(() => conversationMemory.subscribe?.(clearConversation), [clearConversation, conversationMemory]);
@@ -283,6 +294,7 @@ export function ClinicChatPanel({ scopeKey }) {
         lastIntentRef.current = payload.lastIntent || null;
         agendaContextRef.current = payload.type === "agenda_details" ? payload.agendaContext : null;
         if (payload.type !== "local" || payload.memory) memoryRef.current = payload.memory || null;
+        if (Array.isArray(payload.sources)) usedSourcesRef.current = [...new Set([...usedSourcesRef.current, ...payload.sources])];
         if (agendaPage) setMessages((current) => current.map((item, index) => index === current.length - 1 && item.agenda
           ? { ...item, appointments: [...item.appointments, ...payload.appointments], hasMore: payload.hasMore, page: payload.page } : item));
         else setMessages((current) => [...current.slice(-11), { id: ++messageIdRef.current, role: "assistant",
