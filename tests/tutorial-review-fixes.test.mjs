@@ -90,6 +90,7 @@ test("cartão do funil não é esticado e só há uma rolagem automática", asyn
   const board = await source("components/crm/crm-board.js");
   assert.match(board, /CSS\.Translate\.toString\(transform\)/);
   assert.doesNotMatch(board, /CSS\.Transform\.toString|scrollLeft/);
+  assert.ok(Number(board.match(/CRM_AUTO_SCROLL = .*threshold: \{ x: ([\d.]+)/)[1]) <= 0.05);
 });
 
 test("profissional pode ser editado e só é excluído sem vínculos e com confirmação", async () => {

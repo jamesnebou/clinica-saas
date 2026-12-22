@@ -16,7 +16,8 @@ function useClinicDateTime() {
   return (value) => value ? new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone }) : "-";
 }
 
-const CRM_AUTO_SCROLL = { acceleration: 8, threshold: { x: 0.15, y: 0.15 } };
+// Faixa estreita: com valores maiores, segurar o cartão sobre a última coluna visível rola o quadro e troca a etapa de destino.
+const CRM_AUTO_SCROLL = { acceleration: 5, threshold: { x: 0.05, y: 0.15 } };
 const CRM_DROP_ANIMATION = { duration: 180, easing: "ease-out" };
 
 function whatsappUrl(phone, name) {
