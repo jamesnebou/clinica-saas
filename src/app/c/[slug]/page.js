@@ -13,7 +13,7 @@ import { PublicServicesSection } from "./services-section";
 import { PublicStorefront } from "./store-cart";
 import { availableProductStock } from "@/lib/store/config";
 import { publicImageSrcSet, publicImageUrl } from "@/lib/public-image";
-import { clinicTimeZone } from "@/lib/clinic/schedule";
+import { clinicTimeZone, describeSchedule } from "@/lib/clinic/schedule";
 import { getSegmentDefinition } from "@/lib/segments/registry";
 import { getPrimaryClinicSegment } from "@/lib/segments/service";
 import { selectPublicTestimonials } from "@/lib/public-testimonials.mjs";
@@ -287,13 +287,14 @@ export default async function PublicClinicPage({ params, searchParams }) {
 
   const demoProcedureImagesById = demo ? new Map(Object.entries(DEMO_PROCEDURE_IMAGES).map(([key, url]) => [deterministicDemoId(clinic.id, `procedure:${key}`), url])) : null;
   const publicProcedures = (Array.isArray(procedimentos) ? procedimentos : []).map((item) => ({ ...item, imagem_url: item.imagem_url || demoProcedureImagesById?.get(item.id) || null }));
-  const publicProfessionals = (Array.isArray(profissionais) ? profissionais : []).map((item) => ({ ...item, imagem_url: demo ? DEMO_PROFESSIONAL_IMAGES[item.nome] : null }));
+  const publicProfessionals = (Array.isArray(profissionais) ? profissionais : []).map((item) => ({ ...item, imagem_url: demo ? DEMO_PROFESSIONAL_IMAGES[item.nome] || null : null }));
   const publicProducts = (Array.isArray(produtos) ? produtos : []).map((item) => ({ ...item, imagem_url: item.imagem_url || (demo ? DEMO_PRODUCT_IMAGES[item.sku] : null) || null }));
 
   const brandName = meta.brand_name || clinic.nome;
   const logoUrl = meta.logo_url || "";
   const whatsapp = String(clinic.telefone || "").replace(/\D/g, "");
   const schedule = meta.horario_funcionamento || {};
+  const scheduleSummary = describeSchedule(schedule);
   const professionalName = site.nome_profissional || publicProfessionals[0]?.nome || brandName;
   const professionalBio = site.bio_profissional || publicProfessionals[0]?.observacoes || `Atendimento cuidadoso, escuta ativa e plano de ${procedimentoLower} alinhado às suas necessidades.`;
   const heroImage = site.hero_image_url || site.profissional_image_url || fallbackImage(brandName, true);
@@ -413,8 +414,14 @@ export default async function PublicClinicPage({ params, searchParams }) {
             {publicProfessionals.map((professional) => (
               <article key={professional.id} className="overflow-hidden rounded-lg bg-white shadow-[0_14px_42px_rgba(23,19,15,0.08)]">
                 <div className="demo-professional-photo">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={professional.imagem_url} alt={`Retrato ilustrativo de ${professional.nome}`} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover" />
+                  {professional.imagem_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={professional.imagem_url} alt={`Retrato ilustrativo de ${professional.nome}`} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover" />
+                  ) : (
+                    <div aria-hidden="true" className="flex aspect-[4/5] w-full items-center justify-center bg-[color-mix(in_srgb,var(--clinic-primary)_10%,white)] text-5xl font-black text-[var(--clinic-primary)]">
+                      {String(professional.nome || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toLocaleUpperCase("pt-BR")).join("") || "?"}
+                    </div>
+                  )}
                 </div>
                 <div className="p-5"><h3 className="text-lg font-bold text-[#181510]">{professional.nome}</h3><p className="mt-1 text-sm text-neutral-600">{professional.especialidade}</p></div>
               </article>
@@ -517,9 +524,9 @@ export default async function PublicClinicPage({ params, searchParams }) {
         <div className="public-card-reveal public-reveal-left public-hover-card rounded-[1.75rem] border border-white/70 bg-white/72 p-7 shadow-[0_20px_54px_rgba(20,18,15,0.09)] backdrop-blur">
           <SectionHeading eyebrow="Agendamento" title="Reserve seu horário" description={`Escolha ${procedimentoLower}, ${profissionalLower} e horário. A disponibilidade é validada com a agenda real da clínica.`} />
           <div className="mt-8 space-y-4 text-sm text-neutral-700">
-            <p className="flex gap-3"><Clock size={18} className="text-[var(--clinic-primary)]" /> Atendimento de 8:00 às 18:00 de segunda a quinta e dàs 08:00 às 17:00 na sexta, conforme disponibilidade.</p>
+            <p className="flex gap-3"><Clock size={18} className="text-[var(--clinic-primary)]" /> {scheduleSummary ? `Atendimento: ${scheduleSummary}, conforme disponibilidade.` : "Consulte a clínica sobre os horários de atendimento."}</p>
             <p className="flex gap-3"><CreditCard size={18} className="text-[var(--clinic-primary)]" /> Quando houver sinal, você será direcionado para um checkout seguro.</p>
-            <p className="flex gap-3"><ShieldCheck size={18} className="text-[var(--clinic-primary)]" /> Seus dados entram na agenda e no CRM da clínica automaticamente.</p>
+            <p className="flex gap-3"><ShieldCheck size={18} className="text-[var(--clinic-primary)]" /> Seus dados entram na agenda da clínica automaticamente.</p>
             {address ? <p className="flex gap-3"><MapPin size={18} className="text-[var(--clinic-primary)]" /> {address}</p> : null}
           </div>
         </div>

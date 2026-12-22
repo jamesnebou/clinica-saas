@@ -466,7 +466,7 @@ export function PublicBookingForm({ slug, procedimentos, profissionais, query, t
         Quero receber pelo WhatsApp atualizações transacionais deste agendamento, como reserva, pagamento, lembretes e alterações. Posso cancelar quando quiser.
       </label>
       <button type="submit" disabled={!selectedSlot || loadingSlots} className="mt-6 w-full rounded-full bg-[var(--clinic-accent)] px-6 py-4 text-sm font-bold text-[#15120f] shadow-[0_18px_44px_color-mix(in_srgb,var(--clinic-accent)_26%,transparent)] disabled:cursor-not-allowed disabled:opacity-60">
-        Confirmar e seguir para pagamento
+        {totals.deposit > 0 ? "Confirmar e seguir para pagamento" : "Confirmar agendamento"}
       </button>
     </form>
   );

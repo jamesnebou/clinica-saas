@@ -285,6 +285,35 @@ export function getWorkingPeriods(schedule = {}, day) {
   return normalizePeriods(config.periodos);
 }
 
+const WEEK_FROM_MONDAY = ["1", "2", "3", "4", "5", "6", "0"];
+const DAY_LABELS = { 0: "domingo", 1: "segunda", 2: "terça", 3: "quarta", 4: "quinta", 5: "sexta", 6: "sábado" };
+
+function joinLabels(items) {
+  return items.length > 1 ? `${items.slice(0, -1).join(", ")} e ${items.at(-1)}` : items[0] || "";
+}
+
+export function describeSchedule(schedule = {}) {
+  const groups = [];
+
+  WEEK_FROM_MONDAY.forEach((day, position) => {
+    const periods = getWorkingPeriods(schedule, day);
+    if (!periods.length) return;
+
+    const hours = joinLabels(periods.map((period) => `das ${period.inicio} às ${period.fim}`));
+    const previous = groups.at(-1);
+    if (previous?.hours === hours && previous.last === position - 1) {
+      previous.days.push(DAY_LABELS[day]);
+      previous.last = position;
+      return;
+    }
+    groups.push({ days: [DAY_LABELS[day]], hours, last: position });
+  });
+
+  return groups
+    .map(({ days, hours }) => `${days.length > 2 ? `${days[0]} a ${days.at(-1)}` : joinLabels(days)}, ${hours}`)
+    .join("; ");
+}
+
 export function isWithinWorkingPeriods({
   schedule,
   startDate,
