@@ -15,18 +15,20 @@ function metadataSegments(metadata = {}) {
   });
 }
 
-async function fallbackClinicSegments(supabase, clinicaId) {
-  const { data } = await supabase.from("clinicas").select("metadata").eq("id", clinicaId).maybeSingle();
+async function fallbackClinicSegments(supabase, clinicaId, strict = false) {
+  const { data, error } = await supabase.from("clinicas").select("metadata").eq("id", clinicaId).maybeSingle();
+  if (strict && (error || !data)) throw new Error("AI_DATA_UNAVAILABLE");
   return metadataSegments(data?.metadata);
 }
 
-export async function getClinicSegments(clinicaId, client = null) {
+export async function getClinicSegments(clinicaId, client = null, { strict = false } = {}) {
   if (!clinicaId) return [];
   const supabase = client || await createClient();
   const { data, error } = await supabase.from("clinica_segmentos")
     .select("id, clinica_id, segmento_id, principal, configuracao, segmentos(id, slug, nome, descricao, metadata)")
     .eq("clinica_id", clinicaId).order("principal", { ascending: false }).order("created_at", { ascending: true });
-  if (error || !data?.length) return fallbackClinicSegments(supabase, clinicaId);
+  if (strict && error) throw new Error("AI_DATA_UNAVAILABLE");
+  if (error || !data?.length) return fallbackClinicSegments(supabase, clinicaId, strict);
   return data;
 }
 
@@ -37,9 +39,9 @@ export async function getPrimaryClinicSegment(clinicaId, client = null) {
   return { ...getSegmentDefinition(relation?.segmentos?.slug), relation };
 }
 
-export async function getClinicCapabilities({ clinic, plan = null, segments = null, overrides = null, client = null }) {
+export async function getClinicCapabilities({ clinic, plan = null, segments = null, overrides = null, client = null, strict = false }) {
   const supabase = client || await createClient();
-  const clinicSegments = segments || await getClinicSegments(clinic?.id, supabase);
+  const clinicSegments = segments || await getClinicSegments(clinic?.id, supabase, { strict });
   const segmentCapabilities = new Set(getCapabilitiesForSegments(clinicSegments.map((item) => item.segmentos?.slug).filter(Boolean)));
   const paid = plan?.metadata?.capabilities;
   const commerciallyAllowed = Array.isArray(paid) && paid.length ? new Set(paid) : null;

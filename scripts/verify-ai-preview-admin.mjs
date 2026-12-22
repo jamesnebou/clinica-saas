@@ -1,12 +1,12 @@
 import { pathToFileURL } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 
-const PREVIEW_BRANCH = "feat/ai-summary-alpha-next164";
+const PREVIEW_BRANCHES = new Set(["feat/ai-summary-alpha-next164", "integration/intelligence-release-candidate"]);
 const STAGING_URL = "https://ojmszqqxnvmvudhzzzgo.supabase.co";
 
 export async function verifyPreviewAdminCredential({ env, checkAdmin }) {
   if (env.VERCEL_ENV !== "preview") return { skipped: true, ok: true };
-  if (env.VERCEL_GIT_COMMIT_REF !== PREVIEW_BRANCH
+  if (!PREVIEW_BRANCHES.has(env.VERCEL_GIT_COMMIT_REF)
     || env.NEXT_PUBLIC_SUPABASE_URL !== STAGING_URL
     || (env.SUPABASE_URL && env.SUPABASE_URL !== STAGING_URL)
     || !env.SUPABASE_SERVICE_ROLE_KEY) return { skipped: false, ok: false };

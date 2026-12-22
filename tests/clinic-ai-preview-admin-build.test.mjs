@@ -33,6 +33,13 @@ test("rejected admin credential fails without exposing provider data", async () 
   assert.deepEqual(result.logs, ["STAGING_ADMIN_CREDENTIAL_CHECK: FAIL"]);
 });
 
+test("integration preview accepts only the exact branch and staging target", async () => {
+  const env = { ...valid, VERCEL_GIT_COMMIT_REF: "integration/intelligence-release-candidate" };
+  assert.equal((await check(env)).ok, true);
+  assert.equal((await check({ ...env, SUPABASE_URL: "https://wrong.invalid" })).calls.length, 0);
+  assert.equal((await check({ ...env, VERCEL_GIT_COMMIT_REF: env.VERCEL_GIT_COMMIT_REF + "-other" })).ok, false);
+});
+
 test("production URL or override, missing key, wrong branch and missing branch fail before admin call", async () => {
   const invalid = [
     { ...valid, NEXT_PUBLIC_SUPABASE_URL: "https://sitoiwxalwfybcqivutd.supabase.co" },

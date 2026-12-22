@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp, Bot, LoaderCircle, RotateCcw, Sparkles } from "lucide-react";
+import { useClinicAiConversationMemory } from "./conversation-memory";
 
 const suggestions = [
   "Analisar meu desempenho",
@@ -71,6 +72,7 @@ function ChatMessage({ message, onMore }) {
       <div className="min-w-0 max-w-3xl flex-1 text-sm leading-6 text-neutral-800">
         {message.agenda ? <AgendaAnswer message={message} onMore={onMore} /> : message.local ? <p className="pt-1">{message.text}</p> : <>
           <p className="font-semibold text-neutral-950">Indicadores confirmados</p>
+          {message.period?.label ? <p className="mt-1 text-xs text-neutral-500">{message.period.label}</p> : null}
           {message.confirmed.length ? <dl className="mt-2 max-w-xl">{message.confirmed.map((metric) => <Indicator key={metric.label} metric={metric} />)}</dl>
             : <p className="mt-2 text-neutral-600">Não há base comparável para este indicador no período.</p>}
           {message.analysis ? <><p className="mt-5 font-semibold text-neutral-950">Resumo executivo</p>
@@ -95,28 +97,32 @@ function ChatMessage({ message, onMore }) {
 }
 
 export function ClinicChatPanel({ scopeKey }) {
+  const conversationMemory = useClinicAiConversationMemory();
   const [days, setDays] = useState(30);
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [privacyLocked, setPrivacyLocked] = useState(false);
+  const [privacyLocked, setPrivacyLocked] = useState(Boolean(conversationMemory.read()));
   const [renderScope, setRenderScope] = useState(scopeKey);
   const requestRef = useRef(null);
   const verificationRef = useRef(null);
   const verificationGenerationRef = useRef(0);
-  const privacyLockedRef = useRef(false);
+  const privacyLockedRef = useRef(privacyLocked);
+  const hydratedRef = useRef(false);
   const generationRef = useRef(0);
   const messageIdRef = useRef(0);
   const lastIntentRef = useRef(null);
   const agendaContextRef = useRef(null);
   const memoryRef = useRef(null);
+  const usedSourcesRef = useRef([]);
   const mountedRef = useRef(false);
   const scopeRef = useRef(scopeKey);
   const endRef = useRef(null);
 
   if (renderScope !== scopeKey) {
     setRenderScope(scopeKey);
+    setDays(30);
     setMessages([]);
     setDraft("");
     setError("");
@@ -130,6 +136,7 @@ export function ClinicChatPanel({ scopeKey }) {
     lastIntentRef.current = null;
     agendaContextRef.current = null;
     memoryRef.current = null;
+    usedSourcesRef.current = [];
   }, []);
 
   const lockConversation = useCallback(() => {
@@ -146,24 +153,46 @@ export function ClinicChatPanel({ scopeKey }) {
 
   const clearConversation = useCallback(() => {
     abortCurrent();
+    conversationMemory.clear();
+    hydratedRef.current = true;
     setMessages([]);
     setDraft("");
     setError("");
     setLoading(false);
-  }, [abortCurrent]);
+  }, [abortCurrent, conversationMemory]);
 
   const revalidateConversation = useCallback(async () => {
-    if (document.hidden || !privacyLockedRef.current) return;
+    if (!mountedRef.current || document.hidden || !privacyLockedRef.current) return;
     const controller = new AbortController();
     const generation = ++verificationGenerationRef.current;
     verificationRef.current?.abort();
     verificationRef.current = controller;
     const expectedScope = scopeRef.current;
     try {
-      const response = await fetch("/api/ai/session", { method: "GET", credentials: "same-origin", cache: "no-store", signal: controller.signal });
+      const saved = !hydratedRef.current ? conversationMemory.read() : null;
+      if (saved?.messages?.some((message) => !message.local && message.role === "assistant") && !saved.usedSources?.length) {
+        throw new Error("AI_FORBIDDEN");
+      }
+      const sources = saved?.usedSources || usedSourcesRef.current;
+      const params = new URLSearchParams();
+      for (const source of sources) params.append("source", source);
+      const response = await fetch(`/api/ai/session?${params}`, { method: "GET", credentials: "same-origin", cache: "no-store", signal: controller.signal });
       const payload = await response.json();
       if (!response.ok || payload?.scopeKey !== expectedScope) throw new Error("AI_FORBIDDEN");
       if (mountedRef.current && generation === verificationGenerationRef.current && scopeRef.current === expectedScope && !document.hidden) {
+        if (!hydratedRef.current) {
+          if (saved) {
+            if (conversationMemory.read() !== saved) throw new Error("AI_FORBIDDEN");
+            setDays(saved.days);
+            setMessages(saved.messages);
+            messageIdRef.current = saved.messageId;
+            lastIntentRef.current = saved.lastIntent;
+            agendaContextRef.current = saved.agendaContext;
+            memoryRef.current = saved.memory;
+            usedSourcesRef.current = saved.usedSources || [];
+          }
+          hydratedRef.current = true;
+        }
         verificationRef.current = null;
         privacyLockedRef.current = false;
         setPrivacyLocked(false);
@@ -177,13 +206,23 @@ export function ClinicChatPanel({ scopeKey }) {
         setError(errors.AI_FORBIDDEN);
       }
     }
-  }, [clearConversation]);
+  }, [clearConversation, conversationMemory]);
 
   useEffect(() => {
     mountedRef.current = true;
+    if (scopeRef.current !== scopeKey) {
+      conversationMemory.clear();
+      hydratedRef.current = false;
+    }
     scopeRef.current = scopeKey;
     abortCurrent();
-    if (privacyLockedRef.current && !document.hidden) revalidateConversation();
+    if (conversationMemory.read()) {
+      privacyLockedRef.current = true;
+      if (!document.hidden) Promise.resolve().then(revalidateConversation);
+    } else {
+      hydratedRef.current = true;
+      privacyLockedRef.current = false;
+    }
     const onVisibilityChange = () => { if (document.hidden) lockConversation(); else revalidateConversation(); };
     const onPageHide = () => lockConversation();
     const onReturn = () => revalidateConversation();
@@ -203,7 +242,20 @@ export function ClinicChatPanel({ scopeKey }) {
       window.removeEventListener("blur", onPageHide);
       window.removeEventListener("focus", onReturn);
     };
-  }, [abortCurrent, lockConversation, revalidateConversation, scopeKey]);
+  }, [abortCurrent, conversationMemory, lockConversation, revalidateConversation, scopeKey]);
+
+  useEffect(() => {
+    if (!hydratedRef.current || privacyLockedRef.current || loading) return;
+    if (!messages.length && days === 30) {
+      conversationMemory.clear();
+      return;
+    }
+    conversationMemory.save({ messages, days, messageId: messageIdRef.current,
+      lastIntent: lastIntentRef.current, agendaContext: agendaContextRef.current, memory: memoryRef.current,
+      usedSources: usedSourcesRef.current });
+  }, [conversationMemory, days, loading, messages]);
+
+  useEffect(() => conversationMemory.subscribe?.(clearConversation), [clearConversation, conversationMemory]);
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [messages, loading]);
 
@@ -242,12 +294,13 @@ export function ClinicChatPanel({ scopeKey }) {
         lastIntentRef.current = payload.lastIntent || null;
         agendaContextRef.current = payload.type === "agenda_details" ? payload.agendaContext : null;
         if (payload.type !== "local" || payload.memory) memoryRef.current = payload.memory || null;
+        if (Array.isArray(payload.sources)) usedSourcesRef.current = [...new Set([...usedSourcesRef.current, ...payload.sources])];
         if (agendaPage) setMessages((current) => current.map((item, index) => index === current.length - 1 && item.agenda
           ? { ...item, appointments: [...item.appointments, ...payload.appointments], hasMore: payload.hasMore, page: payload.page } : item));
         else setMessages((current) => [...current.slice(-11), { id: ++messageIdRef.current, role: "assistant",
           ...(payload.type === "local" ? { local: true, text: payload.message }
             : payload.type === "agenda_details" ? { agenda: true, ...payload }
-              : { local: false, confirmed: payload.confirmed, interpretation: payload.interpretation, nextSteps: payload.nextSteps,
+              : { local: false, period: payload.period, confirmed: payload.confirmed, interpretation: payload.interpretation, nextSteps: payload.nextSteps,
                 analysis: payload.analysis || null, notice: payload.notice || null }) }]);
       }
     } catch (cause) {

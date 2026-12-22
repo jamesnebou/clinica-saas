@@ -11,7 +11,7 @@ const id = "clinic-1";
 const clinic = { id, plan_entitlements_mode: "unlimited_lifetime" };
 const user = { id: "user-1" };
 const context = (role, mode = clinic.plan_entitlements_mode) => ({
-  user, activeClinic: { id, plan_entitlements_mode: mode },
+  user, activeClinic: { id, status: "ativa", plan_entitlements_mode: mode },
   memberships: [{ clinica_id: id, user_id: user.id, papel: role, ativo: true }],
 });
 
@@ -81,7 +81,7 @@ test("production Beta fails closed unless flag, user and clinic IDs all match", 
   const clinicId = "11111111-1111-4111-8111-111111111111";
   const userId = "22222222-2222-4222-8222-222222222222";
   const betaContext = (role = "owner", mode = "catalog_v1") => ({
-    user: { id: userId }, activeClinic: { id: clinicId, plan_entitlements_mode: mode },
+    user: { id: userId }, activeClinic: { id: clinicId, status: "ativa", plan_entitlements_mode: mode },
     memberships: [{ clinica_id: clinicId, user_id: userId, papel: role, ativo: true }],
   });
   try {
@@ -168,12 +168,12 @@ test("Procedure PII and prompt injection never reach the model call", async () =
 });
 
 test("Rate limiter blocks generation and fails closed when unavailable", async () => {
-  const data = { period: { days: 30 } };
+  const data = sampleSnapshot();
   let called = 0;
   const options = { days: 30, clinic, user, model: "test/model", snapshot: async () => data, generate: async () => { called++; return { title: "ok" }; } };
   const allowed = await runClinicSummary({ ...options, limiter: async (clinicId) => { assert.equal(clinicId, id); return { allowed: true }; } });
   assert.equal(allowed.analysis.title, "ok");
-  assert.deepEqual(allowed.sources, ["Agenda", "Financeiro", "Clientes"]);
+  assert.deepEqual(allowed.sources, ["Agenda", "Financeiro", "Clientes", "Procedimentos"]);
   for (const limiter of [async () => ({ allowed: false, limited: true }), async () => ({ allowed: false, unavailable: true })]) {
     await assert.rejects(runClinicSummary({ ...options, limiter }), /AI_RATE_LIMITED|AI_UNAVAILABLE/);
   }

@@ -85,7 +85,7 @@ export async function getSystemPlans() {
   return data?.length ? data : Object.values(FALLBACK_PLANS);
 }
 
-export async function getClinicPlan(clinic) {
+export async function getClinicPlan(clinic, { strict = false } = {}) {
   if (isFullAccessClinic(clinic)) return FALLBACK_PLANS.ilimitado;
   const slug = clinic?.plano || "starter";
   const { data, error } = await supabaseAdmin
@@ -94,6 +94,7 @@ export async function getClinicPlan(clinic) {
     .eq("slug", slug)
     .maybeSingle();
 
+  if (strict && (error || !data)) throw new Error("AI_DATA_UNAVAILABLE");
   if (error) console.error("Erro ao carregar plano da clinica:", error);
   return data || FALLBACK_PLANS[slug] || FALLBACK_PLANS.starter;
 }

@@ -1,13 +1,12 @@
 import { getUserClinics, resolveClinicPlanEntitlements } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { canUseClinicAi, getClinicAiMembership } from "@/lib/ai/access.mjs";
+import { canUseClinicAi } from "@/lib/ai/access.mjs";
 import { getClinicSummarySnapshot } from "@/lib/ai/clinic-summary-data";
 import { runClinicChat } from "@/lib/ai/chat-flow.mjs";
 import { generateClinicChatAnswer } from "@/lib/ai/chat-generation.mjs";
+import { planClinicChat } from "@/lib/ai/chat-planner.mjs";
 import { getClinicAgendaDetails } from "@/lib/ai/agenda-details.mjs";
-import { canAccessSection, sectionHasCapability } from "@/lib/auth/permissions";
-import { getClinicPlan } from "@/lib/saas/plans";
-import { getClinicCapabilities } from "@/lib/segments/service";
+import { createClinicAiSourceGuard } from "@/lib/ai/source-access";
 import { consumePublicRateLimit, hashPublicRateLimitValue, noStoreJson } from "@/lib/security/public-antiabuse";
 import { readBoundedJson } from "@/lib/security/public-antiabuse-core.mjs";
 
@@ -24,6 +23,8 @@ export async function POST(request) {
   if (!body.ok) return noStoreJson({ error: "AI_INVALID_REQUEST" }, { status: body.status });
   try {
     const supabase = await createClient();
+    let guardPromise;
+    const sourcesAllowed = async (sources) => (await (guardPromise ||= createClinicAiSourceGuard({ context, clinic, supabase })))(sources);
     const result = await runClinicChat({
       body: body.value,
       clinic,
@@ -31,14 +32,11 @@ export async function POST(request) {
       user: context.user,
       model: process.env.AI_GATEWAY_MODEL?.trim(),
       limiter: (clinicId) => consumePublicRateLimit({ scope: "ai_summary", headers: request.headers, tenantId: clinicId, target: clinicId }),
-      snapshot: async (currentClinic, days) => getClinicSummarySnapshot({ supabase, clinic: currentClinic, days }),
-      agendaAllowed: async () => {
-        const membership = getClinicAiMembership(context, clinic);
-        if (!canAccessSection(membership?.papel, "agenda", membership)) return false;
-        const plan = await getClinicPlan(context.activeClinic);
-        const capabilities = await getClinicCapabilities({ clinic: context.activeClinic, plan, client: supabase });
-        return sectionHasCapability("agenda", capabilities.effective);
-      },
+      snapshot: async (currentClinic, periodKey, sources) => getClinicSummarySnapshot({ supabase, clinic: currentClinic, days: periodKey, sources }),
+      planner: ({ question, previous, model }) => planClinicChat({ question, previous, model,
+        tenantHash: hashPublicRateLimitValue("ai:clinic", clinic.id), environment: process.env.VERCEL_ENV || process.env.NODE_ENV }),
+      agendaAllowed: () => sourcesAllowed(["agenda"]),
+      sourcesAllowed,
       agendaLookup: (currentClinic, agendaRequest, page) => getClinicAgendaDetails({ supabase, clinic: context.activeClinic.id === currentClinic.id ? context.activeClinic : null, request: agendaRequest, page }),
       generate: ({ payload, intent, followUp, focus, days, model }) => generateClinicChatAnswer({ payload, intent, followUp, focus, days, model,
         tenantHash: hashPublicRateLimitValue("ai:clinic", clinic.id),

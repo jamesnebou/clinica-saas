@@ -1,6 +1,7 @@
 import { getUserClinics, resolveClinicPlanEntitlements } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { canUseClinicAi } from "@/lib/ai/access.mjs";
+import { createClinicAiSourceGuard } from "@/lib/ai/source-access";
 import { getClinicSummarySnapshot } from "@/lib/ai/clinic-summary-data";
 import { generateClinicSummary } from "@/lib/ai/summary-generation.mjs";
 import { runClinicSummary } from "@/lib/ai/summary-flow.mjs";
@@ -19,13 +20,18 @@ export async function POST(request) {
   const body = await readBoundedJson(request, 256);
   if (!body.ok || Object.keys(body.value).some((key) => key !== "days")) return noStoreJson({ error: "AI_INVALID_PERIOD" }, { status: 400 });
   try {
+    const supabase = await createClient();
+    const sourcesAllowed = await createClinicAiSourceGuard({ context, clinic, supabase });
+    if (!sourcesAllowed(["agenda", "financeiro", "clientes", "procedimentos"]))
+      return noStoreJson({ error: "AI_MODULE_UNAVAILABLE" }, { status: 403 });
     const result = await runClinicSummary({
       days: body.value.days,
       clinic,
       user: context.user,
       model: process.env.AI_GATEWAY_MODEL?.trim(),
       limiter: (clinicId) => consumePublicRateLimit({ scope: "ai_summary", headers: request.headers, tenantId: clinicId, target: clinicId }),
-      snapshot: async (currentClinic, days) => getClinicSummarySnapshot({ supabase: await createClient(), clinic: currentClinic, days }),
+      snapshot: async (currentClinic, days) => getClinicSummarySnapshot({ supabase, clinic: currentClinic, days,
+        sources: ["agenda", "financeiro", "clientes", "procedimentos"] }),
       generate: (snapshot, model) => generateClinicSummary({ snapshot, model,
         tenantHash: hashPublicRateLimitValue("ai:clinic", clinic.id),
         environment: process.env.VERCEL_ENV || process.env.NODE_ENV }),
