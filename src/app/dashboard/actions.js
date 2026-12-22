@@ -332,11 +332,49 @@ export async function toggleProfissionalAction(formData) {
   revalidatePath("/dashboard/profissionais");
 }
 
+export async function updateProfissionalAction(formData) {
+  const { supabase, clinicaId } = await getScopedSupabase();
+  const id = requireValue(text(formData, "id"), "Profissional não informado.");
+
+  const { error } = await supabase
+    .from("profissionais")
+    .update({
+      nome: requireValue(text(formData, "nome"), "Informe o nome do profissional."),
+      telefone: nullableText(formData, "telefone"),
+      email: nullableText(formData, "email"),
+      especialidade: nullableText(formData, "especialidade"),
+      comissao_percentual: Math.min(100, Math.max(0, numberValue(formData, "comissao_percentual", 0))),
+      observacoes: nullableText(formData, "observacoes"),
+    })
+    .eq("id", id)
+    .eq("clinica_id", clinicaId);
+
+  if (error) throw error;
+  revalidatePath("/dashboard/profissionais");
+  revalidatePath("/dashboard/agenda");
+  revalidatePath("/dashboard");
+}
+
+function redirectProfissionalVinculado() {
+  const mensagem = "Este cadastro possui agendamentos ou lançamentos vinculados. Use Desativar para tirá-lo da agenda sem perder o histórico.";
+  redirect(`/dashboard/profissionais?erro=vinculos&mensagem=${encodeURIComponent(mensagem)}`);
+}
+
 export async function deleteProfissionalAction(formData) {
   const { supabase, clinicaId } = await getScopedSupabase();
   const id = requireValue(text(formData, "id"), "Profissional não informado.");
 
+  // A contagem usa o cliente administrativo porque quem não tem acesso à Agenda não enxerga os agendamentos vinculados.
+  const { count, error: countError } = await supabaseAdmin
+    .from("agendamentos")
+    .select("id", { count: "exact", head: true })
+    .eq("clinica_id", clinicaId)
+    .eq("profissional_id", id);
+  if (countError) throw countError;
+  if (Number(count || 0) > 0) redirectProfissionalVinculado();
+
   const { error } = await supabase.from("profissionais").delete().eq("id", id).eq("clinica_id", clinicaId);
+  if (error?.code === "23503") redirectProfissionalVinculado();
   if (error) throw error;
   revalidatePath("/dashboard/profissionais");
 }
@@ -613,7 +651,9 @@ function agendaRedirectUrl(formData, fallbackDate = "") {
 function redirectAgendaError(formData, message, fallbackDate = "") {
   const url = agendaRedirectUrl(formData, fallbackDate);
   const separator = url.includes("?") ? "&" : "?";
-  redirect(`${url}${separator}error=${encodeURIComponent(message)}`);
+  const opportunityId = text(formData, "crm_oportunidade_id");
+  const crmParams = opportunityId ? `&${new URLSearchParams({ cliente_id: text(formData, "cliente_id"), crm_oportunidade_id: opportunityId })}` : "";
+  redirect(`${url}${separator}error=${encodeURIComponent(message)}${crmParams}`);
 }
 
 function parseDateTime(value, timeZone) {
@@ -686,6 +726,30 @@ async function buildAgendaPayload({ supabase, formData, clinicaId, activeClinic,
   };
 }
 
+async function linkAgendamentoToOpportunity({ supabase, clinicaId, agendamentoId, clienteId, opportunityId }) {
+  if (!opportunityId || !clienteId) return;
+
+  const { data: opportunity, error: opportunityError } = await supabase
+    .from("crm_oportunidades")
+    .select("id")
+    .eq("clinica_id", clinicaId)
+    .eq("id", opportunityId)
+    .eq("cliente_id", clienteId)
+    .maybeSingle();
+  if (opportunityError || !opportunity) {
+    if (opportunityError) console.error("crm_dashboard_booking_link_failed", { clinicId: clinicaId, code: opportunityError.code || "unknown" });
+    return;
+  }
+
+  const results = await Promise.all([
+    supabase.from("agendamentos").update({ crm_oportunidade_id: opportunity.id }).eq("clinica_id", clinicaId).eq("id", agendamentoId),
+    supabase.from("crm_opportunity_appointments").upsert({ clinica_id: clinicaId, opportunity_id: opportunity.id, agendamento_id: agendamentoId }, { onConflict: "opportunity_id,agendamento_id" }),
+  ]);
+  const linkError = results.map((result) => result.error).find(Boolean);
+  if (linkError) console.error("crm_dashboard_booking_link_failed", { clinicId: clinicaId, code: linkError.code || "unknown" });
+  revalidatePath("/dashboard/crm");
+}
+
 export async function createAgendamentoAction(formData) {
   const { supabase, clinicaId, activeClinic } = await getScopedSupabase();
   await redirectLimitError({ clinic: activeClinic, resource: "agendamentos_mes", redirectTo: agendaRedirectUrl(formData) });
@@ -726,6 +790,13 @@ export async function createAgendamentoAction(formData) {
     aggregateId: created.agendamento_id,
     payload: { source: "dashboard" },
     idempotencyKey: `booking.created:${created.agendamento_id}:v1`,
+  });
+  await linkAgendamentoToOpportunity({
+    supabase,
+    clinicaId,
+    agendamentoId: created.agendamento_id,
+    clienteId: payload.cliente_id,
+    opportunityId: text(formData, "crm_oportunidade_id"),
   });
   revalidatePath("/dashboard/agenda");
   revalidatePath("/dashboard");

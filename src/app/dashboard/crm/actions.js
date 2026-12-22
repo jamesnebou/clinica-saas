@@ -4,11 +4,12 @@ import { revalidatePath } from "next/cache";
 import { requireClinicSection } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeCrmEmail, normalizeCrmPhone } from "@/lib/crm/core.mjs";
+import { clinicTimeZone, dateFromClinicLocal } from "@/lib/clinic/schedule";
 
 const text = (fd, key) => String(fd.get(key) || "").trim();
 const nullable = (fd, key) => text(fd, key) || null;
 const numeric = (fd, key, fallback = 0) => Number(fd.get(key) ?? fallback);
-async function scope() { const context = await requireClinicSection("crm"); return { supabase: await createClient(), clinicId: context.activeClinic.id }; }
+async function scope() { const context = await requireClinicSection("crm"); return { supabase: await createClient(), clinicId: context.activeClinic.id, timeZone: clinicTimeZone(context.activeClinic) }; }
 function refresh() { revalidatePath("/dashboard/crm"); revalidatePath("/dashboard/crm/configuracoes"); revalidatePath("/dashboard/bi"); }
 
 async function findOrCreateContact(supabase, clinicId, fd) {
@@ -71,8 +72,9 @@ export async function updateCrmOpportunityAction(fd) {
 }
 
 export async function createCrmActivityAction(fd) {
-  const { supabase, clinicId } = await scope();
-  const { data, error } = await supabase.rpc("crm_create_activity", { p_clinica_id: clinicId, p_opportunity_id: text(fd, "opportunity_id"), p_tipo: text(fd, "tipo") || "follow_up", p_titulo: text(fd, "titulo"), p_descricao: nullable(fd, "descricao"), p_due_at: nullable(fd, "due_at"), p_owner_id: nullable(fd, "owner_id") });
+  const { supabase, clinicId, timeZone } = await scope();
+  const dueAt = dateFromClinicLocal(text(fd, "due_at"), timeZone)?.toISOString() || null;
+  const { data, error } = await supabase.rpc("crm_create_activity", { p_clinica_id: clinicId, p_opportunity_id: text(fd, "opportunity_id"), p_tipo: text(fd, "tipo") || "follow_up", p_titulo: text(fd, "titulo"), p_descricao: nullable(fd, "descricao"), p_due_at: dueAt, p_owner_id: nullable(fd, "owner_id") });
   if (error) throw new Error(error.message);
   refresh(); return { ok: true, activity: data };
 }

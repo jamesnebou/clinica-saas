@@ -1,16 +1,22 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { createContext, useContext, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, closestCorners, pointerWithin, rectIntersection, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { Activity, CalendarClock, Check, ChevronRight, CircleDollarSign, Download, Flame, GripVertical, KanbanSquare, List, MessageCircle, Plus, Search, Settings2, Target, X } from "lucide-react";
 import { completeCrmActivityAction, createCrmActivityAction, createCrmOpportunityAction, moveCrmOpportunityAction, setCrmOpportunityTagsAction, updateCrmOpportunityAction } from "@/app/dashboard/crm/actions";
-import { calculateCrmMetrics, CRM_ACTIVITY_TYPES, CRM_ORIGINS, CRM_TEMPERATURES } from "@/lib/crm/core.mjs";
+import { calculateCrmMetrics, CRM_ACTIVITY_TYPES, CRM_ORIGINS, CRM_TEMPERATURES, crmActivityTypeLabel, crmAppointmentStatusLabel, crmEventLabel } from "@/lib/crm/core.mjs";
 
 const money = (value) => Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const dateTime = (value) => value ? new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "-";
-const CRM_AUTO_SCROLL = { acceleration: 16, threshold: { x: 0.2, y: 0.15 } };
+const ClinicTimeZoneContext = createContext("America/Bahia");
+
+function useClinicDateTime() {
+  const timeZone = useContext(ClinicTimeZoneContext);
+  return (value) => value ? new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone }) : "-";
+}
+
+const CRM_AUTO_SCROLL = { acceleration: 8, threshold: { x: 0.15, y: 0.15 } };
 const CRM_DROP_ANIMATION = { duration: 180, easing: "ease-out" };
 
 function whatsappUrl(phone, name) {
@@ -29,11 +35,12 @@ function Metric({ label, value, detail, icon: Icon }) {
 }
 
 function OpportunityCard({ item, stage, owner, onOpen }) {
+  const dateTime = useClinicDateTime();
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } = useDraggable({
     id: item.id,
     data: { type: "opportunity", stageId: item.stage_id },
   });
-  const style = { transform: CSS.Transform.toString(transform), opacity: isDragging ? 0.45 : 1 };
+  const style = { transform: CSS.Translate.toString(transform), opacity: isDragging ? 0.45 : 1 };
   const wa = whatsappUrl(item.telefone, item.nome);
   return <article ref={setNodeRef} style={style} className="rounded-lg border border-neutral-200 bg-white p-3 shadow-sm transition hover:border-[color-mix(in_srgb,var(--clinic-primary)_35%,#e5e5e5)] hover:shadow-[0_14px_30px_color-mix(in_srgb,var(--clinic-primary)_12%,transparent)]">
     <div className="flex items-start justify-between gap-2">
@@ -57,6 +64,7 @@ function OpportunityCard({ item, stage, owner, onOpen }) {
 }
 
 function MobileOpportunityCard({ item, stage, owner, onOpen }) {
+  const dateTime = useClinicDateTime();
   const wa = whatsappUrl(item.telefone, item.nome);
 
   return <article className="rounded-lg border border-neutral-200 bg-white p-3 shadow-sm transition hover:border-[color-mix(in_srgb,var(--clinic-primary)_35%,#e5e5e5)] hover:shadow-[0_14px_30px_color-mix(in_srgb,var(--clinic-primary)_12%,transparent)]">
@@ -184,6 +192,7 @@ function Select({ label, name, options, defaultValue = "", empty }) {
 }
 
 function OpportunityDrawer({ item, stages, members, procedures, activities, events, appointments, tags, opportunityTags, lostReasons, onClose, onMove }) {
+  const dateTime = useClinicDateTime();
   const stage = stages.find((entry) => entry.id === item.stage_id);
   const relatedActivities = activities.filter((entry) => entry.opportunity_id === item.id);
   const relatedEvents = events.filter((entry) => entry.opportunity_id === item.id);
@@ -210,16 +219,21 @@ function OpportunityDrawer({ item, stages, members, procedures, activities, even
       {tags.length ? <section className="mt-7 rounded-lg border border-neutral-200 p-4"><h3 className="font-black">Etiquetas</h3><form action={setCrmOpportunityTagsAction} className="mt-3"><input type="hidden" name="opportunity_id" value={item.id} /><div className="flex flex-wrap gap-2">{tags.map((tag) => <label key={tag.id} className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-3 py-2 text-xs font-bold"><input type="checkbox" name="tag_ids" value={tag.id} defaultChecked={selectedTagIds.has(tag.id)} /><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: tag.cor }} />{tag.nome}</label>)}</div><button className="mt-3 h-10 rounded-lg border border-neutral-300 px-4 text-sm font-bold">Salvar etiquetas</button></form></section> : null}
       <section className="mt-7 rounded-lg border border-neutral-200 p-4"><h3 className="font-black">Mover no funil</h3><div className="mt-3 grid gap-3 sm:grid-cols-2"><label><span className="text-sm font-semibold">Etapa de destino</span><select value={targetStage} onChange={(event) => setTargetStage(event.target.value)} className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3">{stages.map((entry) => <option key={entry.id} value={entry.id}>{entry.nome}</option>)}</select></label><label className={target?.tipo === "lost" ? "block" : "hidden"}><span className="text-sm font-semibold">Motivo da perda</span><select value={lostReasonId} onChange={(event) => setLostReasonId(event.target.value)} className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3">{lostReasons.map((reason) => <option key={reason.id} value={reason.id}>{reason.nome}</option>)}</select></label></div><button type="button" onClick={() => onMove(item.id, targetStage, target?.tipo === "lost" ? lostReasonId : null)} className="mt-3 h-11 w-full rounded-lg bg-[var(--clinic-primary)] px-4 font-bold text-white sm:w-auto">Mover oportunidade</button></section>
       <section className="mt-7"><h3 className="font-black">Nova atividade</h3><form action={createCrmActivityAction} className="mt-3 grid gap-3 sm:grid-cols-2"><input type="hidden" name="opportunity_id" value={item.id} /><Select label="Tipo" name="tipo" options={CRM_ACTIVITY_TYPES} defaultValue="follow_up" /><label><span className="text-sm font-semibold">Prazo</span><input className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3" name="due_at" type="datetime-local" /></label><label className="sm:col-span-2"><span className="text-sm font-semibold">Título</span><input className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3" name="titulo" required /></label><label className="sm:col-span-2"><span className="text-sm font-semibold">Descrição</span><textarea className="dashboard-field mt-2 min-h-20 w-full rounded-lg border border-neutral-200 p-3" name="descricao" /></label><button className="h-10 rounded-lg border border-neutral-300 px-4 font-bold sm:col-span-2">Adicionar atividade</button></form></section>
-      <section className="mt-7"><h3 className="font-black">Atividades</h3><div className="mt-3 space-y-2">{relatedActivities.length ? relatedActivities.map((activity) => <div key={activity.id} className="rounded-lg border border-neutral-200 p-3"><div className="flex justify-between gap-3"><strong className="text-sm">{activity.titulo}</strong><span className="text-xs text-neutral-500">{activity.status === "completed" ? "Concluída" : dateTime(activity.due_at)}</span></div><p className="mt-1 text-xs text-neutral-600">{activity.tipo} · {activity.descricao || "Sem descrição"}</p>{activity.status !== "completed" ? <form action={completeCrmActivityAction} className="mt-3"><input type="hidden" name="activity_id" value={activity.id} /><button className="inline-flex h-9 items-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs font-bold"><Check size={14} /> Marcar como concluída</button></form> : null}</div>) : <p className="text-sm text-neutral-500">Nenhuma atividade registrada.</p>}</div></section>
-      <section className="mt-7"><div className="flex items-center justify-between gap-3"><h3 className="font-black">Agendamentos vinculados</h3><Link href={`/dashboard/agenda?cliente_id=${item.cliente_id || ""}&crm_oportunidade_id=${item.id}`} className="inline-flex h-9 items-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs font-bold"><Plus size={14} /> Agendar</Link></div><div className="mt-3 space-y-2">{relatedAppointments.length ? relatedAppointments.map((link) => <div key={link.agendamento_id} className="rounded-lg border border-neutral-200 p-3 text-sm"><strong>{dateTime(link.agendamentos?.inicio)}</strong><p className="text-xs text-neutral-500">{link.agendamentos?.status} · {money(link.agendamentos?.valor)}</p></div>) : <p className="text-sm text-neutral-500">Nenhum agendamento vinculado.</p>}</div></section>
-      <section className="mt-7 pb-10"><h3 className="font-black">Linha do tempo</h3><div className="mt-3 space-y-3 border-l border-neutral-200 pl-4">{relatedEvents.map((event) => <div key={event.id}><p className="text-sm font-bold">{event.event_type.replaceAll("_", " ")}</p><p className="text-xs text-neutral-500">{dateTime(event.occurred_at)}</p></div>)}</div></section>
+      <section className="mt-7"><h3 className="font-black">Atividades</h3><div className="mt-3 space-y-2">{relatedActivities.length ? relatedActivities.map((activity) => <div key={activity.id} className="rounded-lg border border-neutral-200 p-3"><div className="flex justify-between gap-3"><strong className="text-sm">{activity.titulo}</strong><span className="text-xs text-neutral-500">{activity.status === "completed" ? "Concluída" : dateTime(activity.due_at)}</span></div><p className="mt-1 text-xs text-neutral-600">{crmActivityTypeLabel(activity.tipo)} · {activity.descricao || "Sem descrição"}</p>{activity.status !== "completed" ? <form action={completeCrmActivityAction} className="mt-3"><input type="hidden" name="activity_id" value={activity.id} /><button className="inline-flex h-9 items-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs font-bold"><Check size={14} /> Marcar como concluída</button></form> : null}</div>) : <p className="text-sm text-neutral-500">Nenhuma atividade registrada.</p>}</div></section>
+      <section className="mt-7"><div className="flex items-center justify-between gap-3"><h3 className="font-black">Agendamentos vinculados</h3><Link href={`/dashboard/agenda?cliente_id=${item.cliente_id || ""}&crm_oportunidade_id=${item.id}`} className="inline-flex h-9 items-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs font-bold"><Plus size={14} /> Agendar</Link></div><div className="mt-3 space-y-2">{relatedAppointments.length ? relatedAppointments.map((link) => <div key={link.agendamento_id} className="rounded-lg border border-neutral-200 p-3 text-sm"><strong>{dateTime(link.agendamentos?.inicio)}</strong><p className="text-xs text-neutral-500">{crmAppointmentStatusLabel(link.agendamentos?.status)} · {money(link.agendamentos?.valor)}</p></div>) : <p className="text-sm text-neutral-500">Nenhum agendamento vinculado.</p>}</div></section>
+      <section className="mt-7 pb-10"><h3 className="font-black">Linha do tempo</h3><div className="mt-3 space-y-3 border-l border-neutral-200 pl-4">{relatedEvents.map((event) => <div key={event.id}><p className="text-sm font-bold">{crmEventLabel(event.event_type)}</p><p className="text-xs text-neutral-500">{dateTime(event.occurred_at)}</p></div>)}</div></section>
     </aside>
   </div>;
 }
 
 function Mini({ label, value }) { return <div className="rounded-lg bg-neutral-50 p-3"><p className="text-xs text-neutral-500">{label}</p><strong className="mt-1 block capitalize">{value}</strong></div>; }
 
-export function CrmBoard({ workspace }) {
+export function CrmBoard({ workspace, timeZone = "America/Bahia" }) {
+  return <ClinicTimeZoneContext.Provider value={timeZone}><CrmBoardContent workspace={workspace} /></ClinicTimeZoneContext.Provider>;
+}
+
+function CrmBoardContent({ workspace }) {
+  const dateTime = useClinicDateTime();
   const [items, setItems] = useState(workspace.opportunities);
   const [view, setView] = useState("board");
   const [query, setQuery] = useState("");
@@ -237,7 +251,6 @@ export function CrmBoard({ workspace }) {
   const dragSnapshotRef = useRef(null);
   const dragSourceStageRef = useRef(null);
   const activeDropStageRef = useRef(null);
-  const boardRef = useRef(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 10 } }), useSensor(KeyboardSensor));
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -308,16 +321,6 @@ export function CrmBoard({ workspace }) {
     setActiveDropStageId(target);
   }
 
-  function onDragMove({ active }) {
-    const board = boardRef.current;
-    const translated = active.rect.current?.translated;
-    if (!board || !translated) return;
-    const bounds = board.getBoundingClientRect();
-    const edge = 90;
-    if (translated.right > bounds.right - edge) board.scrollLeft += 20;
-    else if (translated.left < bounds.left + edge) board.scrollLeft -= 20;
-  }
-
   function onDragCancel() {
     if (dragSnapshotRef.current) updateItems(dragSnapshotRef.current);
     finishDrag();
@@ -379,8 +382,8 @@ export function CrmBoard({ workspace }) {
     {view === "board" ? <>
       <div className="mt-5 flex gap-2 overflow-x-auto pb-2 lg:hidden">{workspace.stages.map((stage) => <button key={stage.id} onClick={() => setActiveStage(stage.id)} className={`shrink-0 rounded-full border px-3 py-2 text-xs font-bold ${activeStage === stage.id ? "border-transparent text-white" : "border-neutral-200 bg-white"}`} style={activeStage === stage.id ? { backgroundColor: stage.cor } : {}}>{stage.nome} ({itemsByStage.get(stage.id)?.length || 0})</button>)}</div>
       <div className="mt-4 lg:hidden">{workspace.stages.filter((stage) => stage.id === activeStage).map((stage) => <div key={stage.id} className="space-y-3">{(itemsByStage.get(stage.id) || []).map((item) => <MobileOpportunityCard key={item.id} item={item} stage={stage} owner={workspace.members.find((member) => member.user_id === item.responsavel_id)} onOpen={setSelectedId} />)}</div>)}</div>
-      <DndContext sensors={sensors} collisionDetection={crmCollisionDetection} autoScroll={CRM_AUTO_SCROLL} onDragStart={onDragStart} onDragOver={onDragOver} onDragMove={onDragMove} onDragCancel={onDragCancel} onDragEnd={onDragEnd}>
-        <div ref={boardRef} className="mt-5 hidden w-full gap-3 overflow-x-auto overscroll-x-contain pb-5 lg:flex">{workspace.stages.map((stage) => <StageColumn key={stage.id} stage={stage} items={itemsByStage.get(stage.id) || []} members={workspace.members} onOpen={setSelectedId} isDragTarget={activeDropStageId === stage.id} />)}</div>
+      <DndContext sensors={sensors} collisionDetection={crmCollisionDetection} autoScroll={CRM_AUTO_SCROLL} onDragStart={onDragStart} onDragOver={onDragOver} onDragCancel={onDragCancel} onDragEnd={onDragEnd}>
+        <div className="mt-5 hidden w-full gap-3 overflow-x-auto overscroll-x-contain pb-5 lg:flex">{workspace.stages.map((stage) => <StageColumn key={stage.id} stage={stage} items={itemsByStage.get(stage.id) || []} members={workspace.members} onOpen={setSelectedId} isDragTarget={activeDropStageId === stage.id} />)}</div>
         <DragOverlay dropAnimation={CRM_DROP_ANIMATION}><DraggedOpportunity item={dragged} stage={draggedStage} /></DragOverlay>
       </DndContext>
     </> : <div className="premium-panel mt-5 overflow-x-auto rounded-lg"><table className="min-w-[900px] w-full text-left text-sm"><thead className="border-b border-neutral-200 bg-neutral-50 text-xs uppercase text-neutral-500"><tr><th className="p-4">Oportunidade</th><th className="p-4">Contato</th><th className="p-4">Etapa</th><th className="p-4">Responsável</th><th className="p-4">Valor</th><th className="p-4">Próxima ação</th><th className="p-4"></th></tr></thead><tbody>{filtered.map((item) => <tr key={item.id} className="border-b border-neutral-100"><td className="p-4 font-black">{item.titulo}</td><td className="p-4">{item.nome}</td><td className="p-4">{workspace.stages.find((stage) => stage.id === item.stage_id)?.nome}</td><td className="p-4">{workspace.members.find((member) => member.user_id === item.responsavel_id)?.nome || "-"}</td><td className="p-4">{money(item.valor_estimado)}</td><td className="p-4">{dateTime(item.next_activity_at)}</td><td className="p-4"><button onClick={() => setSelectedId(item.id)} className="inline-flex items-center gap-1 font-bold text-[var(--clinic-primary)]">Abrir <ChevronRight size={15} /></button></td></tr>)}</tbody></table></div>}

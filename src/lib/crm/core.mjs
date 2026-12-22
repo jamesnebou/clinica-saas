@@ -10,6 +10,44 @@ export const CRM_ACTIVITY_TYPES = [
   ["tarefa", "Tarefa"], ["nota", "Nota"], ["outro", "Outro"],
 ];
 
+const CRM_ACTIVITY_TYPE_LABELS = new Map(CRM_ACTIVITY_TYPES);
+const CRM_EVENT_LABELS = {
+  created: "Oportunidade criada",
+  opportunity_created: "Oportunidade criada",
+  opportunity_updated: "Dados da oportunidade atualizados",
+  opportunity_won: "Oportunidade ganha",
+  opportunity_lost: "Oportunidade perdida",
+  stage_changed: "Etapa alterada",
+  activity_created: "Atividade criada",
+  activity_completed: "Atividade concluída",
+  legacy_backfilled: "Oportunidade importada do CRM anterior",
+};
+const APPOINTMENT_STATUS_LABELS = {
+  agendado: "Agendado",
+  confirmado: "Confirmado",
+  em_atendimento: "Em atendimento",
+  concluido: "Concluído",
+  faltou: "Faltou",
+  cancelado: "Cancelado",
+};
+
+function readableCode(value) {
+  const words = String(value || "").replaceAll("_", " ").trim();
+  return words ? words[0].toLocaleUpperCase("pt-BR") + words.slice(1) : "-";
+}
+
+export function crmActivityTypeLabel(type) {
+  return CRM_ACTIVITY_TYPE_LABELS.get(type) || readableCode(type);
+}
+
+export function crmEventLabel(type) {
+  return CRM_EVENT_LABELS[type] || readableCode(type);
+}
+
+export function crmAppointmentStatusLabel(status) {
+  return APPOINTMENT_STATUS_LABELS[status] || readableCode(status);
+}
+
 export const CRM_ORIGINS = [
   ["site", "Site"], ["whatsapp", "WhatsApp"], ["instagram", "Instagram"],
   ["google", "Google"], ["trafego_pago", "Tráfego pago"], ["indicacao", "Indicação"], ["outro", "Outro"],
