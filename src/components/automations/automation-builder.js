@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Beaker, Clock3, Copy, GitBranch, Plus, ShieldQuestion, Trash2, Zap } from "lucide-react";
 import { dryRunAutomation } from "@/lib/automations/compiler.mjs";
+import { actionOptionLabel, riskLabel } from "@/lib/automations/labels.mjs";
 import { ACTION_REGISTRY } from "@/lib/automations/registry/actions.mjs";
 import { EVENT_REGISTRY } from "@/lib/automations/registry/events.mjs";
-import { OPERATOR_REGISTRY } from "@/lib/automations/registry/operators.mjs";
+import { OPERATOR_REGISTRY, normalizeOperatorType } from "@/lib/automations/registry/operators.mjs";
 
 function uid(prefix) {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -33,7 +34,7 @@ function Select({ className = "", ...props }) {
 }
 
 function ConditionGroupEditor({ group, event, onChange, compact = false }) {
-  const conditions = group?.conditions || [];
+  const conditions = (group?.conditions || []).map((item) => item?.kind === "group" ? item : { ...item, operator: normalizeOperatorType(item?.operator) });
   const fieldMap = useMemo(
     () => Object.fromEntries((event?.fields || []).map((item) => [item.path, item])),
     [event],
@@ -100,13 +101,13 @@ function ActionEditor({ step, onChange }) {
       {(action?.parameters || []).map((parameter) => <label key={parameter.name} className="min-w-0 text-xs font-bold text-neutral-600">
         {parameter.label}
         {parameter.type === "enum" ? <Select value={step.params?.[parameter.name] || ""} onChange={(event) => onChange({ params: { ...step.params, [parameter.name]: event.target.value } })} className="mt-1 w-full">
-          <option value="">Selecione</option>{(parameter.options || []).map((option) => <option key={option} value={option}>{option}</option>)}
+          <option value="">Selecione</option>{(parameter.options || []).map((option) => <option key={option} value={option}>{actionOptionLabel(option)}</option>)}
         </Select> : <Input type={["number", "money"].includes(parameter.type) ? "number" : "text"} value={step.params?.[parameter.name] ?? ""} onChange={(event) => onChange({
           params: { ...step.params, [parameter.name]: ["number", "money"].includes(parameter.type) ? Number(event.target.value) : event.target.value },
         })} className="mt-1 w-full" />}
       </label>)}
     </div>
-    {action ? <p className="text-xs text-neutral-500">Risco: {action.risk} · idempotência: {action.idempotency}</p> : null}
+    {action ? <p className="text-xs text-neutral-500">Nível de risco: {riskLabel(action.risk)}</p> : null}
   </div>;
 }
 
@@ -161,7 +162,7 @@ function StepCard({ step, index, total, event, onChange, onMove, onDuplicate, on
           <option value="minutes">Minutos</option><option value="hours">Horas</option><option value="days">Dias</option>
         </Select>
       </>}
-      <p className="text-xs text-neutral-500 sm:col-span-3">Datas absolutas usam o fuso configurado na clínica e são persistidas em UTC.</p>
+      <p className="text-xs text-neutral-500 sm:col-span-3">Datas e horários usam o fuso configurado na clínica.</p>
     </div> : null}
     {step.type === "condition" ? <div className="mt-3 rounded-lg bg-neutral-50 p-3">
       <ConditionGroupEditor compact group={step.conditions} event={event} onChange={(conditions) => onChange({ conditions })} />

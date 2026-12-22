@@ -1,3 +1,5 @@
+import { normalizeOperatorType } from "./registry/operators.mjs";
+
 export const AUTOMATION_DEFINITION_VERSION = 1;
 export const AUTOMATION_STATUSES = Object.freeze(["draft", "active", "paused", "archived"]);
 export const RUN_STATUSES = Object.freeze(["queued", "running", "waiting", "completed", "failed", "cancelled", "skipped"]);
@@ -31,7 +33,7 @@ function normalizeGroup(group) {
   return {
     kind: "group",
     operator: String(group?.operator || "AND").toUpperCase() === "OR" ? "OR" : "AND",
-    conditions: Array.isArray(group?.conditions) ? group.conditions.map((condition) => condition?.kind === "group" ? normalizeGroup(condition) : ({ kind: "predicate", field: String(condition?.field || ""), operator: String(condition?.operator || "equals"), valueType: String(condition?.valueType || "string"), value: condition?.value ?? null })) : [],
+    conditions: Array.isArray(group?.conditions) ? group.conditions.map((condition) => condition?.kind === "group" ? normalizeGroup(condition) : ({ kind: "predicate", field: String(condition?.field || ""), operator: normalizeOperatorType(condition?.operator), valueType: String(condition?.valueType || "string"), value: condition?.value ?? null })) : [],
   };
 }
 

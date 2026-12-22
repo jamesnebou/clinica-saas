@@ -1,4 +1,4 @@
-export const OPERATOR_REGISTRY = Object.freeze({
+const OPERATORS = {
   equals: { label: "Igual a", types: ["string", "number", "money", "boolean", "date", "datetime", "enum", "reference"] },
   not_equals: { label: "Diferente de", types: ["string", "number", "money", "boolean", "date", "datetime", "enum", "reference"] },
   in: { label: "Está em", types: ["string", "number", "money", "enum", "reference"] },
@@ -14,7 +14,19 @@ export const OPERATOR_REGISTRY = Object.freeze({
   before: { label: "Antes de", types: ["date", "datetime"] },
   after: { label: "Depois de", types: ["date", "datetime"] },
   between: { label: "Entre", types: ["number", "money", "date", "datetime"] },
-});
+};
+
+export const OPERATOR_REGISTRY = Object.freeze(Object.fromEntries(
+  Object.entries(OPERATORS).map(([type, definition]) => [type, Object.freeze({ type, ...definition })]),
+));
+
+const OPERATOR_TYPE_BY_LABEL = new Map(Object.values(OPERATOR_REGISTRY).map((item) => [item.label, item.type]));
+
+// Rascunhos salvos antes desta correção podem guardar o rótulo ("Maior que") no lugar do código ("greater_than").
+export function normalizeOperatorType(value) {
+  const operator = String(value || "equals");
+  return OPERATOR_TYPE_BY_LABEL.get(operator) || operator;
+}
 
 export function getOperator(type) {
   return OPERATOR_REGISTRY[type] || null;
