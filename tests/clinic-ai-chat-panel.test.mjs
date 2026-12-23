@@ -42,6 +42,9 @@ function text(node) {
 }
 
 function createChat(scopeKey = "user-a:clinic-a", memory = { read: () => null, save() {}, clear() {} }) {
+  let historyProps = null;
+  const fresh = [];
+  let ids = 0;
   const document = { ...target(), hidden: false };
   const window = target();
   const requests = [];
@@ -82,7 +85,7 @@ function createChat(scopeKey = "user-a:clinic-a", memory = { read: () => null, s
   };
   const exports = {};
   runInNewContext(source, {
-    exports, document, window, AbortController, Intl, URLSearchParams,
+    exports, document, window, crypto: { randomUUID: () => `conversation-${++ids}` }, AbortController, Intl, URLSearchParams,
     fetch: (url, options) => { const pending = deferred(); requests.push({ url, options, pending }); return pending.promise; },
     require(specifier) {
       if (specifier === "react") return react;
@@ -90,6 +93,7 @@ function createChat(scopeKey = "user-a:clinic-a", memory = { read: () => null, s
       if (specifier === "lucide-react") return Object.fromEntries(["ArrowUp", "Bot", "LoaderCircle", "RotateCcw", "Sparkles"].map((name) => [name, name]));
       if (specifier === "next/link") return { __esModule: true, default: "a" };
       if (specifier === "./conversation-memory") return { useClinicAiConversationMemory: () => memory };
+      if (specifier === "./conversation-history") return { ConversationHistory: (props) => { historyProps = props; return null; }, keepConversationFresh: (key) => fresh.push(key) };
       throw new Error(`Unexpected import: ${specifier}`);
     },
   });
@@ -117,7 +121,8 @@ function createChat(scopeKey = "user-a:clinic-a", memory = { read: () => null, s
   function button(label) { return find((node) => node.type === "button" && (text(node).includes(label) || node.props?.["aria-label"] === label)); }
   function unmount() { mounted = false; for (const hook of hooks) if (hook?.kind === "effect") hook.cleanup?.(); }
   render();
-  return { render, find, button, unmount, document, window, requests,
+  return { render, find, button, unmount, document, window, requests, fresh,
+    get history() { children(tree); return historyProps; },
     get text() { return text(tree); }, get updatesAfterUnmount() { return updatesAfterUnmount; } };
 }
 
@@ -469,4 +474,87 @@ test("route exit aborts pending chat without retaining an unanswered question", 
   await finish(chat, 0, analysis);
   await action;
   assert.equal(saved, null);
+});
+
+const savedConversation = { id: "conversation-saved", updatedAt: "2026-12-23T10:00:00.000Z", sources: ["agenda"], memory,
+  messages: [{ id: 1, role: "user", text: "Pergunta antiga" }, { id: 2, role: "assistant", local: false, text: "Resposta antiga" }] };
+
+test("each conversation keeps one id until a new one starts", async () => {
+  const chat = createChat();
+  const ask = async (index) => {
+    const action = chat.button("Enviar pergunta").props.onClick();
+    await finish(chat, index, { ...analysis, conversation: { id: JSON.parse(chat.requests[index].options.body).conversationId, updatedAt: `2026-12-23T10:0${index}:00.000Z` } });
+    await action;
+    return JSON.parse(chat.requests[index].options.body).conversationId;
+  };
+  const type = () => { chat.find((node) => node.type === "textarea").props.onChange({ target: { value: "Como foi meu mês?" } }); chat.render(); };
+  type();
+  assert.equal(await ask(0), "conversation-1");
+  assert.equal(chat.history.active.updatedAt, "2026-12-23T10:00:00.000Z");
+  assert.equal(chat.history.version, 1);
+  type();
+  assert.equal(await ask(1), "conversation-1");
+  chat.button("Nova conversa").props.onClick();
+  chat.render();
+  assert.equal(chat.history.active.id, null);
+  assert.deepEqual(chat.fresh, ["user-a:clinic-a"]);
+  type();
+  assert.equal(await ask(2), "conversation-2");
+  chat.unmount();
+});
+
+test("a saved conversation reopens with its context, but never over one already started or while hidden", async () => {
+  const chat = createChat();
+  chat.history.onOpen(savedConversation, { automatic: true });
+  chat.render();
+  assert.match(chat.text, /Pergunta antiga.*Resposta antiga/);
+  chat.find((node) => node.type === "textarea").props.onChange({ target: { value: "E agora?" } });
+  chat.render();
+  const action = chat.button("Enviar pergunta").props.onClick();
+  const body = JSON.parse(chat.requests[0].options.body);
+  assert.equal(body.conversationId, "conversation-saved");
+  assert.deepEqual(body.memory, memory);
+  await finish(chat, 0, analysis);
+  await action;
+  chat.history.onOpen({ ...savedConversation, id: "other", messages: [{ id: 1, role: "user", text: "Outra conversa" }] }, { automatic: true });
+  chat.render();
+  assert.doesNotMatch(chat.text, /Outra conversa/);
+  chat.window.dispatch("blur");
+  chat.render();
+  assert.equal(chat.history.locked, true);
+  chat.history.onOpen(savedConversation, { automatic: false });
+  chat.render();
+  assert.doesNotMatch(chat.text, /Pergunta antiga/);
+  chat.unmount();
+});
+
+test("an answer interrupted by leaving the window is recovered from the history", async () => {
+  const chat = createChat();
+  const action = chat.button("Como foi meu mês até agora?").props.onClick();
+  chat.render();
+  chat.window.dispatch("blur");
+  chat.render();
+  chat.window.dispatch("focus");
+  await finish(chat, 1, { scopeKey: "user-a:clinic-a" });
+  assert.equal(chat.history.waiting, true);
+  assert.match(chat.text, /Pensando na resposta/);
+  chat.history.onOpen({ ...savedConversation, id: chat.history.active.id }, { automatic: false });
+  chat.render();
+  assert.equal(chat.history.waiting, false);
+  assert.match(chat.text, /Resposta antiga/);
+  await finish(chat, 0, analysis);
+  await action;
+  chat.unmount();
+
+  const lost = createChat();
+  const pending = lost.button("Como foi meu mês até agora?").props.onClick();
+  lost.window.dispatch("blur");
+  lost.window.dispatch("focus");
+  await finish(lost, 1, { scopeKey: "user-a:clinic-a" });
+  lost.history.onGiveUp();
+  lost.render();
+  assert.match(lost.text, /interrompida/);
+  await finish(lost, 0, analysis);
+  await pending;
+  lost.unmount();
 });

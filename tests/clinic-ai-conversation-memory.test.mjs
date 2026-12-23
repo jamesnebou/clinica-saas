@@ -29,9 +29,9 @@ test("conversation memory is volatile, limited, and expires without browser stor
   let expirations = 0;
   const memory = store("user-a:clinic-a", { now: () => time, schedule: (callback) => { expire = callback; return 1; }, cancel() {} });
   memory.subscribe(() => { expirations++; });
-  memory.save({ days: 7, messages: Array.from({ length: 20 }, (_, id) => ({ id, text: `answer-${id}` })), lastIntent: "agenda" });
-  assert.equal(memory.read().messages.length, 12);
-  assert.equal(memory.read().messages[0].id, 8);
+  memory.save({ days: 7, messages: Array.from({ length: 70 }, (_, id) => ({ id, text: `answer-${id}` })), lastIntent: "agenda" });
+  assert.equal(memory.read().messages.length, 60);
+  assert.equal(memory.read().messages[0].id, 10);
   assert.equal(memory.read().days, 7);
   time += 20 * 60 * 1000;
   assert.equal(memory.read(), null);

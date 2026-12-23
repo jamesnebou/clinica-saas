@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo } from "react";
 
 const ConversationMemoryContext = createContext(null);
-const MAX_MESSAGES = 12;
+const MAX_MESSAGES = 60;
 const IDLE_MS = 20 * 60 * 1000;
 
 export function createScopedConversationMemory(scopeKey, clock = {}) {

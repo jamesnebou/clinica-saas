@@ -28,6 +28,7 @@ const fake = new Map([
     export const sectionHasCapability = () => globalThis.__ia03.agendaAllowed;`],
   ["@/lib/saas/plans", "export const getClinicPlan = async () => ({});"],
   ["@/lib/segments/service", "export const getClinicCapabilities = async () => ({ effective: ['agenda'] });"],
+  ["@/lib/ai/conversation-access", `export const conversationStoreFor = (user, clinic) => globalThis.__ia03.history?.(user, clinic) || null;`],
   ["@/lib/ai/agenda-details.mjs", `export const getClinicAgendaDetails = async (args) => {
     globalThis.__ia03.agendaCalls.push({ clinicId: args.clinic.id, request: args.request, page: args.page });
     return { type: 'agenda_details', period: args.request, days: [], appointments: [], total: 0, hasMore: false,
@@ -377,4 +378,28 @@ test("tomorrow never reports finance or customers as zero", async () => {
   reset();
   await post({ question: "Quanto vou faturar amanhã?", days: 30 });
   assert.equal(state.generationCalls[0].facts.some((fact) => /entradas|saidas|clientes/.test(fact.key)), false);
+});
+
+test("history saves by user and clinic, and its failure never blocks the answer", async () => {
+  reset();
+  const id = "11111111-1111-4111-8111-111111111111";
+  const saves = [];
+  state.history = (owner, tenant) => ({ save: async (entry) => { saves.push({ user: owner.id, clinic: tenant.id, ...entry }); return { id, updatedAt: "2026-12-23T10:00:00.000Z" }; } });
+  const { log, error } = console;
+  console.error = () => {};
+  try {
+    const saved = await post({ question: "Como foi meu mês até agora?", days: 30, conversationId: id });
+    assert.deepEqual(saved.body.conversation, { id, updatedAt: "2026-12-23T10:00:00.000Z" });
+    assert.deepEqual([saves[0].user, saves[0].clinic, saves[0].id, saves[0].question], [user.id, A, id, "Como foi meu mês até agora?"]);
+    state.history = () => ({ save: async () => { throw new Error("offline"); } });
+    const unsaved = await post({ question: "Como foi meu mês até agora?", days: 30, conversationId: id });
+    assert.equal(unsaved.status, 200);
+    assert.equal(unsaved.body.type, "answer");
+    assert.equal(unsaved.body.conversation, undefined);
+    await post({ question: "Como foi meu mês até agora?", days: 30 });
+    assert.equal(saves.length, 1);
+  } finally {
+    Object.assign(console, { log, error });
+    delete state.history;
+  }
 });

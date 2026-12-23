@@ -7,10 +7,21 @@ import { generateChatReply } from "@/lib/ai/chat-reply.mjs";
 import { getClinicChatCatalog } from "@/lib/ai/chat-catalog.mjs";
 import { getClinicAgendaDetails } from "@/lib/ai/agenda-details.mjs";
 import { createClinicAiSourceGuard } from "@/lib/ai/source-access";
+import { conversationStoreFor } from "@/lib/ai/conversation-access";
 import { consumePublicRateLimit, hashPublicRateLimitValue, noStoreJson } from "@/lib/security/public-antiabuse";
 import { readBoundedJson } from "@/lib/security/public-antiabuse-core.mjs";
 
 export const runtime = "nodejs";
+
+// O histórico nunca derruba a resposta: se não der para salvar, a conversa segue normalmente.
+async function saveExchange({ user, clinic, id, question, result }) {
+  try {
+    return await conversationStoreFor(user, clinic)?.save({ id, question, result }) || null;
+  } catch (error) {
+    console.error("ai_history_save_failed", { code: error?.code || "unknown" });
+    return null;
+  }
+}
 
 export async function POST(request) {
   const origin = request.headers.get("origin");
@@ -21,13 +32,14 @@ export async function POST(request) {
   if (!canUseClinicAi(context, clinic)) return noStoreJson({ error: "AI_FORBIDDEN" }, { status: 403 });
   const body = await readBoundedJson(request, 10000);
   if (!body.ok) return noStoreJson({ error: "AI_INVALID_REQUEST" }, { status: body.status });
+  const { conversationId = null, ...chatBody } = body.value && typeof body.value === "object" ? body.value : {};
   try {
     const supabase = await createClient();
     let guardPromise;
     const guard = () => (guardPromise ||= createClinicAiSourceGuard({ context, clinic, supabase }));
     const sourcesAllowed = async (sources) => (await guard())(sources);
     const result = await runClinicChat({
-      body: body.value,
+      body: chatBody,
       clinic,
       agendaClinic: context.activeClinic,
       user: context.user,
@@ -42,7 +54,9 @@ export async function POST(request) {
         tenantHash: hashPublicRateLimitValue("ai:clinic", clinic.id),
         environment: process.env.VERCEL_ENV || process.env.NODE_ENV }),
     });
-    return noStoreJson(result);
+    const conversation = conversationId
+      ? await saveExchange({ user: context.user, clinic, id: conversationId, question: chatBody.question, result }) : null;
+    return noStoreJson(conversation ? { ...result, conversation } : result);
   } catch (error) {
     const code = error?.name === "ZodError" ? "AI_INVALID_REQUEST"
       : error?.message === "AI_FORBIDDEN" ? "AI_FORBIDDEN"

@@ -2,12 +2,15 @@ import { NextResponse } from "next/server";
 import { cronUnauthorizedResponse, isCronRequestAuthorized } from "@/lib/cron/auth";
 import { workerHttpResult } from "@/lib/cron/result.mjs";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { purgeExpiredConversations } from "@/lib/ai/conversation-store.mjs";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function GET(request) {
   if (!isCronRequestAuthorized(request)) return cronUnauthorizedResponse();
+  // Aproveita a rotina diária para apagar conversas da IA vencidas; uma falha aqui não afeta o financeiro.
+  await purgeExpiredConversations(supabaseAdmin).catch((error) => console.error("ai_history_purge_failed", { code: error?.code || "unknown" }));
   try {
     const { data, error } = await supabaseAdmin.rpc("finance_gerar_recorrencias", { p_ate: new Date().toISOString().slice(0, 10) });
     if (error) throw error;

@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp, Bot, LoaderCircle, RotateCcw, Sparkles } from "lucide-react";
 import { useClinicAiConversationMemory } from "./conversation-memory";
+import { ConversationHistory, keepConversationFresh } from "./conversation-history";
+
+const NO_CONVERSATION = { id: null, updatedAt: null };
+const MAX_VISIBLE_MESSAGES = 60;
 
 const suggestions = [
   "Como foi meu mês até agora?",
@@ -85,9 +89,14 @@ export function ClinicChatPanel({ scopeKey }) {
   const [messages, setMessages] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [conversation, setConversationState] = useState(NO_CONVERSATION);
+  const [historyVersion, setHistoryVersion] = useState(0);
   const [privacyLocked, setPrivacyLocked] = useState(Boolean(conversationMemory.read()));
   const [renderScope, setRenderScope] = useState(scopeKey);
   const requestRef = useRef(null);
+  const conversationRef = useRef(NO_CONVERSATION);
+  const interruptedRef = useRef(false);
   const verificationRef = useRef(null);
   const verificationGenerationRef = useRef(0);
   const privacyLockedRef = useRef(privacyLocked);
@@ -109,7 +118,14 @@ export function ClinicChatPanel({ scopeKey }) {
     setDraft("");
     setError("");
     setLoading(false);
+    setWaiting(false);
+    setConversationState(NO_CONVERSATION);
   }
+
+  const setConversation = useCallback((next) => {
+    conversationRef.current = next;
+    setConversationState(next);
+  }, []);
 
   const abortCurrent = useCallback(() => {
     generationRef.current += 1;
@@ -119,11 +135,14 @@ export function ClinicChatPanel({ scopeKey }) {
     agendaContextRef.current = null;
     memoryRef.current = null;
     usedSourcesRef.current = [];
+    conversationRef.current = NO_CONVERSATION;
+    interruptedRef.current = false;
   }, []);
 
   const lockConversation = useCallback(() => {
     privacyLockedRef.current = true;
     setPrivacyLocked(true);
+    if (requestRef.current) interruptedRef.current = true;
     generationRef.current += 1;
     requestRef.current?.abort();
     requestRef.current = null;
@@ -141,7 +160,34 @@ export function ClinicChatPanel({ scopeKey }) {
     setDraft("");
     setError("");
     setLoading(false);
-  }, [abortCurrent, conversationMemory]);
+    setWaiting(false);
+    setConversation(NO_CONVERSATION);
+  }, [abortCurrent, conversationMemory, setConversation]);
+
+  const startNewConversation = useCallback(() => {
+    keepConversationFresh(scopeKey);
+    clearConversation();
+  }, [clearConversation, scopeKey]);
+
+  const openConversation = useCallback((saved, { automatic }) => {
+    if (privacyLockedRef.current || requestRef.current) return;
+    // A abertura automática não substitui uma conversa que a pessoa já começou.
+    if (automatic && conversationRef.current.id && conversationRef.current.id !== saved.id) return;
+    abortCurrent();
+    hydratedRef.current = true;
+    messageIdRef.current = saved.messages.length;
+    memoryRef.current = saved.memory;
+    usedSourcesRef.current = saved.sources;
+    setConversation({ id: saved.id, updatedAt: saved.updatedAt });
+    setMessages(saved.messages);
+    setError("");
+    setWaiting(false);
+  }, [abortCurrent, setConversation]);
+
+  const giveUpWaiting = useCallback(() => {
+    setWaiting(false);
+    setError("A resposta foi interrompida. Pergunte de novo.");
+  }, []);
 
   const revalidateConversation = useCallback(async () => {
     if (!mountedRef.current || document.hidden || !privacyLockedRef.current) return;
@@ -172,12 +218,17 @@ export function ClinicChatPanel({ scopeKey }) {
             agendaContextRef.current = saved.agendaContext;
             memoryRef.current = saved.memory;
             usedSourcesRef.current = saved.usedSources || [];
+            setConversation(saved.conversation || NO_CONVERSATION);
           }
           hydratedRef.current = true;
         }
         verificationRef.current = null;
         privacyLockedRef.current = false;
         setPrivacyLocked(false);
+        if (interruptedRef.current) {
+          interruptedRef.current = false;
+          setWaiting(true);
+        }
       }
     } catch {
       if (mountedRef.current && generation === verificationGenerationRef.current && scopeRef.current === expectedScope && !document.hidden) {
@@ -188,7 +239,7 @@ export function ClinicChatPanel({ scopeKey }) {
         setError(errors.AI_FORBIDDEN);
       }
     }
-  }, [clearConversation, conversationMemory]);
+  }, [clearConversation, conversationMemory, setConversation]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -227,22 +278,22 @@ export function ClinicChatPanel({ scopeKey }) {
   }, [abortCurrent, conversationMemory, lockConversation, revalidateConversation, scopeKey]);
 
   useEffect(() => {
-    if (!hydratedRef.current || privacyLockedRef.current || loading) return;
+    if (!hydratedRef.current || privacyLockedRef.current || loading || waiting) return;
     if (!messages.length && days === 30) {
       conversationMemory.clear();
       return;
     }
     conversationMemory.save({ messages, days, messageId: messageIdRef.current,
       lastIntent: lastIntentRef.current, agendaContext: agendaContextRef.current, memory: memoryRef.current,
-      usedSources: usedSourcesRef.current });
-  }, [conversationMemory, days, loading, messages]);
+      usedSources: usedSourcesRef.current, conversation: conversationRef.current });
+  }, [conversationMemory, days, loading, messages, waiting]);
 
   useEffect(() => conversationMemory.subscribe?.(clearConversation), [clearConversation, conversationMemory]);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [messages, loading]);
+  useEffect(() => { endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [messages, loading, waiting]);
 
   async function submit(suggestion, agendaPage = 0) {
-    if (requestRef.current || privacyLockedRef.current) return;
+    if (requestRef.current || privacyLockedRef.current || waiting) return;
     const question = (agendaPage ? "Me mostre mais desses agendamentos" : typeof suggestion === "string" ? suggestion : draft).trim();
     if (question.length < 2 || question.length > 400) {
       setError("Escreva uma pergunta com 2 a 400 caracteres.");
@@ -253,15 +304,16 @@ export function ClinicChatPanel({ scopeKey }) {
     const requestScope = scopeKey;
     const isCurrent = () => mountedRef.current && !privacyLockedRef.current && generationRef.current === generation && scopeRef.current === requestScope;
     requestRef.current = controller;
+    if (!conversationRef.current.id) setConversation({ id: globalThis.crypto?.randomUUID?.() || null, updatedAt: null });
     const lastIntent = lastIntentRef.current;
-    if (!agendaPage) setMessages((current) => [...current.slice(-10), { id: ++messageIdRef.current, role: "user", text: question }]);
+    if (!agendaPage) setMessages((current) => [...current.slice(2 - MAX_VISIBLE_MESSAGES), { id: ++messageIdRef.current, role: "user", text: question }]);
     setDraft("");
     setError("");
     setLoading(true);
     try {
       const response = await fetch("/api/ai/chat", { method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, days, lastIntent, memory: memoryRef.current,
-          agendaContext: agendaContextRef.current, agendaPage }), signal: controller.signal });
+          agendaContext: agendaContextRef.current, agendaPage, conversationId: conversationRef.current.id }), signal: controller.signal });
       const payload = await response.json();
       if (!response.ok) {
         const failure = new Error(payload?.error || "AI_UNAVAILABLE");
@@ -273,13 +325,17 @@ export function ClinicChatPanel({ scopeKey }) {
       if (payload.type === "local" && typeof payload.message !== "string") throw new Error("AI_UNAVAILABLE");
       if (payload.type === "agenda_details" && (!Array.isArray(payload.days) || !Array.isArray(payload.appointments) || !payload.agendaContext)) throw new Error("AI_UNAVAILABLE");
       if (isCurrent()) {
+        if (payload.conversation) {
+          setConversation(payload.conversation);
+          setHistoryVersion((current) => current + 1);
+        }
         lastIntentRef.current = payload.lastIntent || null;
         agendaContextRef.current = payload.type === "agenda_details" ? payload.agendaContext : null;
         if (payload.memory) memoryRef.current = payload.memory;
         if (Array.isArray(payload.sources)) usedSourcesRef.current = [...new Set([...usedSourcesRef.current, ...payload.sources])];
         if (agendaPage) setMessages((current) => current.map((item, index) => index === current.length - 1 && item.agenda
           ? { ...item, appointments: [...item.appointments, ...payload.appointments], hasMore: payload.hasMore, page: payload.page } : item));
-        else setMessages((current) => [...current.slice(-11), { id: ++messageIdRef.current, role: "assistant",
+        else setMessages((current) => [...current.slice(1 - MAX_VISIBLE_MESSAGES), { id: ++messageIdRef.current, role: "assistant",
           ...(payload.type === "local" ? { local: true, text: payload.message }
             : payload.type === "agenda_details" ? { agenda: true, ...payload }
               : { local: !payload.sources?.length, text: payload.message, confirmed: payload.confirmed, period: payload.period || null, screen: payload.screen || null }) }]);
@@ -298,6 +354,7 @@ export function ClinicChatPanel({ scopeKey }) {
   }
 
   const visibleMessages = renderScope === scopeKey && !privacyLocked ? messages : [];
+  const busy = loading || waiting;
   return (
     <section className="mt-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-4">
@@ -306,36 +363,39 @@ export function ClinicChatPanel({ scopeKey }) {
           <span className="text-sm font-semibold text-neutral-900">Conversa</span>
           <span className="text-xs text-neutral-500">Últimos {days} dias</span>
         </div>
-        <button type="button" onClick={clearConversation} disabled={privacyLocked} className="inline-flex h-9 items-center gap-2 rounded-md border border-neutral-300 px-3 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
+        <button type="button" onClick={startNewConversation} disabled={privacyLocked} className="inline-flex h-9 items-center gap-2 rounded-md border border-neutral-300 px-3 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
           <RotateCcw size={15} /> Nova conversa
         </button>
       </div>
+
+      <ConversationHistory scopeKey={scopeKey} locked={privacyLocked} busy={busy} waiting={waiting} active={conversation} version={historyVersion}
+        onOpen={openConversation} onRemoved={startNewConversation} onGiveUp={giveUpWaiting} />
 
       <div role="log" aria-label="Conversa com NexaWi IA" aria-live="polite" className="max-h-[52vh] min-h-[280px] space-y-6 overflow-y-auto py-6 pr-1 sm:min-h-[360px]">
         {privacyLocked ? <p className="text-sm text-neutral-600">Verificando sua sessão...</p> : visibleMessages.length === 0 ? <div className="max-w-2xl py-4">
           <h2 className="text-lg font-bold text-neutral-950">Como posso ajudar hoje?</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">Pergunte sobre a sua clínica ou sobre como usar o sistema. Para sua segurança, não escreva CPF, telefone ou informações de saúde de clientes.</p>
-          <div className="mt-6 flex flex-wrap gap-2">{suggestions.map((suggestion) => <button key={suggestion} type="button" disabled={loading} onClick={() => submit(suggestion)}
+          <div className="mt-6 flex flex-wrap gap-2">{suggestions.map((suggestion) => <button key={suggestion} type="button" disabled={busy} onClick={() => submit(suggestion)}
             className="rounded-md border border-neutral-300 bg-white px-3 py-2 text-left text-xs font-medium text-neutral-700 hover:border-[var(--clinic-primary)] hover:text-neutral-950 disabled:opacity-60">{suggestion}</button>)}</div>
         </div> : visibleMessages.map((message, index) => <ChatMessage key={message.id} message={message}
           onMore={index === visibleMessages.length - 1 ? () => submit(null, message.page + 1) : undefined} />)}
-        {loading && !privacyLocked ? <div className="flex items-center gap-2 text-sm text-neutral-500"><LoaderCircle size={17} className="animate-spin" /> Pensando na resposta...</div> : null}
+        {busy && !privacyLocked ? <div className="flex items-center gap-2 text-sm text-neutral-500"><LoaderCircle size={17} className="animate-spin" /> Pensando na resposta...</div> : null}
         <div ref={endRef} />
       </div>
 
       {error && !privacyLocked ? <p role="alert" className="mb-3 text-sm text-red-700">{error}</p> : null}
       {!privacyLocked ? <div className="border-t border-neutral-200 pt-4">
         <div role="group" aria-label="Período da conversa" className="mb-3 inline-flex overflow-hidden rounded-md border border-neutral-300">
-          {[7, 30].map((value) => <button key={value} type="button" disabled={loading} aria-pressed={days === value}
-            onClick={() => { if (value !== days) { clearConversation(); setDays(value); } }}
+          {[7, 30].map((value) => <button key={value} type="button" disabled={busy} aria-pressed={days === value}
+            onClick={() => { if (value !== days) { startNewConversation(); setDays(value); } }}
             className={`h-9 min-w-18 px-3 text-xs font-semibold disabled:opacity-60 ${days === value ? "bg-[var(--clinic-primary)] text-white" : "bg-white text-neutral-700 hover:bg-neutral-50"}`}>{value} dias</button>)}
         </div>
         <div className="flex items-end gap-2 rounded-md border border-neutral-300 bg-white p-2 focus-within:border-[var(--clinic-primary)]">
-          <textarea aria-label="Pergunta para NexaWi IA" placeholder="Pergunte sobre a clínica ou sobre o sistema..." value={draft} maxLength={400} disabled={loading}
+          <textarea aria-label="Pergunta para NexaWi IA" placeholder="Pergunte sobre a clínica ou sobre o sistema..." value={draft} maxLength={400} disabled={busy}
             onChange={(event) => setDraft(event.target.value.slice(0, 400))}
             onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); submit(); } }}
             rows={2} className="min-h-16 min-w-0 flex-1 resize-y bg-transparent px-2 py-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 disabled:opacity-60" />
-          <button type="button" aria-label="Enviar pergunta" title="Enviar pergunta" onClick={() => submit()} disabled={loading || !draft.trim()}
+          <button type="button" aria-label="Enviar pergunta" title="Enviar pergunta" onClick={() => submit()} disabled={busy || !draft.trim()}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-neutral-950 text-white disabled:opacity-40"><ArrowUp size={19} /></button>
         </div>
         <div className="mt-2 flex justify-end text-xs tabular-nums text-neutral-500">{draft.length}/400</div>
