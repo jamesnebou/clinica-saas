@@ -2,6 +2,7 @@ export const PUBLIC_RATE_LIMIT_MESSAGE = "Muitas tentativas. Aguarde alguns inst
 
 export const PUBLIC_RATE_LIMIT_POLICIES = Object.freeze({
   ai_summary: Object.freeze({ limit: 20, windowSeconds: 86400, targetLimit: 30, failMode: "closed" }),
+  ai_chat: Object.freeze({ limit: 100, windowSeconds: 86400, targetLimit: 100, failMode: "closed" }),
   availability: Object.freeze({ limit: 60, windowSeconds: 60, failMode: "open" }),
   google_reviews_read: Object.freeze({ limit: 30, windowSeconds: 60, failMode: "closed" }),
   google_places_search: Object.freeze({ limit: 20, windowSeconds: 60, failMode: "closed" }),

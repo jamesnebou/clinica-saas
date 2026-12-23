@@ -180,6 +180,7 @@ test("Rate limiter blocks generation and fails closed when unavailable", async (
   assert.equal(called, 1);
   assert.equal(PUBLIC_RATE_LIMIT_POLICIES.ai_summary.failMode, "closed");
   assert.equal(PUBLIC_RATE_LIMIT_POLICIES.ai_summary.targetLimit, 30);
+  assert.deepEqual({ ...PUBLIC_RATE_LIMIT_POLICIES.ai_chat }, { limit: 100, windowSeconds: 86400, targetLimit: 100, failMode: "closed" });
 });
 
 test("Missing model and invalid output never invoke a live provider", async () => {

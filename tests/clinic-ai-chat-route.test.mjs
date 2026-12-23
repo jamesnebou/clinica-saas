@@ -133,7 +133,7 @@ test("agenda checks the authenticated membership, not an email-matched associati
   assert.equal(state.generationCalls.length, 0);
 });
 
-test("owner and admin use only the server-selected clinic and share the summary rate limit", async () => {
+test("owner and admin use only the server-selected clinic and use the chat rate limit", async () => {
   for (const role of ["owner", "admin"]) {
     reset({ role });
     const response = await post({ question: "Como estão meus agendamentos?", days: 7 });
@@ -141,7 +141,7 @@ test("owner and admin use only the server-selected clinic and share the summary 
     assert.equal(response.body.type, "answer");
     assert.equal(response.cache, "no-store");
     assert.deepEqual(state.snapshotCalls, [{ clinicId: A, periodKey: "last_7_days" }]);
-    assert.equal(state.limitCalls[0].scope, "ai_summary");
+    assert.equal(state.limitCalls[0].scope, "ai_chat");
     assert.equal(state.limitCalls[0].tenantId, A);
   }
   reset({ selected: B });

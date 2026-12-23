@@ -43,7 +43,7 @@ export async function generateMetadata() {
 
 const navItems = [
   { href: "/dashboard", label: "Visão geral", icon: "dashboard", section: "dashboard" },
-  { href: "/dashboard/ia", label: "NexaWi IA", icon: "ai", section: "dashboard", aiOnly: true, featured: true },
+  { href: "/dashboard/ia", label: "NexaWi IA", icon: "ai", section: "dashboard", aiOnly: true },
   { href: "/dashboard/bi", label: "Inteligência / BI", icon: "bi", section: "bi" },
   { href: "/dashboard/agenda", label: "Agenda", icon: "agenda", section: "agenda" },
   { href: "/dashboard/notificacoes", label: "Notificações", icon: "notificacoes", section: "notificacoes" },

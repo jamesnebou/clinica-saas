@@ -32,7 +32,7 @@ export async function POST(request) {
       agendaClinic: context.activeClinic,
       user: context.user,
       model: process.env.AI_GATEWAY_MODEL?.trim(),
-      limiter: (clinicId) => consumePublicRateLimit({ scope: "ai_summary", headers: request.headers, tenantId: clinicId, target: clinicId }),
+      limiter: (clinicId) => consumePublicRateLimit({ scope: "ai_chat", headers: request.headers, tenantId: clinicId, target: clinicId }),
       snapshot: async (currentClinic, periodKey, sources) => getClinicSummarySnapshot({ supabase, clinic: currentClinic, days: periodKey, sources }),
       catalogLookup: (currentClinic, sources) => getClinicChatCatalog({ supabase, clinic: currentClinic, sources }),
       sourcesAllowed,
