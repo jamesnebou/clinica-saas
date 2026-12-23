@@ -626,8 +626,8 @@ export function buildDemoDataset({ clinicId, userId, now = new Date() }) {
   table.finance_conciliacoes = liquidations.slice(0, 18).map((item) => ({ id: id(`finance:reconciliation:${item.key}`), clinica_id: clinicId, conta_financeira_id: item.accountId, liquidacao_id: id(`finance:liquidation:${item.key}`), movimento_id: id(`finance:movement:${item.key}`), provider: "demo", provider_reference: `demo:${item.key}`, valor_provider: item.value, data_provider: localTimestamp(now, item.offset, 13), status: "conciliado", conciliado_em: localTimestamp(now, item.offset, 14), conciliado_por: userId, payload_resumo: { demo: true } }));
 
   table.metas_clinica = [
-    { id: id("goal:revenue"), clinica_id: clinicId, tipo: "faturamento", referencia: "Meta mensal", periodo_inicio: monthStart, periodo_fim: monthEnd, valor_meta: 28000, metadata: { demo: true } },
-    { id: id("goal:appointments"), clinica_id: clinicId, tipo: "agendamentos", referencia: "Atendimentos do mês", periodo_inicio: monthStart, periodo_fim: monthEnd, valor_meta: 85, metadata: { demo: true } },
+    { id: id("goal:revenue"), clinica_id: clinicId, tipo: "receita", referencia: "Meta mensal", periodo_inicio: monthStart, periodo_fim: monthEnd, valor_meta: 28000, metadata: { demo: true } },
+    { id: id("goal:appointments"), clinica_id: clinicId, tipo: "atendimentos", referencia: "Atendimentos do mês", periodo_inicio: monthStart, periodo_fim: monthEnd, valor_meta: 85, metadata: { demo: true } },
   ];
   table.eventos_analiticos = opportunitySpecs.slice(0, 8).flatMap(([clientKey], index) => [
     { id: id(`analytics:${clientKey}:visit`), clinica_id: clinicId, session_id: `demo-session-${index}`, contato_id: client[clientKey], event_name: "site_view", source: index % 2 ? "instagram" : "google", medium: index % 2 ? "social" : "cpc", campaign: "avaliacao_premium", landing_page: "/c/demo-nexawi-clinicas", idempotency_key: `demo:${clinicId}:visit:${index}`, metadata: { demo: true }, occurred_at: localTimestamp(now, -7 + index, 10) },

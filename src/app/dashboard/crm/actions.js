@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireClinicSection } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeCrmEmail, normalizeCrmPhone } from "@/lib/crm/core.mjs";
+import { syncOpportunityStatusWithStage } from "@/lib/crm/stage-status";
 import { clinicTimeZone, dateFromClinicLocal } from "@/lib/clinic/schedule";
 
 const text = (fd, key) => String(fd.get(key) || "").trim();
@@ -55,6 +56,8 @@ export async function createCrmOpportunityAction(fd) {
   // A oportunidade já existe neste ponto: uma falha aqui não pode levar a equipe a cadastrá-la de novo.
   const reasonError = await saveContactReason(supabase, clinicId, opportunityId, fd);
   if (reasonError) console.error("crm_contact_reason_failed", { clinicId, code: reasonError.code || "unknown" });
+  const statusError = await syncOpportunityStatusWithStage(supabase, clinicId, data);
+  if (statusError) console.error("crm_stage_status_failed", { clinicId, code: statusError.code || "unknown" });
   const tagIds = fd.getAll("tag_ids").map(String).filter(Boolean);
   if (opportunityId && tagIds.length) {
     const { error: tagsError } = await supabase.from("crm_opportunity_tags").insert(tagIds.map((tagId) => ({ clinica_id: clinicId, opportunity_id: opportunityId, tag_id: tagId })));

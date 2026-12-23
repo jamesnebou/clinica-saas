@@ -17,6 +17,7 @@ import { getTrustedAppOrigin } from "@/lib/security/app-origin";
 import { consumePublicRateLimit, hashPublicRateLimitValue } from "@/lib/security/public-antiabuse";
 import { isUuid, isValidPublicSlug, looksLikeAutomatedForm, validPublicForm } from "@/lib/security/public-antiabuse-core.mjs";
 import { canAcceptPublicOperation } from "@/lib/saas/public-access.mjs";
+import { syncOpportunityStatusWithStage } from "@/lib/crm/stage-status";
 
 function text(formData, key, max = 500) {
   return String(formData.get(key) || "").trim().slice(0, max);
@@ -69,7 +70,7 @@ async function createCrm2Opportunity({ payload, attribution, semanticKey = "new"
   if (ensured.error) return { data: null, error: ensured.error };
   const { data: stage, error: stageError } = await supabaseAdmin.from("crm_pipeline_stages").select("id").eq("clinica_id", payload.clinica_id).eq("pipeline_id", ensured.data).eq("semantic_key", semanticKey).eq("ativo", true).maybeSingle();
   if (stageError) return { data: null, error: stageError };
-  return supabaseAdmin.rpc("crm_create_opportunity", {
+  const created = await supabaseAdmin.rpc("crm_create_opportunity", {
     p_clinica_id: payload.clinica_id,
     p_cliente_id: payload.cliente_id || null,
     p_nome: payload.nome,
@@ -88,6 +89,11 @@ async function createCrm2Opportunity({ payload, attribution, semanticKey = "new"
     p_attribution: attribution,
     p_identificador_externo: payload.identificador_externo || null,
   });
+  if (!created.error) {
+    const statusError = await syncOpportunityStatusWithStage(supabaseAdmin, payload.clinica_id, created.data);
+    if (statusError) console.error("crm_stage_status_failed", { clinicId: payload.clinica_id, code: statusError.code || "unknown" });
+  }
+  return created;
 }
 
 async function recordPublicEvent({ clinicId, clienteId = null, eventName, attribution, metadata = {} }) {
