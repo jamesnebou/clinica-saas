@@ -56,6 +56,8 @@ test("mobile notice sits below the header and optional clinic switcher", () => {
   const globalStyles = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
   assert.match(banner, /hasClinicSwitcher \? "top-\[122px\]" : "top-\[65px\]"/);
   assert.match(banner, /md:top-0/);
+  // O botão "Modo escuro" fica fixo no canto direito e não pode cobrir o "Ler aviso".
+  assert.match(banner, /md:pr-44/);
   assert.match(layout, /hasClinicSwitcher=\{clinicOptions\.length > 1\}/);
   assert.match(banner, /max-h-\[calc\(100dvh-2rem\)\]/);
   assert.match(globalStyles, /\.premium-shell :where\(article, section, form, details, div\)\.shadow-sm:not\(aside\):not\(nav\)\s*\{[^}]*position: relative;/s);
