@@ -246,7 +246,7 @@ export default async function AgendaPage({ searchParams }) {
           <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"><p className="text-sm text-neutral-500">Faltas</p><strong className="mt-2 block text-2xl">{faltas}</strong></div>
         </div>
 
-        <form className="mt-6 flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm md:flex-row md:items-end" action="/dashboard/agenda">
+        <form className="mt-6 flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm md:flex-row md:flex-wrap md:items-end" action="/dashboard/agenda">
           {selectedOpportunity && params?.procedimento_id ? <input type="hidden" name="procedimento_id" value={params.procedimento_id} /> : null}
           {selectedClient ? <input type="hidden" name="cliente_id" value={selectedClient} /> : null}
           {selectedOpportunity ? <input type="hidden" name="crm_oportunidade_id" value={selectedOpportunity} /> : null}

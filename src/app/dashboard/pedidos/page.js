@@ -1,6 +1,7 @@
 import { CreditCard, PackageCheck, Percent, RotateCcw, ShoppingBag, Tag, Truck, UsersRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireClinicSection } from "@/lib/auth/session";
+import { canAccessSection, getCurrentMembership } from "@/lib/auth/permissions";
 import { EmptyClinicState, Field, Notice, PageHeader, SelectField, SubmitButton } from "@/components/app-shell/ui";
 import { confirmPickupPaymentAction, createStoreCouponAction, openAbandonedCartRecoveryAction, requestStoreOrderRefundAction, toggleStoreCouponAction, updateStoreOrderStatusAction } from "./actions";
 
@@ -21,7 +22,9 @@ function dateTime(value) {
 
 export default async function StoreOrdersPage({ searchParams }) {
   const query = await searchParams;
-  const { activeClinic } = await requireClinicSection("pedidos");
+  const { activeClinic, memberships } = await requireClinicSection("pedidos");
+  const membership = getCurrentMembership(memberships, activeClinic?.id);
+  const canSeeFinance = canAccessSection(membership?.papel, "financeiro", membership);
   if (!activeClinic) return <main className="px-5 py-8 sm:px-8 lg:px-10"><EmptyClinicState /></main>;
 
   const supabase = await createClient();
@@ -56,7 +59,7 @@ export default async function StoreOrdersPage({ searchParams }) {
       {query?.ok ? <div className="mt-6"><Notice type="success">{query.mensagem || "Ação concluída."}</Notice></div> : null}
 
       <div className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[
-        [CreditCard, "Receita paga em 30 dias", money(revenue)], [PackageCheck, "Pedidos em operação", pending], [UsersRound, "Carrinhos recuperáveis", abandoned], [Percent, "Conversão observada", `${conversion.toFixed(1)}%`],
+        canSeeFinance ? [CreditCard, "Receita paga em 30 dias", money(revenue)] : [CreditCard, "Pedidos pagos em 30 dias", paid.length], [PackageCheck, "Pedidos em operação", pending], [UsersRound, "Carrinhos recuperáveis", abandoned], [Percent, "Conversão observada", `${conversion.toFixed(1)}%`],
       ].map(([Icon, label, value]) => <article key={label} className="premium-panel dashboard-card rounded-xl p-5"><Icon size={21} className="text-[var(--clinic-primary)]" /><strong className="mt-4 block text-2xl">{value}</strong><p className="mt-1 text-sm text-neutral-500">{label}</p></article>)}</div>
 
       <div className="mt-7 flex flex-wrap gap-2"><a href="/dashboard/pedidos" className="rounded-full border border-neutral-200 px-4 py-2 text-xs font-bold text-neutral-600">Todos</a>{Object.entries(labels).map(([status, label]) => <a key={status} href={`/dashboard/pedidos?status=${status}`} className="rounded-full border border-neutral-200 px-4 py-2 text-xs font-bold text-neutral-600">{label}</a>)}</div>

@@ -64,8 +64,8 @@ export default async function ProfissionaisPage({ searchParams }) {
   const profissionalLower = terminology.profissional.toLocaleLowerCase("pt-BR");
   const ranges = periodRanges();
   const membership = getCurrentMembership(context.memberships, activeClinic.id);
-  const canManageCommission = canAccessSection(membership?.papel, "financeiro", membership)
-    && clinicHasEntitlement(await resolveClinicPlanEntitlements(context), "comissoes");
+  const canSeeFinance = canAccessSection(membership?.papel, "financeiro", membership);
+  const canManageCommission = canSeeFinance && clinicHasEntitlement(await resolveClinicPlanEntitlements(context), "comissoes");
   const [{ data: profissionais = [] }, { data: agendamentosFinanceiros = [] }, { data: procedimentosAtivos }, { data: regrasComissao }] = await Promise.all([
     supabase
       .from("profissionais")
@@ -173,16 +173,16 @@ export default async function ProfissionaisPage({ searchParams }) {
                       <p className="mt-1 text-sm text-neutral-600">{item.especialidade || "Sem especialidade"}</p>
                       <p className="mt-1 text-xs text-neutral-500">{item.telefone || "Sem telefone"} - Comissão: {commissionLabel}</p>
                         <p className="mt-1 text-xs text-neutral-500">{config.procedimentos.length ? `Realiza ${config.procedimentos.length} de ${(procedimentosAtivos || []).length} ${terminology.procedimentos.toLocaleLowerCase("pt-BR")}` : `Realiza todos os ${terminology.procedimentos.toLocaleLowerCase("pt-BR")}`} - {config.expediente_proprio ? "Horário próprio" : "Expediente da clínica"}{currentAbsence ? ` - ${currentAbsence.inicio === currentAbsence.fim ? `Ausência em ${brazilianDate(currentAbsence.inicio)}` : `Ausência de ${brazilianDate(currentAbsence.inicio)} a ${brazilianDate(currentAbsence.fim)}`}` : ""}</p>
-                        <p className="mt-2 text-xs font-bold text-[var(--clinic-primary)]">Clique para ver faturamento, comissão e atendimentos do mês.</p>
+                        <p className="mt-2 text-xs font-bold text-[var(--clinic-primary)]">Clique para ver {canSeeFinance ? "faturamento, " : ""}comissão e atendimentos do mês.</p>
                       </div>
                       <span className="inline-flex h-9 items-center rounded-lg border border-neutral-200 px-3 text-xs font-bold text-neutral-600">Ver detalhes</span>
                     </div>
-                    <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                    {canSeeFinance ? <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                       <span className="rounded-lg bg-neutral-50 px-3 py-2 text-xs text-neutral-600">Hoje faturado <b className="block text-sm text-neutral-950">{money(metrics.hoje.faturado)}</b></span>
                       <span className="rounded-lg bg-neutral-50 px-3 py-2 text-xs text-neutral-600">Semana faturada <b className="block text-sm text-neutral-950">{money(metrics.semana.faturado)}</b></span>
                       <span className="rounded-lg bg-neutral-50 px-3 py-2 text-xs text-neutral-600">Mês faturado <b className="block text-sm text-neutral-950">{money(metrics.mes.faturado)}</b></span>
                       <span className="rounded-lg bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)] px-3 py-2 text-xs text-neutral-600">Repasse do mês <b className="block text-sm text-neutral-950">{money(metrics.mes.repasse)}</b></span>
-                    </div>
+                    </div> : null}
                   </summary>
 
                   <div className="mt-5 border-t border-neutral-200 pt-5">
@@ -196,9 +196,11 @@ export default async function ProfissionaisPage({ searchParams }) {
                           <p className="text-xs font-black uppercase tracking-[0.18em] text-[var(--clinic-primary)]">{label}</p>
                           <div className="mt-3 grid gap-2 text-sm text-neutral-600">
                             <p className="flex justify-between gap-3"><span>Atendimentos</span><strong className="text-neutral-950">{data.quantidade}</strong></p>
+                            {canSeeFinance ? <>
                             <p className="flex justify-between gap-3"><span>Previsto</span><strong className="text-neutral-950">{money(data.previsto)}</strong></p>
                             <p className="flex justify-between gap-3"><span>Faturado</span><strong className="text-neutral-950">{money(data.faturado)}</strong></p>
                             <p className="flex justify-between gap-3"><span>Repasse</span><strong className="text-neutral-950">{money(data.repasse)}</strong></p>
+                            </> : null}
                           </div>
                         </div>
                       ))}

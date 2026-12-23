@@ -30,3 +30,17 @@ test("agenda and notifications keep each price but show totals only to who can o
   assert.match(agenda, /\{formatMoney\(item\.valor\)\} · recebido \{formatMoney\(item\.valor_pago\)\}/);
   assert.match(notifications, /Sinal: \{formatMoney\(item\.valor_sinal\)\}/);
 });
+
+test("team and store pages hide revenue sums but keep each sale", async () => {
+  const team = await readFile(new URL("../src/app/dashboard/profissionais/page.js", import.meta.url), "utf8");
+  const orders = await readFile(new URL("../src/app/dashboard/pedidos/page.js", import.meta.url), "utf8");
+  for (const page of [team, orders]) assert.match(page, /const canSeeFinance = canAccessSection\(membership\?\.papel, "financeiro", membership\)/);
+  const view = team.slice(team.indexOf("Equipe cadastrada"))
+    .replace(/\{canSeeFinance \? <>[\s\S]*?<\/> : null\}/g, "")
+    .replace(/\{canSeeFinance \? <div[\s\S]*?<\/div> : null\}/g, "");
+  assert.doesNotMatch(view, /money\((?:metrics|data)\./);
+  assert.match(view, /money\(agendamento\.valor\)/);
+  assert.equal(orders.match(/money\(revenue\)/g).length, 1);
+  assert.match(orders, /canSeeFinance \? \[CreditCard, "Receita paga em 30 dias", money\(revenue\)\]/);
+  assert.match(orders, /\{money\(order\.total\)\}/);
+});
