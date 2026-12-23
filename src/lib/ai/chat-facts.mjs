@@ -16,7 +16,7 @@ export function buildChatFacts(snapshot, sources) {
   if (allowed.has("agenda")) {
     add("agendamentos", "Agendamentos", agenda.total);
     add("concluidos", "Concluídos", agenda.completed);
-    add("confirmados", "Confirmados", agenda.confirmed);
+    add("confirmados", "Confirmados aguardando atendimento", agenda.confirmed);
     add("cancelamentos", "Cancelamentos", agenda.canceled);
     add("faltas", "Faltas", agenda.noShows);
     add("proximos", "Próximos 7 dias (agendados ou confirmados)", agenda.upcoming);
@@ -33,8 +33,8 @@ export function buildChatFacts(snapshot, sources) {
     add("variacao_entradas", "Variação de entradas", trends.receivedPercent, "percent");
   }
   if (allowed.has("clientes")) {
-    add("clientes", "Clientes", customers.total);
-    add("clientes_novos", "Novos no período", customers.newInPeriod);
+    add("clientes", "Total de clientes cadastrados (todos os tempos)", customers.total);
+    add("clientes_novos", "Clientes novos cadastrados no período", customers.newInPeriod);
   }
   if (allowed.has("procedimentos")) (snapshot.procedures || []).forEach((item, index) =>
     add(`mais_realizado_${index + 1}`, `${item.name} (concluídos)`, item.appointments));

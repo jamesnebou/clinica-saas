@@ -141,6 +141,12 @@ test("request accepts only the bounded conversation memory", () => {
   }
 });
 
+test("everyday ways of saying this month use the calendar month", () => {
+  for (const question of ["Como foi meu mês até agora?", "Quanto entrou no mês?", "Como está o mês atual?", "Quanto faturei nesse mês?"]) assert.equal(explicitChatPeriodKey(question), "this_month", question);
+  assert.equal(explicitChatPeriodKey("E no mês passado?"), "last_month");
+  assert.equal(explicitChatPeriodKey("E no mês que vem?"), null);
+});
+
 test("calendar periods use clinic timezone and distinguish month from rolling days", () => {
   const thisMonth = buildChatPeriod(clinic, "this_month", now);
   const lastMonth = buildChatPeriod(clinic, "last_month", now);

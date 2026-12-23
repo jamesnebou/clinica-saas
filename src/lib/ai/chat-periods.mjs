@@ -58,7 +58,7 @@ export function buildChatPeriod(clinic, key, now = new Date()) {
 export function explicitChatPeriodKey(question) {
   const text = question.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   if (/\bmes passado\b/.test(text)) return "last_month";
-  if (/\b(?:este|esse|neste) mes\b/.test(text)) return "this_month";
+  if (/\b(?:este|esse|neste|nesse|meu|no) mes\b(?! (?:que vem|seguinte))|\bmes (?:atual|ate agora|ate hoje)\b/.test(text)) return "this_month";
   if (/\bsemana passada\b/.test(text)) return "last_week";
   if (/\b(?:esta|essa|nesta) semana\b/.test(text)) return "this_week";
   if (/\bultimos? 7 dias\b/.test(text)) return "last_7_days";
