@@ -128,7 +128,8 @@ test("agenda checks the authenticated membership, not an email-matched associati
   state.context.memberships[0].permissoes = { secoes: ["dashboard"] };
   state.context.memberships.unshift({ clinica_id: A, user_id: "other-user", ativo: true, papel: "owner", permissoes: { secoes: ["agenda"] } });
   const response = await post({ question: "Quais clientes tenho hoje?", days: 7 });
-  assert.equal(response.status, 403);
+  assert.equal(response.body.type, "local");
+  assert.match(response.body.message, /Agenda não está liberada/);
   assert.equal(state.agendaCalls.length, 0);
   assert.equal(state.generationCalls.length, 0);
 });
@@ -183,15 +184,17 @@ test("agenda permission is checked before lookup and never calls the model", asy
     reset();
     state.allowedSources = state.allowedSources.filter((source) => source !== denied);
     const list = await post({ question: "Quais clientes tenho hoje?", days: 7 });
-    assert.equal(list.status, 403, denied);
-    assert.equal(state.agendaCalls.length, 0);
+    assert.equal(list.status, 200, denied);
+    assert.deepEqual(list.body.sources, ["agenda", "clientes", "procedimentos", "profissionais"].filter((source) => source !== denied));
+    assert.equal(state.agendaCalls.length, 1);
     const count = await post({ question: "Quantos agendamentos tenho amanhã?", days: 7 });
     assert.equal(count.body.agendaContext.mode, "count");
   }
   reset();
   state.agendaAllowed = false;
   const response = await post({ question: "Quem está agendado para amanhã?", days: 30 });
-  assert.equal(response.status, 403);
+  assert.equal(response.body.type, "local");
+  assert.match(response.body.message, /Agenda não está liberada/);
   assert.equal(state.agendaCalls.length, 0);
   assert.equal(state.generationCalls.length, 0);
 });
@@ -317,7 +320,10 @@ test("follow-ups carry a masked, bounded history of the same clinic only", async
 test("disabled sources are never queried nor described to the model", async () => {
   reset();
   state.allowedSources = ["agenda", "procedimentos"];
-  const response = await post({ question: "Quanto entrou este mês?", days: 30 });
+  const denied = await post({ question: "Quanto entrou este mês?", days: 30 });
+  assert.match(denied.body.message, /Financeiro não está liberada/);
+  assert.equal(state.snapshotCalls.length + state.catalogCalls.length + state.generationCalls.length, 0);
+  const response = await post({ question: "Como foi meu mês?", days: 30 });
   const { facts, context } = state.generationCalls[0];
   assert.equal(facts.some((fact) => /entradas|saidas|saldo|clientes/.test(fact.key)), false);
   assert.deepEqual(context.semAcessoOuIndisponivel, ["Financeiro", "Clientes", "Profissionais"]);

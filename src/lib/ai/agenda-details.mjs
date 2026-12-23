@@ -73,7 +73,7 @@ async function namesById(supabase, table, ids, clinicId) {
   return new Map(rows.map((row) => [row.id, row.nome]));
 }
 
-export async function getClinicAgendaDetails({ supabase, clinic, request, page = 0 }) {
+export async function getClinicAgendaDetails({ supabase, clinic, request, page = 0, sources = ["clientes", "procedimentos", "profissionais"] }) {
   if (!clinic?.id || !Number.isInteger(page) || page < 0 || page > 1000) throw new Error("AI_FORBIDDEN");
   const timeZone = clinicTimeZone(clinic);
   const start = utcRangeForClinicDate(request.startDate, timeZone)?.start;
@@ -89,9 +89,9 @@ export async function getClinicAgendaDetails({ supabase, clinic, request, page =
   if (!Number.isInteger(result.count)) throw new Error("AI_AGENDA_UNAVAILABLE");
   const ids = (values) => [...new Set(values.filter(Boolean))];
   const [clients, professionals, procedures] = request.mode === "count" ? [new Map(), new Map(), new Map()] : await Promise.all([
-    request.mode === "procedures" ? new Map() : namesById(supabase, "clientes", ids(rows.map((row) => row.cliente_id)), clinic.id),
-    namesById(supabase, "profissionais", ids(rows.map((row) => row.profissional_id)), clinic.id),
-    namesById(supabase, "procedimentos", ids(rows.flatMap((row) => row.procedimento_ids?.length ? row.procedimento_ids : [row.procedimento_id])), clinic.id),
+    request.mode === "procedures" || !sources.includes("clientes") ? new Map() : namesById(supabase, "clientes", ids(rows.map((row) => row.cliente_id)), clinic.id),
+    !sources.includes("profissionais") ? new Map() : namesById(supabase, "profissionais", ids(rows.map((row) => row.profissional_id)), clinic.id),
+    !sources.includes("procedimentos") ? new Map() : namesById(supabase, "procedimentos", ids(rows.flatMap((row) => row.procedimento_ids?.length ? row.procedimento_ids : [row.procedimento_id])), clinic.id),
   ]);
   const appointments = (request.mode === "count" ? [] : rows).map((row) => {
     const date = new Date(row.inicio);
@@ -99,8 +99,8 @@ export async function getClinicAgendaDetails({ supabase, clinic, request, page =
     return {
       date: dateKeyInTimeZone(date, timeZone),
       time: new Intl.DateTimeFormat("pt-BR", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date),
-      client: request.mode === "procedures" ? null : clients.get(row.cliente_id) || "Cliente indisponível",
-      procedures: ids(procedureIds).map((id) => procedures.get(id) || "Procedimento indisponível"),
+      client: request.mode === "procedures" ? null : clients.get(row.cliente_id) || (sources.includes("clientes") ? "Cliente indisponível" : "Cliente não liberado para o seu usuário"),
+      procedures: !sources.includes("procedimentos") ? ["Procedimento não liberado para o seu usuário"] : ids(procedureIds).map((id) => procedures.get(id) || "Procedimento indisponível"),
       professional: professionals.get(row.profissional_id) || null,
       status: row.status,
     };

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assertClinicSummaryOutputSafe } from "../src/lib/ai/summary-output-policy.mjs";
+import { assertClinicSummaryOutputSafe, keepSafeClinicSummary } from "../src/lib/ai/summary-output-policy.mjs";
 import { clinicSummarySchema, generateClinicSummary } from "../src/lib/ai/summary-generation.mjs";
 
 const snapshot = {
@@ -100,4 +100,19 @@ test("schema rejects extra fields, oversized strings and malformed nested conten
   assert.equal(clinicSummarySchema.safeParse({ ...safe(), title: "x".repeat(101) }).success, false);
   assert.equal(clinicSummarySchema.safeParse({ ...safe(), alerts: [{ severity: "invalid", title: "x", detail: "y" }] }).success, false);
   assert.equal(clinicSummarySchema.safeParse({ ...safe(), recommendedActions: [{ priority: 1, action: "", rationale: "x" }] }).success, false);
+});
+
+test("one unconfirmed sentence no longer discards the whole analysis", () => {
+  const output = { ...safe(), title: "Crescimento da clínica",
+    executiveSummary: "A receita cresceu. Houve aumento de clientes novos. Acompanhe as confirmações.",
+    opportunities: [{ title: "Agenda", detail: "Busque a redução de faltas." }, { title: "Agenda", detail: "Revise horários ociosos." }] };
+  const { summary, discarded } = keepSafeClinicSummary(output, snapshot);
+  assert.equal(summary.title, "Resumo de gestão");
+  assert.equal(summary.executiveSummary, "A receita cresceu. Acompanhe as confirmações.");
+  assert.deepEqual(summary.opportunities, [{ title: "Agenda", detail: "Revise horários ociosos." }]);
+  assert.equal(discarded, 3);
+  assert.equal(clinicSummarySchema.safeParse(summary).success, true);
+  for (const executiveSummary of ["Tudo certo. Contato: pessoa@example.invalid.", "Tudo certo. Cliente Maria foi atendida.", "Foram 99 agendamentos."]) {
+    assert.throws(() => keepSafeClinicSummary({ ...safe(), executiveSummary }, snapshot), { message: "AI_UNSAFE_OUTPUT" });
+  }
 });

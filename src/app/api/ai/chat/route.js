@@ -37,7 +37,7 @@ export async function POST(request) {
       catalogLookup: (currentClinic, sources) => getClinicChatCatalog({ supabase, clinic: currentClinic, sources }),
       sourcesAllowed,
       canOpen: async () => (await guard()).canOpen || (() => false),
-      agendaLookup: (currentClinic, agendaRequest, page) => getClinicAgendaDetails({ supabase, clinic: context.activeClinic.id === currentClinic.id ? context.activeClinic : null, request: agendaRequest, page }),
+      agendaLookup: (currentClinic, agendaRequest, page, sources) => getClinicAgendaDetails({ supabase, clinic: context.activeClinic.id === currentClinic.id ? context.activeClinic : null, request: agendaRequest, page, sources }),
       generate: (args) => generateChatReply({ ...args,
         tenantHash: hashPublicRateLimitValue("ai:clinic", clinic.id),
         environment: process.env.VERCEL_ENV || process.env.NODE_ENV }),

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { agendaRequestForQuestion, getClinicAgendaDetails } from "../src/lib/ai/agenda-details.mjs";
+import { runClinicChat } from "../src/lib/ai/chat-flow.mjs";
 import { classifyManagementQuestion } from "../src/lib/ai/chat-intents.mjs";
 
 const A = "clinic-a";
@@ -167,5 +168,33 @@ test("yesterday and calendar weeks resolve to the clinic's own dates", () => {
   for (const [question, start, end] of [["Quem veio ontem?", "2026-11-03", "2026-11-03"], ["Quem vem esta semana?", "2026-11-02", "2026-11-08"], ["Quem vem semana que vem?", "2026-11-09", "2026-11-15"]]) {
     const request = agendaRequestForQuestion(question, null, clinic, now);
     assert.deepEqual([request.startDate, request.endDate], [start, end], question);
+  }
+});
+
+test("agenda answers without the other modules and hides only the names that are not allowed", async () => {
+  const run = async (question, allowed) => {
+    const db = fakeDatabase();
+    let generated = 0;
+    const result = await runClinicChat({ body: { question, days: 30 }, clinic, user: { id: "user-a" }, model: "test/model", now,
+      limiter: async () => ({ allowed: true }), snapshot: async () => null, generate: async () => { generated += 1; return { message: "ok", facts: [], screen: null }; },
+      sourcesAllowed: async (sources) => sources.every((source) => allowed.includes(source)),
+      agendaLookup: (current, request, page, sources) => getClinicAgendaDetails({ supabase: db, clinic: current, request, page, sources }) });
+    return { result, generated, tables: new Set(db.selects.map(({ table }) => table)) };
+  };
+  const partial = await run("Quem está agendado hoje?", ["agenda", "clientes"]);
+  assert.deepEqual(partial.result.sources, ["agenda", "clientes"]);
+  assert.deepEqual(partial.result.appointments.map((item) => item.client), ["Ana Silva", "Bia Lima"]);
+  assert.doesNotMatch(JSON.stringify(partial.result), /Limpeza|Drenagem|Lia|Rita/);
+  assert.deepEqual([...partial.tables].sort(), ["agendamentos", "clientes"]);
+  const onlyAgenda = await run("Quem está agendado hoje?", ["agenda"]);
+  assert.deepEqual([...onlyAgenda.tables], ["agendamentos"]);
+  assert.doesNotMatch(JSON.stringify(onlyAgenda.result), /Ana|Bia/);
+  for (const [question, allowed, area] of [["Quem está agendado hoje?", ["clientes"], "Agenda"],
+    ["Quais procedimentos tenho hoje?", ["agenda", "clientes"], "Procedimentos"], ["Quanto entrou este mês?", ["agenda", "clientes"], "Financeiro"]]) {
+    const denied = await run(question, allowed);
+    assert.equal(denied.result.type, "local", question);
+    assert.match(denied.result.message, new RegExp(`${area} não está liberada`));
+    assert.equal(denied.generated, 0);
+    assert.equal(denied.tables.size, 0);
   }
 });

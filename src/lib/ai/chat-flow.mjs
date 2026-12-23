@@ -24,6 +24,7 @@ const FALLBACK_FACTS = {
   trends: ["variacao_agendamentos", "variacao_entradas"],
 };
 const MAX_TURNS = 3;
+const noAccess = (area) => `A área ${area} não está liberada para o seu usuário, então não posso mostrar essas informações. Se precisar delas, peça a liberação à dona da clínica.`;
 
 function normalize(value) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -61,19 +62,27 @@ export async function runClinicChat({ body, clinic, agendaClinic = clinic, user,
   const howTo = isHowToQuestion(input.question);
   if (input.agendaPage || !howTo && wantsAgendaDetails(input.question, lastIntent, input.agendaContext)) {
     if (input.agendaPage && !input.agendaContext) throw new Error("AI_FORBIDDEN");
-    if (!await sourcesAllowed(["agenda"])) throw new Error("AI_FORBIDDEN");
+    if (!await sourcesAllowed(["agenda"])) {
+      if (input.agendaPage) throw new Error("AI_FORBIDDEN");
+      return local(noAccess("Agenda"));
+    }
     const request = agendaRequestForQuestion(input.question, input.agendaContext, agendaClinic, now);
     if (!request) return local("Informe uma data válida ou um intervalo de até 7 dias.");
-    const sources = request.mode === "count" ? ["agenda"] : request.mode === "procedures"
-      ? ["agenda", "procedimentos", "profissionais"] : ["agenda", "clientes", "procedimentos", "profissionais"];
-    if (!await sourcesAllowed(sources)) throw new Error("AI_FORBIDDEN");
-    return { ...await agendaLookup(clinic, request, input.agendaPage || 0), sources };
+    // A agenda responde mesmo sem os outros módulos; só ficam de fora os nomes que o usuário não pode ver.
+    const sources = ["agenda"];
+    for (const source of request.mode === "count" ? [] : ["clientes", "procedimentos", "profissionais"]) {
+      if ((source !== "clientes" || request.mode !== "procedures") && await sourcesAllowed([source])) sources.push(source);
+    }
+    if (request.mode === "procedures" && !sources.includes("procedimentos")) return local(noAccess("Procedimentos"));
+    return { ...await agendaLookup(clinic, request, input.agendaPage || 0, sources), sources };
   }
 
   const guide = guideForSections(await canOpen());
   const permitted = [];
   for (const source of SOURCES) if (!howTo && await sourcesAllowed([source])) permitted.push(source);
   const unavailable = howTo ? [] : SOURCES.filter((source) => !permitted.includes(source)).map((source) => SOURCE_LABELS[source]);
+
+  if (!howTo && !permitted.includes("financeiro") && classifyManagementQuestion(input.question).intent === "finance") return local(noAccess("Financeiro"));
 
   const continues = previous?.periodKey && /^(?:e|mas|entao)\b|\b(?:isso|esse|essa|esses|essas|explique|detalh\w*|por\s?que|melhor)\b/.test(text);
   const keepsPeriod = previous?.periodKey && (continues || !["today", "yesterday", "tomorrow"].includes(previous.periodKey));

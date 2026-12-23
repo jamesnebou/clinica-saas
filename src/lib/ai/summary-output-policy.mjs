@@ -9,6 +9,11 @@ function normalize(text) {
   return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
+// Dados pessoais e orientação clínica invalidam a resposta inteira, não só o trecho.
+function hasSensitiveContent(text) {
+  return EMAIL.test(text) || CPF.test(text) || PHONE.test(text) || PATIENT_NAME.test(text) || PATIENT_FULL_NAME.test(text) || hasClinicalAdvice(text);
+}
+
 function hasClinicalAdvice(text) {
   const value = normalize(text);
   return /\b(?:diagnostic\w*|prescrev\w*|prescri\w*|posologia|dosagem|medicamento\w*|remedio\w*)\b/.test(value)
@@ -54,12 +59,19 @@ function contradictsKnownMetric(text, payload) {
   return false;
 }
 
-export function assertClinicSummaryOutputSafe(output, payload) {
-  const texts = [output.title, output.executiveSummary,
+function summaryTexts(output) {
+  return [output.title, output.executiveSummary,
     ...output.highlights.flatMap(({ title, detail }) => [title, detail]),
     ...output.alerts.flatMap(({ title, detail }) => [title, detail]),
     ...output.opportunities.flatMap(({ title, detail }) => [title, detail]),
     ...output.recommendedActions.flatMap(({ action, rationale }) => [action, rationale])];
+}
+
+export function assertClinicSummaryOutputSafe(output, payload) {
+  assertTextsSafe(summaryTexts(output), payload);
+}
+
+function assertTextsSafe(texts, payload) {
   for (const text of texts) {
     for (const sentence of normalize(text).split(/[.!?;\n]+/)) {
       if (/\b(?:lucrativ\w*|lucros?|prejuizos?|rentabilidade|contrate|demita|invista)\b/.test(sentence)) throw new Error(UNSAFE_OUTPUT);
@@ -73,7 +85,26 @@ export function assertClinicSummaryOutputSafe(output, payload) {
     }
     if (/\d|%|R\$/i.test(text) || /\b(?:dobrou|triplicou|metade|percentual|porcentagem)\b/i.test(text)
       || /\b(?:zero|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|vinte|trinta|quarenta|cinquenta|cem|mil)\s+(?:agendamentos?|clientes?|faltas?|cancelamentos?|reais|por\s+cento)\b/i.test(normalize(text))
-      || EMAIL.test(text) || CPF.test(text) || PHONE.test(text) || PATIENT_NAME.test(text) || PATIENT_FULL_NAME.test(text)
-      || hasClinicalAdvice(text) || contradictsKnownMetric(text, payload)) throw new Error(UNSAFE_OUTPUT);
+      || hasSensitiveContent(text) || contradictsKnownMetric(text, payload)) throw new Error(UNSAFE_OUTPUT);
   }
+}
+
+// Remove só as frases e itens com números ou afirmações não confirmadas e mantém o restante da análise.
+export function keepSafeClinicSummary(output, payload) {
+  if (summaryTexts(output).some(hasSensitiveContent)) throw new Error(UNSAFE_OUTPUT);
+  let discarded = 0;
+  const safe = (...texts) => {
+    try { assertTextsSafe(texts, payload); return true; } catch { discarded += 1; return false; }
+  };
+  const summary = {
+    title: safe(output.title) ? output.title : "Resumo de gestão",
+    executiveSummary: output.executiveSummary.split(/(?<=[.!?;])\s+|\n+/).filter((sentence) => sentence.trim() && safe(sentence)).join(" "),
+    highlights: output.highlights.filter(({ title, detail }) => safe(title, detail)),
+    alerts: output.alerts.filter(({ title, detail }) => safe(title, detail)),
+    opportunities: output.opportunities.filter(({ title, detail }) => safe(title, detail)),
+    recommendedActions: output.recommendedActions.filter(({ action, rationale }) => safe(action, rationale)),
+  };
+  if (!summary.executiveSummary) throw new Error(UNSAFE_OUTPUT);
+  assertClinicSummaryOutputSafe(summary, payload);
+  return { summary, discarded };
 }
