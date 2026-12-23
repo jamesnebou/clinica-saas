@@ -1,5 +1,6 @@
 import { AlertTriangle, Bell, CalendarDays, CheckCircle2, CreditCard, ExternalLink } from "lucide-react";
 import { requireClinicSection } from "@/lib/auth/session";
+import { canAccessSection, getCurrentMembership } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { Card, EmptyClinicState, EmptyState, PageHeader } from "@/components/app-shell/ui";
 import { markAllNotificationsViewedAction, markNotificationViewedAction } from "./actions";
@@ -60,7 +61,9 @@ async function loadSiteBookings(supabase, clinicId, since) {
 }
 
 export default async function NotificacoesPage() {
-  const { activeClinic } = await requireClinicSection("notificacoes");
+  const { activeClinic, memberships } = await requireClinicSection("notificacoes");
+  const membership = getCurrentMembership(memberships, activeClinic?.id);
+  const canSeeFinance = canAccessSection(membership?.papel, "financeiro", membership);
 
   if (!activeClinic) {
     return <main className="px-5 py-8 sm:px-8 lg:px-10"><EmptyClinicState /></main>;
@@ -83,8 +86,8 @@ export default async function NotificacoesPage() {
 
   const cards = [
     { label: "Novas notificações", value: naoVisualizadas.length, detail: "não visualizadas", icon: Bell },
-    { label: "Sinais pagos", value: pagos.length, detail: formatMoney(recebido), icon: CheckCircle2 },
-    { label: "Pagamentos pendentes", value: pendentes.length, detail: formatMoney(pendente), icon: AlertTriangle },
+    { label: "Sinais pagos", value: pagos.length, detail: canSeeFinance ? formatMoney(recebido) : "nos últimos 30 dias", icon: CheckCircle2 },
+    { label: "Pagamentos pendentes", value: pendentes.length, detail: canSeeFinance ? formatMoney(pendente) : "nos últimos 30 dias", icon: AlertTriangle },
     { label: "Sem sinal online", value: semSinal.length, detail: "solicitações diretas", icon: CalendarDays },
   ];
 

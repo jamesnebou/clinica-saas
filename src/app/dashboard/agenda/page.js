@@ -2,6 +2,7 @@
 import { AlertTriangle, CalendarRange, CheckCircle2, Clock, MessageCircle, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireClinicSection } from "@/lib/auth/session";
+import { canAccessSection, getCurrentMembership } from "@/lib/auth/permissions";
 import {
   clinicDateTimeValue,
   clinicTimeZone,
@@ -148,7 +149,9 @@ export default async function AgendaPage({ searchParams }) {
   const successMessage = params?.ok ? String(params.ok) : "";
   const requestedClient = String(params?.cliente_id || "");
   const requestedOpportunity = String(params?.crm_oportunidade_id || "");
-  const { activeClinic } = await requireClinicSection("agenda");
+  const { activeClinic, memberships } = await requireClinicSection("agenda");
+  const membership = getCurrentMembership(memberships, activeClinic?.id);
+  const canSeeFinance = canAccessSection(membership?.papel, "financeiro", membership);
 
   if (!activeClinic) {
     return <main className="px-5 py-8 sm:px-8 lg:px-10"><EmptyClinicState /></main>;
@@ -236,9 +239,9 @@ export default async function AgendaPage({ searchParams }) {
 
         {successMessage ? <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{successMessage}</div> : null}
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className={`mt-6 grid gap-3 ${canSeeFinance ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-3"}`}>
           <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"><p className="text-sm text-neutral-500">Atendimentos</p><strong className="mt-2 block text-2xl">{agendamentos.length}</strong></div>
-          <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"><p className="text-sm text-neutral-500">Faturamento previsto</p><strong className="mt-2 block text-2xl">{formatMoney(faturamentoPrevisto)}</strong></div>
+          {canSeeFinance ? <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"><p className="text-sm text-neutral-500">Faturamento previsto</p><strong className="mt-2 block text-2xl">{formatMoney(faturamentoPrevisto)}</strong></div> : null}
           <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"><p className="text-sm text-neutral-500">Concluídos</p><strong className="mt-2 block text-2xl">{concluidos}</strong></div>
           <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"><p className="text-sm text-neutral-500">Faltas</p><strong className="mt-2 block text-2xl">{faltas}</strong></div>
         </div>
@@ -285,7 +288,7 @@ export default async function AgendaPage({ searchParams }) {
                 <Link key={day} href={agendaHref(day, false)} className={`rounded-lg border p-3 text-sm transition hover:border-[color-mix(in_srgb,var(--clinic-primary)_38%,#d4d4d4)] hover:bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)] ${day === selectedDate ? "border-[color-mix(in_srgb,var(--clinic-primary)_38%,#d4d4d4)] bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)]" : "border-neutral-200 bg-white"}`}>
                   <p className="font-semibold text-neutral-900">{new Date(`${day}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit" })}</p>
                   <p className="mt-2 text-xs text-neutral-500">{items.length} atend.</p>
-                  <p className="mt-1 text-xs font-semibold text-neutral-700">{formatMoney(total)}</p>
+                  {canSeeFinance ? <p className="mt-1 text-xs font-semibold text-neutral-700">{formatMoney(total)}</p> : null}
                 </Link>
               );
             })}

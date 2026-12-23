@@ -88,7 +88,8 @@ for (const [kind, item, zone, reasons] of [
     });
     const page = load("src/app/dashboard/agenda/page.js", "", {
       "./schedule-fields": { AgendaScheduleFields },
-      "@/lib/auth/session": { requireClinicSection: async (section) => { assert.equal(section, "agenda"); return { activeClinic }; } },
+      "@/lib/auth/session": { requireClinicSection: async (section) => { assert.equal(section, "agenda"); return { activeClinic, memberships: [] }; } },
+      "@/lib/auth/permissions": { getCurrentMembership: () => null, canAccessSection: () => true },
       "@/lib/clinic/schedule": schedule, "@/lib/supabase/server": { createClient: async () => db },
       "../actions": {}, "@/lib/segments/service": { getPrimaryClinicSegment: async () => ({ labels: { profissional: "Profissional", procedimento: "Procedimento" } }) },
     }).default;

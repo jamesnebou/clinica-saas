@@ -16,3 +16,17 @@ test("overview shows money only to who can open Financeiro", async () => {
   assert.match(view, /Próximos agendamentos/);
   assert.doesNotMatch(view, /formatMoney|formatShortMoney|financeCards|dashboard\/financeiro|item\.valor/);
 });
+
+test("agenda and notifications keep each price but show totals only to who can open Financeiro", async () => {
+  const agenda = await readFile(new URL("../src/app/dashboard/agenda/page.js", import.meta.url), "utf8");
+  const notifications = await readFile(new URL("../src/app/dashboard/notificacoes/page.js", import.meta.url), "utf8");
+  for (const page of [agenda, notifications]) assert.match(page, /const canSeeFinance = canAccessSection\(membership\?\.papel, "financeiro", membership\)/);
+  for (const [page, total] of [[agenda, "formatMoney(faturamentoPrevisto)"], [agenda, "formatMoney(total)"],
+    [notifications, "formatMoney(recebido)"], [notifications, "formatMoney(pendente)"]]) {
+    const lines = page.split("\n").filter((line) => line.includes(total));
+    assert.equal(lines.length, 1, total);
+    assert.match(lines[0], /canSeeFinance \?/, total);
+  }
+  assert.match(agenda, /\{formatMoney\(item\.valor\)\} · recebido \{formatMoney\(item\.valor_pago\)\}/);
+  assert.match(notifications, /Sinal: \{formatMoney\(item\.valor_sinal\)\}/);
+});
