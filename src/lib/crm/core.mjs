@@ -63,6 +63,28 @@ export function normalizeCrmEmail(value) {
   return String(value || "").trim().toLowerCase();
 }
 
+export const CRM_CONTACT_REASONS = Object.freeze([
+  "Quer agendar",
+  "Pediu preço ou orçamento",
+  "Tirar dúvidas sobre o procedimento",
+  "Primeira avaliação",
+  "Retorno ou manutenção",
+  "Viu uma campanha ou promoção",
+  "Remarcar ou cancelar",
+  "Outro assunto",
+]);
+
+export function crmContactReason(opportunity) {
+  return String(opportunity?.metadata?.motivo_contato || "").trim();
+}
+
+// Em Convertido, a conquista mais recente aparece primeiro; nas demais etapas vale a ordem definida pela equipe.
+export function sortStageOpportunities(items = [], stage = null) {
+  if (stage?.tipo !== "won") return items;
+  const wonTime = (item) => Date.parse(item.won_at || item.updated_at || item.created_at || "") || 0;
+  return [...items].sort((left, right) => wonTime(right) - wonTime(left));
+}
+
 export function opportunityProbability(opportunity, stage) {
   return Number(opportunity?.probabilidade_override ?? stage?.probabilidade ?? 0);
 }

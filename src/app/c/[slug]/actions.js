@@ -9,6 +9,7 @@ import { createInfinitePayCheckout } from "@/lib/infinitepay/client";
 import { resolveClinicPaymentProvider } from "@/lib/payments/provider";
 import { notifyClinicPublicBooking } from "@/lib/notifications/booking";
 import { clinicTimeZone, dateFromClinicLocal, isWithinWorkingPeriods, getWorkingPeriods, weekdayFromDateKey, localTimeFromDate, dateKeyInTimeZone } from "@/lib/clinic/schedule";
+import { canPerformProcedures, isProfessionalOnline, isProfessionalWorking, onlineBookingWindow, professionalConfig } from "@/lib/clinic/booking-rules";
 import { totalAppointmentMinutes } from "@/lib/domain/schedule-core.mjs";
 import { decryptClinicSecrets } from "@/lib/security/clinic-secrets";
 import { emitDomainEvent, upsertTransactionalConsent } from "@/lib/whatsapp/events";
@@ -252,6 +253,16 @@ export async function createPublicBookingAction(formData) {
 
   if (!profissionalId) {
     publicRedirect(slug, { erro: "agenda", mensagem: "Escolha um horário disponível para concluir o agendamento." }, returnTo);
+  }
+
+  const bookingWindow = onlineBookingWindow({ metadata: clinic.metadata, timeZone });
+  if (start < bookingWindow.minStart || (bookingWindow.lastDate && dateKeyInTimeZone(start, timeZone) > bookingWindow.lastDate)) {
+    publicRedirect(slug, { erro: "agenda", mensagem: "Este horário está fora do prazo de agendamento online da clínica." }, returnTo);
+  }
+  if (!isProfessionalOnline(clinic.metadata, profissionalId)
+    || !canPerformProcedures(professionalConfig(clinic.metadata, profissionalId), selectedIds)
+    || !isProfessionalWorking({ metadata: clinic.metadata, professionalId: profissionalId, startDate: start, endDate: end, timeZone })) {
+    publicRedirect(slug, { erro: "agenda", mensagem: "Este profissional não está disponível para a escolha feita. Selecione outro horário." }, returnTo);
   }
 
   const requestedOperationKey = text(formData, "booking_request_id", 80);

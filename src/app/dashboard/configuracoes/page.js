@@ -9,6 +9,11 @@ import { normalizeSchedule } from "@/lib/clinic/schedule";
 import { ACCESS_SECTION_LABELS, ROLE_ACCESS } from "@/lib/auth/permissions";
 import { BioEditor } from "./bio-editor";
 import { SiteFaqEditor } from "./site-faq-editor";
+import { CopyLinkButton } from "./copy-link-button";
+import { SectionOrderEditor } from "./section-order-editor";
+import { BOOKING_HORIZON_OPTIONS, isProfessionalOnline, LEAD_TIME_OPTIONS, onlineBookingRules } from "@/lib/clinic/booking-rules";
+import { createSitePreviewToken } from "@/lib/public-site/preview-token.mjs";
+import { isDemoClinic } from "@/lib/demo/config";
 import { SEGMENT_OPTIONS } from "@/lib/segments/registry";
 import { getPrimaryClinicSegment } from "@/lib/segments/service";
 import { simpleGoogleLinks } from "@/lib/google/simple-review-links.mjs";
@@ -53,6 +58,23 @@ function parseDomainNotes(value) {
   }
 }
 
+function sitePreviewHref(clinic) {
+  try {
+    return `/c/${clinic.slug}?previa=${createSitePreviewToken(clinic.id)}`;
+  } catch {
+    return "";
+  }
+}
+
+function SelectOption({ label, name, defaultValue, options }) {
+  return <label className="block">
+    <span className="text-sm font-medium text-neutral-700">{label}</span>
+    <select name={name} defaultValue={defaultValue} className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900">
+      {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+    </select>
+  </label>;
+}
+
 function dnsHint(domain) {
   const value = String(domain || "").toLowerCase();
   if (value.startsWith("www.")) {
@@ -77,7 +99,12 @@ function DomainStatusCard({ domain, canSync, canRemove }) {
       <p className="mt-2 text-xs leading-5 text-neutral-600">
         {ready ? "Domínio pronto para abrir o site público da clínica." : notes?.message || "Aguardando verificação do domínio na Vercel."}
       </p>
-      {!ready ? <p className="mt-2 rounded-md bg-white px-3 py-2 text-xs leading-5 text-neutral-600">{dnsHint(domain.dominio)}</p> : null}
+      {!ready ? <ol className="mt-2 list-decimal space-y-1 rounded-md bg-white py-2 pl-8 pr-3 text-xs leading-5 text-neutral-600">
+        <li>Entre no site onde o domínio foi registrado e abra a área de DNS.</li>
+        <li>{dnsHint(domain.dominio)}</li>
+        <li>Aguarde a atualização do DNS, que pode levar algumas horas.</li>
+        <li>Volte aqui e clique em Sincronizar Vercel para verificar a conexão.</li>
+      </ol> : <div className="mt-3"><CopyLinkButton href={`https://${domain.dominio}`} label="Copiar endereço" /></div>}
       {Array.isArray(notes?.verification) && notes.verification.length ? (
         <div className="mt-3 space-y-2">
           {notes.verification.map((item, index) => (
@@ -140,6 +167,14 @@ export default async function ConfiguracoesPage({ searchParams }) {
   const googleLinks = simpleGoogleLinks(site);
   const schedule = normalizeSchedule(meta.horario_funcionamento || {});
   const inactiveDates = [...(schedule.datas_inativas || []), ...Array.from({ length: 5 }, () => ({ data: "", motivo: "" }))].slice(0, 12);
+  const bookingRules = onlineBookingRules(meta);
+  const previewHref = sitePreviewHref(activeClinic);
+  const { data: siteProfessionals } = await supabaseAdmin
+    .from("profissionais")
+    .select("id, nome, especialidade")
+    .eq("clinica_id", activeClinic.id)
+    .eq("ativo", true)
+    .order("nome", { ascending: true });
   const { data: domains = [] } = await supabaseAdmin
     .from("clinica_dominios")
     .select("dominio, status, observacoes")
@@ -259,6 +294,11 @@ export default async function ConfiguracoesPage({ searchParams }) {
             <div className="flex items-center gap-2"><Settings size={20} className="text-[var(--clinic-primary)]" /><h2 className="text-lg font-semibold">Site público de vendas e agendamento</h2></div>
             <div className="mt-5 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-600">
               Link público atual: <a href={`/c/${activeClinic.slug}`} target="_blank" className="font-bold text-[var(--clinic-primary)] underline">/c/{activeClinic.slug}</a>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <CopyLinkButton href={`/c/${activeClinic.slug}`} />
+                {previewHref ? <a href={previewHref} target="_blank" className="inline-flex h-9 items-center rounded-lg border border-neutral-200 bg-white px-3 text-xs font-bold text-neutral-700 shadow-sm transition hover:border-[var(--clinic-primary)] hover:text-[var(--clinic-primary)]">Pré-visualizar site</a> : null}
+              </div>
+              <p className="mt-2 text-xs leading-5 text-neutral-500">Para revisar antes de publicar, desmarque Publicar site, salve e abra a pré-visualização. Só quem tem o link da prévia vê a página, por 24 horas.</p>
             </div>
             <div className="mt-5 grid gap-4 lg:grid-cols-2">
               <label className="flex items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-semibold text-neutral-700">
@@ -339,6 +379,34 @@ export default async function ConfiguracoesPage({ searchParams }) {
               </div>
               <SiteFaqEditor defaultItems={site.faq_items || []} />
             </div>
+            <div className="mt-6 rounded-xl border border-neutral-200 bg-neutral-50 p-4 sm:p-5">
+              <h3 className="text-base font-black text-neutral-950">Agendamento online</h3>
+              <p className="mt-1 text-sm leading-6 text-neutral-600">Defina com quanta antecedência o paciente pode marcar e até quando a agenda fica aberta.</p>
+              <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                <SelectOption label="Antecedência mínima" name="agenda_antecedencia_horas" defaultValue={String(bookingRules.antecedencia_horas ?? "")} options={LEAD_TIME_OPTIONS} />
+                <SelectOption label="Agenda aberta para" name="agenda_limite_dias" defaultValue={String(bookingRules.limite_dias ?? "")} options={BOOKING_HORIZON_OPTIONS} />
+              </div>
+            </div>
+            <div className="mt-6 rounded-xl border border-neutral-200 bg-neutral-50 p-4 sm:p-5">
+              <h3 className="text-base font-black text-neutral-950">Profissionais no site</h3>
+              <p className="mt-1 text-sm leading-6 text-neutral-600">Quem estiver desmarcado não aparece no site nem recebe agendamentos online. A Agenda interna não muda.</p>
+              <label className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-neutral-800">
+                <input type="checkbox" name="site_equipe_ativa" defaultChecked={site.equipe_ativa ?? isDemoClinic(activeClinic)} /> Exibir a seção Equipe
+              </label>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {(siteProfessionals || []).map((item) => <label key={item.id} className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-700">
+                  <input type="hidden" name="site_profissional_lista" value={item.id} />
+                  <input type="checkbox" name="site_profissional_visivel" value={item.id} defaultChecked={isProfessionalOnline(meta, item.id)} />
+                  <span><strong className="block text-neutral-900">{item.nome}</strong><span className="text-xs text-neutral-500">{item.especialidade || "Sem especialidade"}</span></span>
+                </label>)}
+                {!siteProfessionals?.length ? <p className="text-sm text-neutral-500">Nenhum profissional ativo cadastrado.</p> : null}
+              </div>
+            </div>
+            <details className="mt-6 rounded-xl border border-neutral-200 bg-neutral-50 p-4 sm:p-5">
+              <summary className="cursor-pointer text-base font-black text-neutral-950">Ordem das seções da página</summary>
+              <p className="mt-2 text-sm leading-6 text-neutral-600">A capa fica sempre no topo e o rodapé no fim. Seções desligadas ou sem conteúdo não aparecem.</p>
+              <div className="mt-4"><SectionOrderEditor defaultOrder={site.secoes_ordem} /></div>
+            </details>
             {domains.length ? (
               <div className="mt-5 grid gap-2">
                 {domains.map((domain) => (

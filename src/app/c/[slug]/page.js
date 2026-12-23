@@ -14,6 +14,9 @@ import { PublicStorefront } from "./store-cart";
 import { availableProductStock } from "@/lib/store/config";
 import { publicImageSrcSet, publicImageUrl } from "@/lib/public-image";
 import { clinicTimeZone, describeSchedule } from "@/lib/clinic/schedule";
+import { onlineBookingWindow, onlineProfessionals, professionalConfig } from "@/lib/clinic/booking-rules";
+import { normalizeSectionOrder } from "@/lib/public-site/sections.mjs";
+import { isValidSitePreviewToken } from "@/lib/public-site/preview-token.mjs";
 import { getSegmentDefinition } from "@/lib/segments/registry";
 import { getPrimaryClinicSegment } from "@/lib/segments/service";
 import { selectPublicTestimonials } from "@/lib/public-testimonials.mjs";
@@ -222,6 +225,7 @@ export async function generateMetadata({ params }) {
   const faviconUrl = publicImageUrl(faviconSource, { width: 128, height: 128, quality: 80, resize: "contain" });
   return {
     title: `${site.titulo_hero || data?.metadata?.brand_name || data?.nome || "Clínica"} | Agendamento`,
+    robots: site.publicado === false ? { index: false, follow: false } : undefined,
     description: site.subtitulo_hero || `Conheça os ${segment.labels.procedimentos.toLocaleLowerCase("pt-BR")} e agende seu atendimento.`,
     icons: faviconUrl ? { icon: [{ url: faviconUrl }], shortcut: [{ url: faviconUrl }], apple: [{ url: faviconUrl }] } : undefined,
   };
@@ -248,7 +252,8 @@ export default async function PublicClinicPage({ params, searchParams }) {
     ...Object.fromEntries(Object.entries(meta.site_publico || {}).filter(([, value]) => value !== "" && value !== null && value !== undefined && (!Array.isArray(value) || value.length > 0))),
   } : meta.site_publico || {};
   const lojinhaAtiva = site.lojinha_ativa !== false;
-  if (site.publicado === false) notFound();
+  const previewMode = site.publicado === false;
+  if (previewMode && !isValidSitePreviewToken(query?.previa, clinic.id)) notFound();
 
   const primaryColor = safeColor(demo && meta.primary_color === "#ed7009" ? "#9b4000" : meta.primary_color, "#2e3a2d");
   const accentColor = safeColor(demo && meta.accent_color === "#111111" ? "#ffcc7a" : meta.accent_color, "#d99bae");
@@ -287,7 +292,10 @@ export default async function PublicClinicPage({ params, searchParams }) {
 
   const demoProcedureImagesById = demo ? new Map(Object.entries(DEMO_PROCEDURE_IMAGES).map(([key, url]) => [deterministicDemoId(clinic.id, `procedure:${key}`), url])) : null;
   const publicProcedures = (Array.isArray(procedimentos) ? procedimentos : []).map((item) => ({ ...item, imagem_url: item.imagem_url || demoProcedureImagesById?.get(item.id) || null }));
-  const publicProfessionals = (Array.isArray(profissionais) ? profissionais : []).map((item) => ({ ...item, imagem_url: demo ? DEMO_PROFESSIONAL_IMAGES[item.nome] || null : null }));
+  const publicProfessionals = onlineProfessionals(meta, profissionais).map((item) => ({ ...item, imagem_url: demo ? DEMO_PROFESSIONAL_IMAGES[item.nome] || null : null }));
+  const teamVisible = (meta.site_publico?.equipe_ativa ?? demo) && publicProfessionals.length > 0;
+  const bookingProfessionals = publicProfessionals.map((item) => ({ id: item.id, nome: item.nome, procedimentos: professionalConfig(meta, item.id).procedimentos }));
+  const bookingWindow = onlineBookingWindow({ metadata: meta, timeZone: clinicTimeZone(clinic) });
   const publicProducts = (Array.isArray(produtos) ? produtos : []).map((item) => ({ ...item, imagem_url: item.imagem_url || (demo ? DEMO_PRODUCT_IMAGES[item.sku] : null) || null }));
 
   const brandName = meta.brand_name || clinic.nome;
@@ -318,6 +326,173 @@ export default async function PublicClinicPage({ params, searchParams }) {
   const videoCtaOpensLead = isLeadPopupLink(videoCtaUrl);
   const campaignCtaOpensLead = isLeadPopupLink(campaignCtaHref);
 
+  const sections = {
+    sobre: (
+      <section id="sobre" className="public-section-soft mx-auto grid max-w-7xl gap-14 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
+        <div className="relative">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={publicImageUrl(professionalImage, { width: 800, height: 1000, quality: 72 })} srcSet={publicImageSrcSet(professionalImage, [480, 640, 800], { aspectRatio: 0.8, quality: 72 })} sizes="(max-width: 1024px) 100vw, 46vw" alt={professionalName} loading="lazy" decoding="async" className="public-card-reveal public-reveal-left aspect-[4/5] w-full rounded-[2rem] object-cover shadow-[0_30px_86px_rgba(23,19,15,0.18)]" />
+        </div>
+        <div className="public-card-reveal public-reveal-right">
+          <SectionHeading eyebrow="Sobre" title={professionalName} />
+          <RichText text={professionalBio} className="mt-6 text-base leading-8 text-neutral-700" />
+          <div className="mt-8 flex flex-wrap gap-3">
+            {[site.credencial_1 || "Atendimento personalizado", site.credencial_2 || "Ambiente reservado", site.credencial_3 || `Acompanhamento após o ${procedimentoLower}`].map((item) => (
+              <span key={item} className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white/60 px-4 py-2 text-sm font-semibold text-neutral-700 shadow-sm backdrop-blur">
+                <CheckCircle2 size={16} className="text-[var(--clinic-primary)]" /> {item}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+    ),
+    equipe: teamVisible ? (
+        <section id="equipe" className="mx-auto max-w-7xl px-5 py-20 sm:px-8">
+          <SectionHeading eyebrow={demo ? "Equipe demonstrativa" : "Equipe"} title={demo ? "Conheça as profissionais" : "Conheça quem cuida de você"} description={demo ? "Perfis e retratos fictícios para mostrar como a equipe aparece no site de uma clínica." : ""} />
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {publicProfessionals.map((professional) => (
+              <article key={professional.id} className="overflow-hidden rounded-lg bg-white shadow-[0_14px_42px_rgba(23,19,15,0.08)]">
+                <div className="demo-professional-photo">
+                  {professional.imagem_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={professional.imagem_url} alt={`Retrato ilustrativo de ${professional.nome}`} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover" />
+                  ) : (
+                    <div aria-hidden="true" className="flex aspect-[4/5] w-full items-center justify-center bg-[color-mix(in_srgb,var(--clinic-primary)_10%,white)] text-5xl font-black text-[var(--clinic-primary)]">
+                      {String(professional.nome || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toLocaleUpperCase("pt-BR")).join("") || "?"}
+                    </div>
+                  )}
+                </div>
+                <div className="p-5"><h3 className="text-lg font-bold text-[#181510]">{professional.nome}</h3><p className="mt-1 text-sm text-neutral-600">{professional.especialidade}</p></div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null,
+    campanha: site.campanha_ativa ? (
+        <section className="site-campaign-section px-5 py-16 text-white sm:px-8 sm:py-24">
+          <div className="relative mx-auto max-w-7xl">
+            <div className="mb-8 flex items-center gap-4 border-b border-white/20 pb-5 text-[11px] font-bold uppercase tracking-[0.22em] text-white/70">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--clinic-accent)]" />
+              <span>Em exibição</span>
+              <span className="ml-auto hidden text-white/40 sm:inline">{brandName}</span>
+            </div>
+            <div className="grid gap-10 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-center lg:gap-14">
+              <div className="public-card-reveal public-reveal-left lg:py-8">
+                <SectionHeading eyebrow="Campanha" title={site.campanha_titulo || `${terminology.procedimento} em campanha`} description={site.campanha_subtitulo || "Uma condição especial para iniciar seu cuidado com orientação profissional."} tone="dark" />
+                <RichText text={site.campanha_texto || "Destaque aqui o produto, serviço ou protocolo que a clínica deseja vender mais neste momento."} className="mt-6 text-base leading-8 text-white/70" />
+                <a href={campaignCtaHref} data-lead-popup={campaignCtaOpensLead ? "true" : undefined} className="mt-8 inline-flex items-center gap-3 rounded-md bg-white px-6 py-3.5 text-sm font-bold text-[#17130f] transition hover:bg-[#e8f0ec]">
+                  {site.campanha_cta_label || "Quero saber mais"} <ArrowUpRight size={18} aria-hidden="true" />
+                </a>
+              </div>
+              <div className="public-card-reveal public-reveal-right min-w-0">
+                <div className="site-video-frame aspect-video overflow-hidden rounded-lg">
+                  <PublicMediaFrame url={site.campanha_media_url} title={site.campanha_titulo || "Campanha"} fallbackImageUrl={site.campanha_image_url || heroImage} />
+                </div>
+                <p className="mt-3 text-right text-[11px] font-bold uppercase tracking-[0.2em] text-white/50">Vídeo de campanha</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : null,
+    clinica: (
+      <section className="public-section-warm mx-auto max-w-7xl px-5 py-24 sm:px-8">
+        <SectionHeading eyebrow="A clínica" title="Ambiente pensado para acolher, cuidar e transformar" description="O nosso espaço foi feito para o seu conforto e aconchego, com ambientes pensados para bem-estar, privacidade e segurança." center />
+        <div className="mt-10 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={publicImageUrl(gallery[0], { width: 960, height: 700, quality: 72 })} srcSet={publicImageSrcSet(gallery[0], [480, 720, 960], { aspectRatio: 1.37, quality: 72 })} sizes="(max-width: 1024px) 100vw, 58vw" alt="clínica" loading="lazy" decoding="async" className="public-card-reveal public-reveal-left h-[460px] w-full rounded-[2rem] object-cover shadow-[0_24px_70px_rgba(23,19,15,0.16)]" />
+          <div className="grid gap-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={publicImageUrl(gallery[1], { width: 720, height: 440, quality: 70 })} srcSet={publicImageSrcSet(gallery[1], [420, 560, 720], { aspectRatio: 1.64, quality: 70 })} sizes="(max-width: 1024px) 100vw, 40vw" alt="Espaço da clínica" loading="lazy" decoding="async" className="public-card-reveal public-reveal-right h-[222px] w-full rounded-[2rem] object-cover shadow-[0_20px_54px_rgba(23,19,15,0.12)]" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={publicImageUrl(gallery[2], { width: 720, height: 440, quality: 70 })} srcSet={publicImageSrcSet(gallery[2], [420, 560, 720], { aspectRatio: 1.64, quality: 70 })} sizes="(max-width: 1024px) 100vw, 40vw" alt="Atendimento" loading="lazy" decoding="async" className="public-card-reveal public-reveal-up h-[222px] w-full rounded-[2rem] object-cover shadow-[0_20px_54px_rgba(23,19,15,0.12)]" />
+          </div>
+        </div>
+      </section>
+    ),
+    servicos: (
+      <PublicServicesSection procedimentos={publicProcedures} terminology={terminology} />
+    ),
+    loja: lojinhaAtiva && publicProducts.length ? <PublicStorefront slug={clinic.slug} products={publicProducts.map((produto) => ({ ...produto, estoque_disponivel: availableProductStock(produto) }))} recoveryToken={query?.carrinho || ""} /> : null,
+    depoimentos: showTestimonials ? <SimpleTestimonialsSection testimonials={testimonials} writeUrl={writeUrl} viewUrl={viewUrl} clientLabel={terminology.clientes.toLocaleLowerCase("pt-BR")} /> : null,
+    video: site.video_ativo ? (
+        <section className="site-video-section px-5 py-16 sm:px-8 sm:py-24">
+          <div className="relative mx-auto max-w-7xl">
+            <div className="public-card-reveal public-reveal-up flex flex-col gap-8 border-b border-[#273d38]/20 pb-8 lg:flex-row lg:items-end lg:justify-between">
+              <SectionHeading eyebrow="Por dentro da clínica" title={site.video_titulo || "Conheça a clínica"} description={site.video_subtitulo || "Veja de perto a estrutura, a abordagem e os cuidados que tornam a experiência mais segura e personalizada."} />
+              <a href={videoCtaUrl || "#agendar"} data-lead-popup={videoCtaOpensLead ? "true" : undefined} className="inline-flex shrink-0 items-center justify-center gap-3 self-start rounded-md bg-[#18352e] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#285044] lg:self-auto">
+                {site.video_cta_label || "Agendar avaliação"} <ArrowUpRight size={18} aria-hidden="true" />
+              </a>
+            </div>
+            <div className="public-card-reveal public-reveal-up site-video-frame mt-9 aspect-video overflow-hidden rounded-lg">
+              <PublicMediaFrame url={site.video_url} title={site.video_titulo || brandName} fallbackImageUrl={site.clinica_foto_2 || heroImage} />
+            </div>
+            <div className="mt-4 flex items-center justify-between gap-4 text-[11px] font-bold uppercase tracking-[0.2em] text-[#38534b]">
+              <span>Vídeo institucional</span><span className="max-w-[55%] truncate text-right">{brandName}</span>
+            </div>
+          </div>
+        </section>
+      ) : null,
+    faq: site.faq_ativo !== false && faqItems.length ? (
+        <section id="faq" className="public-section-warm px-5 py-24 sm:px-8">
+          <div className="mx-auto max-w-4xl">
+            <SectionHeading
+              eyebrow="FAQ"
+              title={site.faq_titulo || "Dúvidas frequentes"}
+              description={site.faq_subtitulo || "Encontre respostas para as perguntas mais comuns antes de reservar seu atendimento."}
+              center
+            />
+            <div className="mt-10 grid gap-3">
+              {faqItems.map((item, index) => (
+                <details key={`${item.pergunta}-${index}`} className="public-card-reveal public-reveal-up group rounded-[1.35rem] border border-white/75 bg-white/75 px-5 shadow-[0_16px_40px_rgba(23,19,15,0.07)] backdrop-blur sm:px-6">
+                  <summary className="flex min-h-20 cursor-pointer list-none items-center justify-between gap-5 py-5 text-left font-black text-neutral-950 marker:hidden">
+                    <span>{item.pergunta}</span>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--clinic-primary)_10%,white)] text-[var(--clinic-primary)] transition duration-300 group-open:rotate-180"><ChevronDown size={18} /></span>
+                  </summary>
+                  <p className="whitespace-pre-line border-t border-neutral-200 pb-6 pt-5 text-sm leading-7 text-neutral-600">{item.resposta}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null,
+    agendar: (
+      <section id="agendar" className="public-booking-section mx-auto grid max-w-7xl gap-8 px-5 py-24 sm:px-8 lg:grid-cols-[0.9fr_1.1fr]">
+        <div className="public-card-reveal public-reveal-left public-hover-card rounded-[1.75rem] border border-white/70 bg-white/72 p-7 shadow-[0_20px_54px_rgba(20,18,15,0.09)] backdrop-blur">
+          <SectionHeading eyebrow="Agendamento" title="Reserve seu horário" description={`Escolha ${procedimentoLower}, ${profissionalLower} e horário. A disponibilidade é validada com a agenda real da clínica.`} />
+          <div className="mt-8 space-y-4 text-sm text-neutral-700">
+            <p className="flex gap-3"><Clock size={18} className="text-[var(--clinic-primary)]" /> {scheduleSummary ? `Atendimento: ${scheduleSummary}, conforme disponibilidade.` : "Consulte a clínica sobre os horários de atendimento."}</p>
+            <p className="flex gap-3"><CreditCard size={18} className="text-[var(--clinic-primary)]" /> Quando houver sinal, você será direcionado para um checkout seguro.</p>
+            <p className="flex gap-3"><ShieldCheck size={18} className="text-[var(--clinic-primary)]" /> Seus dados entram na agenda da clínica automaticamente.</p>
+            {address ? <p className="flex gap-3"><MapPin size={18} className="text-[var(--clinic-primary)]" /> {address}</p> : null}
+          </div>
+        </div>
+
+        <div className="public-card-reveal public-reveal-right">
+          <PublicBookingForm slug={clinic.slug} procedimentos={procedimentos} profissionais={bookingProfessionals} query={query} timeZone={clinicTimeZone(clinic)} firstDate={bookingWindow.firstDate} lastDate={bookingWindow.lastDate} previewMode={previewMode} terminology={terminology} primaryColor={primaryColor} accentColor={accentColor} />
+        </div>
+      </section>
+    ),
+    localizacao: (
+      <section id="localizacao" className="public-section-soft mx-auto grid max-w-7xl gap-8 px-5 py-24 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
+        <div className="public-card-reveal public-reveal-left public-hover-card rounded-[2rem] border border-white/70 bg-white/72 p-7 shadow-[0_20px_54px_rgba(20,18,15,0.08)] backdrop-blur">
+          <SectionHeading eyebrow="Localização" title="Como chegar?" description="Use o mapa para chegar até a clínica ou fale com a equipe pelo WhatsApp antes do atendimento." />
+          <div className="mt-8 space-y-4 text-sm leading-7 text-neutral-700">
+            {address ? <p className="flex gap-3"><MapPin size={19} className="mt-1 shrink-0 text-[var(--clinic-primary)]" /> <span>{address}</span></p> : null}
+            {clinic.telefone ? <p className="flex gap-3"><MessageCircle size={19} className="mt-1 shrink-0 text-[var(--clinic-primary)]" /> <span>{clinic.telefone}</span></p> : null}
+            {clinic.email ? <p className="flex gap-3"><ShieldCheck size={19} className="mt-1 shrink-0 text-[var(--clinic-primary)]" /> <span>{clinic.email}</span></p> : null}
+          </div>
+          <div className="mt-8 flex flex-wrap gap-3">
+            {site.google_maps_url ? <a href={site.google_maps_url} target="_blank" className="rounded-full bg-[var(--clinic-primary)] px-5 py-3 text-sm font-bold text-white">Abrir no Google Maps</a> : null}
+            {whatsapp ? <a href={`https://wa.me/55${whatsapp}`} target="_blank" className="rounded-full border border-neutral-300 bg-white/70 px-5 py-3 text-sm font-bold text-neutral-900">Chamar no WhatsApp</a> : null}
+          </div>
+        </div>
+        <div className="public-card-reveal public-reveal-right overflow-hidden rounded-[2rem] border border-white/70 bg-white/70 shadow-[0_24px_70px_rgba(23,19,15,0.12)] backdrop-blur">
+          <iframe src={googleEmbedUrl(clinic, site)} title={`Mapa ${brandName}`} loading="lazy" className="h-[460px] w-full border-0" referrerPolicy="no-referrer-when-downgrade" />
+        </div>
+      </section>
+    ),
+  };
+
   return (
     <main
       className="public-site-shell min-h-screen overflow-hidden text-[#17130f]"
@@ -328,6 +503,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
       }}
     >
       <PublicScrollEffects />
+      {previewMode ? <div role="status" className="relative z-[90] bg-amber-300 px-5 py-3 text-center text-sm font-bold text-neutral-950">Pré-visualização: este site ainda não está publicado. Os formulários ficam desligados e o link vale por 24 horas.</div> : null}
       <header className="public-site-header relative z-[80] border-b border-white/20 bg-[#17130f]/70 px-5 py-4 text-white sm:px-8">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-5">
           <a href="#topo" className="flex min-w-0 items-center gap-3">
@@ -341,7 +517,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
           </a>
           <nav className="hidden items-center gap-5 text-sm font-semibold text-white/78 lg:flex">
             <a href="#sobre">Sobre</a>
-            {demo ? <a href="#equipe">Equipe</a> : null}
+            {teamVisible ? <a href="#equipe">Equipe</a> : null}
             <a href="#servicos">Serviços</a>
             {lojinhaAtiva ? <a href="#loja">Lojinha</a> : null}
             {showTestimonials ? <a href="#depoimentos">Depoimentos</a> : null}
@@ -389,170 +565,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
         </div>
       </section>
 
-      <section id="sobre" className="public-section-soft mx-auto grid max-w-7xl gap-14 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
-        <div className="relative">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={publicImageUrl(professionalImage, { width: 800, height: 1000, quality: 72 })} srcSet={publicImageSrcSet(professionalImage, [480, 640, 800], { aspectRatio: 0.8, quality: 72 })} sizes="(max-width: 1024px) 100vw, 46vw" alt={professionalName} loading="lazy" decoding="async" className="public-card-reveal public-reveal-left aspect-[4/5] w-full rounded-[2rem] object-cover shadow-[0_30px_86px_rgba(23,19,15,0.18)]" />
-        </div>
-        <div className="public-card-reveal public-reveal-right">
-          <SectionHeading eyebrow="Sobre" title={professionalName} />
-          <RichText text={professionalBio} className="mt-6 text-base leading-8 text-neutral-700" />
-          <div className="mt-8 flex flex-wrap gap-3">
-            {[site.credencial_1 || "Atendimento personalizado", site.credencial_2 || "Ambiente reservado", site.credencial_3 || `Acompanhamento após o ${procedimentoLower}`].map((item) => (
-              <span key={item} className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white/60 px-4 py-2 text-sm font-semibold text-neutral-700 shadow-sm backdrop-blur">
-                <CheckCircle2 size={16} className="text-[var(--clinic-primary)]" /> {item}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {demo && publicProfessionals.length ? (
-        <section id="equipe" className="mx-auto max-w-7xl px-5 py-20 sm:px-8">
-          <SectionHeading eyebrow="Equipe demonstrativa" title="Conheça as profissionais" description="Perfis e retratos fictícios para mostrar como a equipe aparece no site de uma clínica." />
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {publicProfessionals.map((professional) => (
-              <article key={professional.id} className="overflow-hidden rounded-lg bg-white shadow-[0_14px_42px_rgba(23,19,15,0.08)]">
-                <div className="demo-professional-photo">
-                  {professional.imagem_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={professional.imagem_url} alt={`Retrato ilustrativo de ${professional.nome}`} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover" />
-                  ) : (
-                    <div aria-hidden="true" className="flex aspect-[4/5] w-full items-center justify-center bg-[color-mix(in_srgb,var(--clinic-primary)_10%,white)] text-5xl font-black text-[var(--clinic-primary)]">
-                      {String(professional.nome || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toLocaleUpperCase("pt-BR")).join("") || "?"}
-                    </div>
-                  )}
-                </div>
-                <div className="p-5"><h3 className="text-lg font-bold text-[#181510]">{professional.nome}</h3><p className="mt-1 text-sm text-neutral-600">{professional.especialidade}</p></div>
-              </article>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {site.campanha_ativa ? (
-        <section className="site-campaign-section px-5 py-16 text-white sm:px-8 sm:py-24">
-          <div className="relative mx-auto max-w-7xl">
-            <div className="mb-8 flex items-center gap-4 border-b border-white/20 pb-5 text-[11px] font-bold uppercase tracking-[0.22em] text-white/70">
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--clinic-accent)]" />
-              <span>Em exibição</span>
-              <span className="ml-auto hidden text-white/40 sm:inline">{brandName}</span>
-            </div>
-            <div className="grid gap-10 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-center lg:gap-14">
-              <div className="public-card-reveal public-reveal-left lg:py-8">
-                <SectionHeading eyebrow="Campanha" title={site.campanha_titulo || `${terminology.procedimento} em campanha`} description={site.campanha_subtitulo || "Uma condição especial para iniciar seu cuidado com orientação profissional."} tone="dark" />
-                <RichText text={site.campanha_texto || "Destaque aqui o produto, serviço ou protocolo que a clínica deseja vender mais neste momento."} className="mt-6 text-base leading-8 text-white/70" />
-                <a href={campaignCtaHref} data-lead-popup={campaignCtaOpensLead ? "true" : undefined} className="mt-8 inline-flex items-center gap-3 rounded-md bg-white px-6 py-3.5 text-sm font-bold text-[#17130f] transition hover:bg-[#e8f0ec]">
-                  {site.campanha_cta_label || "Quero saber mais"} <ArrowUpRight size={18} aria-hidden="true" />
-                </a>
-              </div>
-              <div className="public-card-reveal public-reveal-right min-w-0">
-                <div className="site-video-frame aspect-video overflow-hidden rounded-lg">
-                  <PublicMediaFrame url={site.campanha_media_url} title={site.campanha_titulo || "Campanha"} fallbackImageUrl={site.campanha_image_url || heroImage} />
-                </div>
-                <p className="mt-3 text-right text-[11px] font-bold uppercase tracking-[0.2em] text-white/50">Vídeo de campanha</p>
-              </div>
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      <section className="public-section-warm mx-auto max-w-7xl px-5 py-24 sm:px-8">
-        <SectionHeading eyebrow="A clínica" title="Ambiente pensado para acolher, cuidar e transformar" description="O nosso espaço foi feito para o seu conforto e aconchego, com ambientes pensados para bem-estar, privacidade e segurança." center />
-        <div className="mt-10 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={publicImageUrl(gallery[0], { width: 960, height: 700, quality: 72 })} srcSet={publicImageSrcSet(gallery[0], [480, 720, 960], { aspectRatio: 1.37, quality: 72 })} sizes="(max-width: 1024px) 100vw, 58vw" alt="clínica" loading="lazy" decoding="async" className="public-card-reveal public-reveal-left h-[460px] w-full rounded-[2rem] object-cover shadow-[0_24px_70px_rgba(23,19,15,0.16)]" />
-          <div className="grid gap-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={publicImageUrl(gallery[1], { width: 720, height: 440, quality: 70 })} srcSet={publicImageSrcSet(gallery[1], [420, 560, 720], { aspectRatio: 1.64, quality: 70 })} sizes="(max-width: 1024px) 100vw, 40vw" alt="Espaço da clínica" loading="lazy" decoding="async" className="public-card-reveal public-reveal-right h-[222px] w-full rounded-[2rem] object-cover shadow-[0_20px_54px_rgba(23,19,15,0.12)]" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={publicImageUrl(gallery[2], { width: 720, height: 440, quality: 70 })} srcSet={publicImageSrcSet(gallery[2], [420, 560, 720], { aspectRatio: 1.64, quality: 70 })} sizes="(max-width: 1024px) 100vw, 40vw" alt="Atendimento" loading="lazy" decoding="async" className="public-card-reveal public-reveal-up h-[222px] w-full rounded-[2rem] object-cover shadow-[0_20px_54px_rgba(23,19,15,0.12)]" />
-          </div>
-        </div>
-      </section>
-
-      <PublicServicesSection procedimentos={publicProcedures} terminology={terminology} />
-
-      {lojinhaAtiva && publicProducts.length ? <PublicStorefront slug={clinic.slug} products={publicProducts.map((produto) => ({ ...produto, estoque_disponivel: availableProductStock(produto) }))} recoveryToken={query?.carrinho || ""} /> : null}
-
-      {showTestimonials ? <SimpleTestimonialsSection testimonials={testimonials} writeUrl={writeUrl} viewUrl={viewUrl} clientLabel={terminology.clientes.toLocaleLowerCase("pt-BR")} /> : null}
-
-      {site.video_ativo ? (
-        <section className="site-video-section px-5 py-16 sm:px-8 sm:py-24">
-          <div className="relative mx-auto max-w-7xl">
-            <div className="public-card-reveal public-reveal-up flex flex-col gap-8 border-b border-[#273d38]/20 pb-8 lg:flex-row lg:items-end lg:justify-between">
-              <SectionHeading eyebrow="Por dentro da clínica" title={site.video_titulo || "Conheça a clínica"} description={site.video_subtitulo || "Veja de perto a estrutura, a abordagem e os cuidados que tornam a experiência mais segura e personalizada."} />
-              <a href={videoCtaUrl || "#agendar"} data-lead-popup={videoCtaOpensLead ? "true" : undefined} className="inline-flex shrink-0 items-center justify-center gap-3 self-start rounded-md bg-[#18352e] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#285044] lg:self-auto">
-                {site.video_cta_label || "Agendar avaliação"} <ArrowUpRight size={18} aria-hidden="true" />
-              </a>
-            </div>
-            <div className="public-card-reveal public-reveal-up site-video-frame mt-9 aspect-video overflow-hidden rounded-lg">
-              <PublicMediaFrame url={site.video_url} title={site.video_titulo || brandName} fallbackImageUrl={site.clinica_foto_2 || heroImage} />
-            </div>
-            <div className="mt-4 flex items-center justify-between gap-4 text-[11px] font-bold uppercase tracking-[0.2em] text-[#38534b]">
-              <span>Vídeo institucional</span><span className="max-w-[55%] truncate text-right">{brandName}</span>
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {site.faq_ativo !== false && faqItems.length ? (
-        <section id="faq" className="public-section-warm px-5 py-24 sm:px-8">
-          <div className="mx-auto max-w-4xl">
-            <SectionHeading
-              eyebrow="FAQ"
-              title={site.faq_titulo || "Dúvidas frequentes"}
-              description={site.faq_subtitulo || "Encontre respostas para as perguntas mais comuns antes de reservar seu atendimento."}
-              center
-            />
-            <div className="mt-10 grid gap-3">
-              {faqItems.map((item, index) => (
-                <details key={`${item.pergunta}-${index}`} className="public-card-reveal public-reveal-up group rounded-[1.35rem] border border-white/75 bg-white/75 px-5 shadow-[0_16px_40px_rgba(23,19,15,0.07)] backdrop-blur sm:px-6">
-                  <summary className="flex min-h-20 cursor-pointer list-none items-center justify-between gap-5 py-5 text-left font-black text-neutral-950 marker:hidden">
-                    <span>{item.pergunta}</span>
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--clinic-primary)_10%,white)] text-[var(--clinic-primary)] transition duration-300 group-open:rotate-180"><ChevronDown size={18} /></span>
-                  </summary>
-                  <p className="whitespace-pre-line border-t border-neutral-200 pb-6 pt-5 text-sm leading-7 text-neutral-600">{item.resposta}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      <section id="agendar" className="public-booking-section mx-auto grid max-w-7xl gap-8 px-5 py-24 sm:px-8 lg:grid-cols-[0.9fr_1.1fr]">
-        <div className="public-card-reveal public-reveal-left public-hover-card rounded-[1.75rem] border border-white/70 bg-white/72 p-7 shadow-[0_20px_54px_rgba(20,18,15,0.09)] backdrop-blur">
-          <SectionHeading eyebrow="Agendamento" title="Reserve seu horário" description={`Escolha ${procedimentoLower}, ${profissionalLower} e horário. A disponibilidade é validada com a agenda real da clínica.`} />
-          <div className="mt-8 space-y-4 text-sm text-neutral-700">
-            <p className="flex gap-3"><Clock size={18} className="text-[var(--clinic-primary)]" /> {scheduleSummary ? `Atendimento: ${scheduleSummary}, conforme disponibilidade.` : "Consulte a clínica sobre os horários de atendimento."}</p>
-            <p className="flex gap-3"><CreditCard size={18} className="text-[var(--clinic-primary)]" /> Quando houver sinal, você será direcionado para um checkout seguro.</p>
-            <p className="flex gap-3"><ShieldCheck size={18} className="text-[var(--clinic-primary)]" /> Seus dados entram na agenda da clínica automaticamente.</p>
-            {address ? <p className="flex gap-3"><MapPin size={18} className="text-[var(--clinic-primary)]" /> {address}</p> : null}
-          </div>
-        </div>
-
-        <div className="public-card-reveal public-reveal-right">
-          <PublicBookingForm slug={clinic.slug} procedimentos={procedimentos} profissionais={profissionais} query={query} timeZone={clinicTimeZone(clinic)} terminology={terminology} primaryColor={primaryColor} accentColor={accentColor} />
-        </div>
-      </section>
-
-      <section id="localizacao" className="public-section-soft mx-auto grid max-w-7xl gap-8 px-5 py-24 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
-        <div className="public-card-reveal public-reveal-left public-hover-card rounded-[2rem] border border-white/70 bg-white/72 p-7 shadow-[0_20px_54px_rgba(20,18,15,0.08)] backdrop-blur">
-          <SectionHeading eyebrow="Localização" title="Como chegar?" description="Use o mapa para chegar até a clínica ou fale com a equipe pelo WhatsApp antes do atendimento." />
-          <div className="mt-8 space-y-4 text-sm leading-7 text-neutral-700">
-            {address ? <p className="flex gap-3"><MapPin size={19} className="mt-1 shrink-0 text-[var(--clinic-primary)]" /> <span>{address}</span></p> : null}
-            {clinic.telefone ? <p className="flex gap-3"><MessageCircle size={19} className="mt-1 shrink-0 text-[var(--clinic-primary)]" /> <span>{clinic.telefone}</span></p> : null}
-            {clinic.email ? <p className="flex gap-3"><ShieldCheck size={19} className="mt-1 shrink-0 text-[var(--clinic-primary)]" /> <span>{clinic.email}</span></p> : null}
-          </div>
-          <div className="mt-8 flex flex-wrap gap-3">
-            {site.google_maps_url ? <a href={site.google_maps_url} target="_blank" className="rounded-full bg-[var(--clinic-primary)] px-5 py-3 text-sm font-bold text-white">Abrir no Google Maps</a> : null}
-            {whatsapp ? <a href={`https://wa.me/55${whatsapp}`} target="_blank" className="rounded-full border border-neutral-300 bg-white/70 px-5 py-3 text-sm font-bold text-neutral-900">Chamar no WhatsApp</a> : null}
-          </div>
-        </div>
-        <div className="public-card-reveal public-reveal-right overflow-hidden rounded-[2rem] border border-white/70 bg-white/70 shadow-[0_24px_70px_rgba(23,19,15,0.12)] backdrop-blur">
-          <iframe src={googleEmbedUrl(clinic, site)} title={`Mapa ${brandName}`} loading="lazy" className="h-[460px] w-full border-0" referrerPolicy="no-referrer-when-downgrade" />
-        </div>
-      </section>
+      {normalizeSectionOrder(meta.site_publico?.secoes_ordem).map((key) => <Fragment key={key}>{sections[key]}</Fragment>)}
 
       <footer className="bg-[#151515] px-5 py-16 text-white sm:px-8">
         <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-[1.2fr_0.8fr_1fr]">
@@ -608,9 +621,9 @@ export default async function PublicClinicPage({ params, searchParams }) {
         </a>
       ) : null}
 
-      <PublicLeadForm slug={clinic.slug} query={query} />
-      <PublicAnalyticsTracker slug={clinic.slug} />
-      <PublicMobileMenu lojinhaAtiva={lojinhaAtiva} depoimentosAtivos={showTestimonials} equipeAtiva={demo} />
+      <PublicLeadForm slug={clinic.slug} query={query} previewMode={previewMode} />
+      {previewMode ? null : <PublicAnalyticsTracker slug={clinic.slug} />}
+      <PublicMobileMenu lojinhaAtiva={lojinhaAtiva} depoimentosAtivos={showTestimonials} equipeAtiva={teamVisible} />
     </main>
   );
 }

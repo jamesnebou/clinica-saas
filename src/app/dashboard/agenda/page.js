@@ -12,6 +12,8 @@ import {
 import { EmptyClinicState, EmptyState, Field, PageHeader, SubmitButton, TextArea } from "@/components/app-shell/ui";
 import { createAgendamentoAction, deleteAgendamentoAction, updateAgendamentoAction, updateAgendamentoStatusAction } from "../actions";
 import { getPrimaryClinicSegment } from "@/lib/segments/service";
+import { professionalConfig } from "@/lib/clinic/booking-rules";
+import { AgendaScheduleFields } from "./schedule-fields";
 
 export const metadata = { title: "Agenda | Clínica SaaS" };
 
@@ -48,6 +50,16 @@ function addDays(dateString, days) {
   const date = new Date(`${dateString}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
+}
+
+const MAX_PERIOD_DAYS = 31;
+
+function daysBetween(first, last) {
+  return Math.round((new Date(`${last}T12:00:00Z`) - new Date(`${first}T12:00:00Z`)) / 86400000);
+}
+
+function formatDateKey(value) {
+  return String(value).split("-").reverse().join("/");
 }
 
 function dayRange(dateString, timeZone) {
@@ -147,7 +159,13 @@ export default async function AgendaPage({ searchParams }) {
   const selectedDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
     ? requestedDate
     : dateKeyInTimeZone(new Date(), timeZone);
-  const { start, end } = dayRange(selectedDate, timeZone);
+  const requestedEnd = String(params?.ate || "");
+  const periodEnd = /^\d{4}-\d{2}-\d{2}$/.test(requestedEnd) && !Number.isNaN(Date.parse(requestedEnd)) && requestedEnd > selectedDate
+    ? [requestedEnd, addDays(selectedDate, MAX_PERIOD_DAYS - 1)].sort()[0]
+    : "";
+  const periodDays = periodEnd ? daysBetween(selectedDate, periodEnd) + 1 : 1;
+  const { start } = dayRange(selectedDate, timeZone);
+  const { end } = dayRange(periodEnd || selectedDate, timeZone);
   const { days: weekDays, weekStart, weekEnd } = weekRange(selectedDate, timeZone);
 
   const supabase = await createClient();
@@ -189,15 +207,15 @@ export default async function AgendaPage({ searchParams }) {
   const procedimentos = procedimentosResult.data || [];
   const agendamentos = agendamentosResult.data || [];
   const agendamentosSemana = weekResult.data || [];
-  let publicBookingRows = [];
-  if (agendamentos.length) {
-    const publicBookingsResult = await supabase
+  const appointmentIds = agendamentos.map((item) => item.id);
+  const publicBookingResults = await Promise.all(
+    Array.from({ length: Math.ceil(appointmentIds.length / 100) }, (_, index) => supabase
       .from("site_agendamentos_publicos")
       .select("agendamento_id, payload")
       .eq("clinica_id", activeClinic.id)
-      .in("agendamento_id", agendamentos.map((item) => item.id));
-    publicBookingRows = publicBookingsResult.data || [];
-  }
+      .in("agendamento_id", appointmentIds.slice(index * 100, (index + 1) * 100))),
+  );
+  const publicBookingRows = publicBookingResults.flatMap((result) => result.data || []);
   const procedureNamesByAppointment = new Map(publicBookingRows.map((item) => [
     item.agendamento_id,
     Array.isArray(item.payload?.procedimentos)
@@ -208,12 +226,13 @@ export default async function AgendaPage({ searchParams }) {
     .filter((item) => !["cancelado", "faltou"].includes(item.status))
     .reduce((acc, item) => acc + Number(item.valor || 0), 0);
   const faltas = agendamentos.filter((item) => item.status === "faltou").length;
+  const agendaHref = (date, withPeriod = true) => `/dashboard/agenda?date=${date}${withPeriod && periodEnd ? `&ate=${addDays(date, periodDays - 1)}` : ""}${selectedProfessional ? `&profissional=${selectedProfessional}` : ""}${crmQuery}`;
   const concluidos = agendamentos.filter((item) => item.status === "concluido").length;
 
   return (
     <main className="min-w-0 w-full px-4 py-8 sm:px-6 lg:px-8">
   <section className="w-full min-w-0 max-w-[1480px] mx-auto">
-        <PageHeader eyebrow={segment.name} title="Agenda diária" description={`Visão por dia, ${terminology.profissional.toLocaleLowerCase("pt-BR")}, status, WhatsApp e edição de horários.`} />
+        <PageHeader eyebrow={segment.name} title={periodEnd ? "Agenda do período" : "Agenda diária"} description={`Visão por dia, ${terminology.profissional.toLocaleLowerCase("pt-BR")}, status, WhatsApp e edição de horários.`} />
 
         {successMessage ? <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{successMessage}</div> : null}
 
@@ -227,11 +246,15 @@ export default async function AgendaPage({ searchParams }) {
         <form className="mt-6 flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm md:flex-row md:items-end" action="/dashboard/agenda">
           {selectedClient ? <input type="hidden" name="cliente_id" value={selectedClient} /> : null}
           {selectedOpportunity ? <input type="hidden" name="crm_oportunidade_id" value={selectedOpportunity} /> : null}
-          <label className="block md:w-52">
-            <span className="text-sm font-medium text-neutral-700">Dia</span>
-            <input name="date" type="date" defaultValue={selectedDate} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm" />
+          <label className="block md:w-44">
+            <span className="text-sm font-medium text-neutral-700">Dia ou início</span>
+            <input key={selectedDate} name="date" type="date" defaultValue={selectedDate} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm" />
           </label>
-          <label className="block md:w-72">
+          <label className="block md:w-44">
+            <span className="text-sm font-medium text-neutral-700">Até (opcional)</span>
+            <input key={periodEnd} name="ate" type="date" defaultValue={periodEnd} title={`Período de até ${MAX_PERIOD_DAYS} dias`} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm" />
+          </label>
+          <label className="block md:w-60">
             <span className="text-sm font-medium text-neutral-700">{terminology.profissional}</span>
             <select name="profissional" defaultValue={selectedProfessional} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm">
               <option value="">Todos os profissionais</option>
@@ -240,10 +263,12 @@ export default async function AgendaPage({ searchParams }) {
           </label>
           <button className="h-11 rounded-lg bg-neutral-950 px-5 text-sm font-semibold text-white" type="submit">Filtrar</button>
           <div className="flex gap-2 md:ml-auto">
-            <Link className="inline-flex h-11 items-center rounded-lg border border-neutral-200 px-4 text-sm font-semibold" href={`/dashboard/agenda?date=${addDays(selectedDate, -1)}${selectedProfessional ? `&profissional=${selectedProfessional}` : ""}${crmQuery}`}>Anterior</Link>
-            <Link className="inline-flex h-11 items-center rounded-lg border border-neutral-200 px-4 text-sm font-semibold" href={`/dashboard/agenda?date=${addDays(selectedDate, 1)}${selectedProfessional ? `&profissional=${selectedProfessional}` : ""}${crmQuery}`}>Próximo</Link>
+            <Link className="inline-flex h-11 items-center rounded-lg border border-neutral-200 px-4 text-sm font-semibold" href={agendaHref(addDays(selectedDate, -periodDays))}>Anterior</Link>
+            <Link className="inline-flex h-11 items-center rounded-lg border border-neutral-200 px-4 text-sm font-semibold" href={agendaHref(addDays(selectedDate, periodDays))}>Próximo</Link>
           </div>
         </form>
+
+        {periodEnd && requestedEnd > periodEnd ? <p className="mt-3 text-sm text-amber-800">O período foi limitado a {MAX_PERIOD_DAYS} dias.</p> : null}
 
         {errorMessage ? (
           <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{errorMessage}</div>
@@ -256,7 +281,7 @@ export default async function AgendaPage({ searchParams }) {
               const items = agendamentosSemana.filter((item) => dateKeyInTimeZone(new Date(item.inicio), timeZone) === day);
               const total = items.filter((item) => !["cancelado", "faltou"].includes(item.status)).reduce((acc, item) => acc + Number(item.valor || 0), 0);
               return (
-                <Link key={day} href={`/dashboard/agenda?date=${day}${selectedProfessional ? `&profissional=${selectedProfessional}` : ""}${crmQuery}`} className={`rounded-lg border p-3 text-sm transition hover:border-[color-mix(in_srgb,var(--clinic-primary)_38%,#d4d4d4)] hover:bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)] ${day === selectedDate ? "border-[color-mix(in_srgb,var(--clinic-primary)_38%,#d4d4d4)] bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)]" : "border-neutral-200 bg-white"}`}>
+                <Link key={day} href={agendaHref(day, false)} className={`rounded-lg border p-3 text-sm transition hover:border-[color-mix(in_srgb,var(--clinic-primary)_38%,#d4d4d4)] hover:bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)] ${day === selectedDate ? "border-[color-mix(in_srgb,var(--clinic-primary)_38%,#d4d4d4)] bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)]" : "border-neutral-200 bg-white"}`}>
                   <p className="font-semibold text-neutral-900">{new Date(`${day}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit" })}</p>
                   <p className="mt-2 text-xs text-neutral-500">{items.length} atend.</p>
                   <p className="mt-1 text-xs font-semibold text-neutral-700">{formatMoney(total)}</p>
@@ -270,16 +295,19 @@ export default async function AgendaPage({ searchParams }) {
           <form key={selectedClient || "novo"} action={createAgendamentoAction} className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
             {selectedOpportunity ? <input type="hidden" name="crm_oportunidade_id" value={selectedOpportunity} /> : null}
             <input type="hidden" name="agenda_date" value={selectedDate} />
+            <input type="hidden" name="agenda_ate" value={periodEnd} />
             <input type="hidden" name="profissional_filtro" value={selectedProfessional} />
             <h2 className="text-lg font-semibold">Novo agendamento</h2>
             <div className="mt-4 space-y-4">
               <SelectField label={terminology.cliente} name="cliente_id" defaultValue={selectedClient} required><option value="">Selecione</option>{clientes.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</SelectField>
-              <SelectField label={terminology.profissional} name="profissional_id" defaultValue={selectedProfessional} required><option value="">Selecione</option>{profissionais.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</SelectField>
-              <SelectField label={terminology.procedimento} name="procedimento_id" required><option value="">Selecione</option>{procedimentos.map((item) => <option key={item.id} value={item.id}>{item.nome} - {formatMoney(item.preco)} - {item.duracao_minutos} min</option>)}</SelectField>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Início" name="inicio" type="datetime-local" required defaultValue={`${selectedDate}T09:00`} />
-                <Field label="Fim (opcional)" name="fim" type="datetime-local" />
-              </div>
+              <AgendaScheduleFields
+                key={`${selectedDate}|${selectedProfessional}|${agendamentos.map((item) => `${item.id}${item.inicio}${item.status}`).join(",")}`}
+                professionals={profissionais.map((item) => ({ id: item.id, nome: item.nome, procedimentos: professionalConfig(activeClinic.metadata, item.id).procedimentos }))}
+                procedures={procedimentos.map((item) => ({ id: item.id, label: `${item.nome} - ${formatMoney(item.preco)} - ${item.duracao_minutos} min` }))}
+                labels={{ professional: terminology.profissional, procedure: terminology.procedimento }}
+                defaultProfessional={selectedProfessional}
+                defaultStart={`${selectedDate}T09:00`}
+              />
               <p className="text-xs leading-5 text-neutral-500">Se o fim ficar vazio, o sistema calcula pela duração do procedimento.</p>
               <Field label="Valor" name="valor" type="number" defaultValue="0" />
               <TextArea label="Observações" name="observacoes" />
@@ -288,10 +316,10 @@ export default async function AgendaPage({ searchParams }) {
           </form>
 
           <section className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-            <h2 className="text-lg font-semibold">Atendimentos do dia</h2>
+            <h2 className="text-lg font-semibold">{periodEnd ? `Atendimentos de ${formatDateKey(selectedDate)} a ${formatDateKey(periodEnd)}` : "Atendimentos do dia"}</h2>
             <div className="mt-4 space-y-3">
               {agendamentos.length === 0 ? (
-                <EmptyState title="Agenda livre neste dia" description="Crie um atendimento para demonstrar confirmação, status visual, WhatsApp rápido e faturamento previsto." />
+                <EmptyState title={periodEnd ? "Agenda livre neste período" : "Agenda livre neste dia"} description="Crie um atendimento para demonstrar confirmação, status visual, WhatsApp rápido e faturamento previsto." />
               ) : agendamentos.map((item) => {
                 const publicProcedureNames = procedureNamesByAppointment.get(item.id) || [];
                 const procedureText = publicProcedureNames.length
@@ -310,13 +338,14 @@ export default async function AgendaPage({ searchParams }) {
                         <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{item.clientes?.nome || `${terminology.cliente} não informado`}</h3><StatusBadge status={item.status} /><PaymentBadge pagamentoStatus={item.pagamento_status} valorPago={item.valor_pago} /></div>
                         <p className="mt-1 text-sm text-neutral-600">{procedureText} com {item.profissionais?.nome || terminology.profissional.toLocaleLowerCase("pt-BR")}</p>
                         {publicProcedureNames.length > 1 ? <span className="mt-2 inline-flex rounded-full bg-[color-mix(in_srgb,var(--clinic-accent)_18%,white)] px-2.5 py-1 text-xs font-semibold text-[var(--clinic-primary)]">{publicProcedureNames.length} {terminology.procedimentos.toLocaleLowerCase("pt-BR")}</span> : null}
-                        <p className="mt-1 text-xs text-neutral-500">{formatClinicDateTime(item.inicio, timeZone, { hour: "2-digit", minute: "2-digit" })} - {formatClinicDateTime(item.fim, timeZone, { hour: "2-digit", minute: "2-digit" })} · {formatMoney(item.valor)} · recebido {formatMoney(item.valor_pago)}</p>
+                        <p className="mt-1 text-xs text-neutral-500">{periodEnd ? <strong className="text-neutral-800">{formatClinicDateTime(item.inicio, timeZone, { weekday: "short", day: "2-digit", month: "2-digit" })} · </strong> : null}{formatClinicDateTime(item.inicio, timeZone, { hour: "2-digit", minute: "2-digit" })} - {formatClinicDateTime(item.fim, timeZone, { hour: "2-digit", minute: "2-digit" })} · {formatMoney(item.valor)} · recebido {formatMoney(item.valor_pago)}</p>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {whats ? <a className="inline-flex h-9 items-center gap-2 rounded-lg border border-[color-mix(in_srgb,var(--clinic-primary)_24%,#e5e5e5)] px-3 text-sm font-semibold text-[var(--clinic-primary)]" href={whats} target="_blank" rel="noreferrer"><MessageCircle size={15} /> WhatsApp</a> : null}
                         <form action={updateAgendamentoStatusAction} className="flex gap-2">
                           <input type="hidden" name="id" value={item.id} />
                           <input type="hidden" name="agenda_date" value={selectedDate} />
+                          <input type="hidden" name="agenda_ate" value={periodEnd} />
                           <input type="hidden" name="profissional_filtro" value={selectedProfessional} />
                           <select name="status" defaultValue={item.status} className="h-9 rounded-lg border border-neutral-200 bg-white px-2 text-sm">
                             {Object.entries(statusConfig).map(([value, config]) => <option key={value} value={value}>{config.label}</option>)}
@@ -331,6 +360,7 @@ export default async function AgendaPage({ searchParams }) {
                       <form action={updateAgendamentoAction} className="mt-4 grid gap-4">
                         <input type="hidden" name="id" value={item.id} />
                         <input type="hidden" name="agenda_date" value={selectedDate} />
+                        <input type="hidden" name="agenda_ate" value={periodEnd} />
                         <input type="hidden" name="profissional_filtro" value={selectedProfessional} />
                         <div className="grid gap-4 md:grid-cols-3">
                           <SelectField label={terminology.cliente} name="cliente_id" defaultValue={item.cliente_id} required><option value="">Selecione</option>{clientes.map((cliente) => <option key={cliente.id} value={cliente.id}>{cliente.nome}</option>)}</SelectField>
@@ -351,6 +381,7 @@ export default async function AgendaPage({ searchParams }) {
                       <form action={deleteAgendamentoAction} className="mt-3">
                         <input type="hidden" name="id" value={item.id} />
                         <input type="hidden" name="agenda_date" value={selectedDate} />
+                        <input type="hidden" name="agenda_ate" value={periodEnd} />
                         <input type="hidden" name="profissional_filtro" value={selectedProfessional} />
                         <button type="submit" className="h-10 rounded-lg border border-red-200 px-4 text-sm font-semibold text-red-700">Excluir agendamento</button>
                       </form>

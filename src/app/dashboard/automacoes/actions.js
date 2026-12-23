@@ -9,6 +9,8 @@ import { validateAutomationDefinition } from "@/lib/automations/validation.mjs";
 import { resolveAutomationLimits } from "@/lib/automations/limits.mjs";
 import { assertAutomationOperation } from "@/lib/automations/permissions.mjs";
 import { auditAutomation } from "@/lib/automations/observability";
+import { sampleSourceFor } from "@/lib/automations/samples.mjs";
+import { clinicTimeZone } from "@/lib/clinic/schedule";
 import { getClinicPlan } from "@/lib/saas/plans";
 import { getClinicCapabilities } from "@/lib/segments/service";
 
@@ -31,6 +33,46 @@ async function getValidationOptions({ activeClinic, supabase }) {
     },
   };
   return { capabilities: capabilities.effective, limits: resolveAutomationLimits(metadata) };
+}
+
+async function samplePayloads(supabase, clinicId, triggerType, rows) {
+  const ids = rows.map((row) => row.id);
+  if (triggerType === "crm.stage.changed") {
+    const { data } = await supabase.from("crm_opportunity_events").select("opportunity_id,data,occurred_at").eq("clinica_id", clinicId).eq("event_type", "stage_changed").in("opportunity_id", ids).order("occurred_at", { ascending: true });
+    const latest = new Map((data || []).map((item) => [item.opportunity_id, item.data || {}]));
+    return new Map(rows.map((row) => [row.id, { from_stage_id: latest.get(row.id)?.from_stage_id || null, to_stage_id: row.stage_id }]));
+  }
+  if (triggerType.startsWith("crm.activity.")) {
+    const { data } = await supabase.from("crm_activities").select("id,opportunity_id,tipo,created_at").eq("clinica_id", clinicId).in("opportunity_id", ids).order("created_at", { ascending: true });
+    return new Map((data || []).map((item) => [item.opportunity_id, { activity_id: item.id, type: item.tipo }]));
+  }
+  return new Map();
+}
+
+export async function listAutomationSamplesAction(input) {
+  const triggerType = String(input || "");
+  const source = sampleSourceFor(triggerType);
+  if (!source) return [];
+  const context = await requireClinicSection("automacoes");
+  requireOperation(context, "manage");
+  const { activeClinic, supabase } = context;
+  const { data, error } = await supabase.from(source.table).select(source.columns).eq("clinica_id", activeClinic.id).order(source.order, { ascending: false }).limit(20);
+  if (error || !data?.length) return [];
+
+  const clientIds = Array.from(new Set(data.map((row) => row.cliente_id).filter(Boolean)));
+  const [payloads, clients] = await Promise.all([
+    samplePayloads(supabase, activeClinic.id, triggerType, data),
+    clientIds.length ? supabase.from("clientes").select("id,nome").eq("clinica_id", activeClinic.id).in("id", clientIds) : { data: [] },
+  ]);
+  const names = new Map((clients.data || []).map((client) => [client.id, client.nome]));
+  const timeZone = clinicTimeZone(activeClinic);
+  const moment = (value) => value ? new Date(value).toLocaleString("pt-BR", { timeZone, dateStyle: "short", timeStyle: "short" }) : "sem data";
+  const label = (row) => {
+    if (source.key === "opportunity") return `${row.titulo || row.nome} · ${row.nome}`;
+    if (source.key === "booking") return `${names.get(row.cliente_id) || "Atendimento"} · ${moment(row.inicio)}`;
+    return [names.get(row.cliente_id), row.descricao, row.vencimento ? `vence ${String(row.vencimento).split("-").reverse().join("/")}` : ""].filter(Boolean).join(" · ");
+  };
+  return data.map((row) => ({ id: row.id, label: label(row), row, payload: payloads.get(row.id) || {} }));
 }
 
 export async function createAutomationAction(fd) {

@@ -26,6 +26,19 @@ async function findOrCreateContact(supabase, clinicId, fd) {
   return created.id;
 }
 
+async function saveContactReason(supabase, clinicId, opportunityId, fd) {
+  if (!opportunityId || !fd.has("motivo_contato")) return null;
+  const reason = text(fd, "motivo_contato").slice(0, 160);
+  const { data: current, error: readError } = await supabase.from("crm_oportunidades").select("metadata").eq("clinica_id", clinicId).eq("id", opportunityId).single();
+  if (readError) return readError;
+  if (String(current?.metadata?.motivo_contato || "") === reason) return null;
+  const metadata = { ...(current?.metadata || {}) };
+  if (reason) metadata.motivo_contato = reason;
+  else delete metadata.motivo_contato;
+  const { error } = await supabase.from("crm_oportunidades").update({ metadata }).eq("clinica_id", clinicId).eq("id", opportunityId);
+  return error;
+}
+
 export async function createCrmOpportunityAction(fd) {
   const { supabase, clinicId } = await scope();
   const contactId = nullable(fd, "cliente_id") || await findOrCreateContact(supabase, clinicId, fd);
@@ -39,6 +52,9 @@ export async function createCrmOpportunityAction(fd) {
   });
   if (error) throw new Error(error.message);
   const opportunityId = data?.id || data;
+  // A oportunidade já existe neste ponto: uma falha aqui não pode levar a equipe a cadastrá-la de novo.
+  const reasonError = await saveContactReason(supabase, clinicId, opportunityId, fd);
+  if (reasonError) console.error("crm_contact_reason_failed", { clinicId, code: reasonError.code || "unknown" });
   const tagIds = fd.getAll("tag_ids").map(String).filter(Boolean);
   if (opportunityId && tagIds.length) {
     const { error: tagsError } = await supabase.from("crm_opportunity_tags").insert(tagIds.map((tagId) => ({ clinica_id: clinicId, opportunity_id: opportunityId, tag_id: tagId })));
@@ -68,6 +84,8 @@ export async function updateCrmOpportunityAction(fd) {
     p_score: numeric(fd, "score", 50), p_observacoes: nullable(fd, "observacoes"), p_procedimento_id: nullable(fd, "procedimento_id"),
   });
   if (error) throw new Error(error.message);
+  const reasonError = await saveContactReason(supabase, clinicId, text(fd, "opportunity_id"), fd);
+  if (reasonError) throw new Error(reasonError.message);
   refresh(); return { ok: true, opportunity: data };
 }
 

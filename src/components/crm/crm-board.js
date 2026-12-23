@@ -1,12 +1,12 @@
 "use client";
 
-import { createContext, useContext, useMemo, useRef, useState, useTransition } from "react";
+import { createContext, useContext, useId, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, closestCorners, pointerWithin, rectIntersection, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { Activity, CalendarClock, Check, ChevronRight, CircleDollarSign, Download, Flame, GripVertical, KanbanSquare, List, MessageCircle, Plus, Search, Settings2, Target, X } from "lucide-react";
 import { completeCrmActivityAction, createCrmActivityAction, createCrmOpportunityAction, moveCrmOpportunityAction, setCrmOpportunityTagsAction, updateCrmOpportunityAction } from "@/app/dashboard/crm/actions";
-import { calculateCrmMetrics, CRM_ACTIVITY_TYPES, CRM_ORIGINS, CRM_TEMPERATURES, crmActivityTypeLabel, crmAppointmentStatusLabel, crmEventLabel } from "@/lib/crm/core.mjs";
+import { calculateCrmMetrics, CRM_ACTIVITY_TYPES, CRM_ORIGINS, CRM_TEMPERATURES, crmActivityTypeLabel, crmAppointmentStatusLabel, crmContactReason, CRM_CONTACT_REASONS, crmEventLabel, sortStageOpportunities } from "@/lib/crm/core.mjs";
 
 const money = (value) => Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const ClinicTimeZoneContext = createContext("America/Bahia");
@@ -48,6 +48,7 @@ function OpportunityCard({ item, stage, owner, onOpen }) {
       <button type="button" onClick={() => onOpen(item.id)} className="min-w-0 flex-1 text-left">
         <p className="truncate text-sm font-black text-neutral-950">{item.titulo || item.nome}</p>
         <p className="mt-1 truncate text-xs text-neutral-600">{item.nome}</p>
+        {crmContactReason(item) ? <p className="mt-1 truncate text-[11px] font-semibold text-neutral-500">{crmContactReason(item)}</p> : null}
       </button>
       <button ref={setActivatorNodeRef} {...attributes} {...listeners} type="button" title="Mover oportunidade" className="inline-flex h-10 w-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-800 active:cursor-grabbing"><GripVertical size={18} /></button>
     </div>
@@ -72,6 +73,7 @@ function MobileOpportunityCard({ item, stage, owner, onOpen }) {
     <button type="button" onClick={() => onOpen(item.id)} className="block w-full text-left">
       <p className="truncate text-sm font-black text-neutral-950">{item.titulo || item.nome}</p>
       <p className="mt-1 truncate text-xs text-neutral-600">{item.nome}</p>
+      {crmContactReason(item) ? <p className="mt-1 truncate text-[11px] font-semibold text-neutral-500">{crmContactReason(item)}</p> : null}
       <div className="mt-3 flex items-center justify-between gap-2 text-xs"><strong>{money(item.valor_estimado)}</strong><span className="rounded-full bg-neutral-100 px-2 py-1 font-bold">Score {item.score}</span></div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-100"><span className="block h-full rounded-full" style={{ width: `${stage.probabilidade}%`, backgroundColor: stage.cor }} /></div>
       <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-neutral-500"><span className="truncate">{owner?.nome || owner?.email || "Sem responsável"}</span><span className="capitalize">{item.temperatura}</span></div>
@@ -166,6 +168,11 @@ function ModalShell({ title, children, onClose, wide = false }) {
   </div>;
 }
 
+function ContactReasonField({ defaultValue = "" }) {
+  const listId = useId();
+  return <label className="sm:col-span-2"><span className="text-sm font-semibold">Motivo do contato</span><input className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3" name="motivo_contato" list={listId} maxLength={160} defaultValue={defaultValue} placeholder="Escolha uma sugestão ou escreva" /><datalist id={listId}>{CRM_CONTACT_REASONS.map((reason) => <option key={reason} value={reason} />)}</datalist></label>;
+}
+
 function NewOpportunityModal({ pipelineId, stages, members, procedures, tags, onClose }) {
   return <ModalShell title="Nova oportunidade" onClose={onClose} wide>
     <form action={createCrmOpportunityAction} className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -181,6 +188,7 @@ function NewOpportunityModal({ pipelineId, stages, members, procedures, tags, on
       <Select label="Procedimento" name="procedimento_id" options={procedures.map((item) => [item.id, item.nome])} empty="Não definido" />
       <Select label="Temperatura" name="temperatura" options={CRM_TEMPERATURES.map((item) => [item.value, item.label])} defaultValue="morno" />
       <label><span className="text-sm font-semibold">Score</span><input className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3" name="score" type="number" min="0" max="100" defaultValue="50" /></label>
+      <ContactReasonField />
       <label className="sm:col-span-2"><span className="text-sm font-semibold">Observações</span><textarea className="dashboard-field mt-2 min-h-24 w-full rounded-lg border border-neutral-200 p-3" name="observacoes" /></label>
       {tags.length ? <fieldset className="sm:col-span-2"><legend className="text-sm font-semibold">Etiquetas</legend><div className="mt-2 flex flex-wrap gap-2">{tags.map((tag) => <label key={tag.id} className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-3 py-2 text-xs font-bold"><input type="checkbox" name="tag_ids" value={tag.id} /><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: tag.cor }} />{tag.nome}</label>)}</div></fieldset> : null}
       <div className="sm:col-span-2 flex justify-end gap-2"><button type="button" onClick={onClose} className="h-11 rounded-lg border border-neutral-300 px-4 font-bold">Cancelar</button><button className="h-11 rounded-lg bg-neutral-950 px-5 font-bold text-white">Criar oportunidade</button></div>
@@ -214,6 +222,7 @@ function OpportunityDrawer({ item, stages, members, procedures, activities, even
         <Select label="Procedimento" name="procedimento_id" defaultValue={item.procedimento_id || ""} empty="Não definido" options={procedures.map((procedure) => [procedure.id, procedure.nome])} />
         <Select label="Temperatura" name="temperatura" defaultValue={item.temperatura} options={CRM_TEMPERATURES.map((entry) => [entry.value, entry.label])} />
         <label><span className="text-sm font-semibold">Score</span><input className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3" name="score" type="number" min="0" max="100" defaultValue={item.score} /></label>
+        <ContactReasonField defaultValue={crmContactReason(item)} />
         <label className="sm:col-span-2"><span className="text-sm font-semibold">Observações comerciais</span><textarea className="dashboard-field mt-2 min-h-24 w-full rounded-lg border border-neutral-200 p-3" name="observacoes" defaultValue={item.observacoes || ""} /></label>
         <button className="h-11 rounded-lg bg-neutral-950 px-5 font-bold text-white sm:col-span-2">Salvar alterações</button>
       </form>
@@ -255,7 +264,7 @@ function CrmBoardContent({ workspace }) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 10 } }), useSensor(KeyboardSensor));
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
-    return items.filter((item) => (!term || [item.nome, item.titulo, item.telefone, item.email].some((value) => String(value || "").toLowerCase().includes(term)))
+    return items.filter((item) => (!term || [item.nome, item.titulo, item.telefone, item.email, crmContactReason(item)].some((value) => String(value || "").toLowerCase().includes(term)))
       && (!ownerFilter || item.responsavel_id === ownerFilter)
       && (!temperatureFilter || item.temperatura === temperatureFilter)
       && (!originFilter || item.origem === originFilter));
@@ -270,6 +279,7 @@ function CrmBoardContent({ workspace }) {
       const bucket = grouped.get(item.stage_id);
       if (bucket) bucket.push(item);
     }
+    for (const stage of workspace.stages) grouped.set(stage.id, sortStageOpportunities(grouped.get(stage.id), stage));
     return grouped;
   }, [filtered, workspace.stages]);
   const selected = items.find((item) => item.id === selectedId);
@@ -292,7 +302,7 @@ function CrmBoardContent({ workspace }) {
     const before = itemsRef.current;
     const stage = workspace.stages.find((entry) => entry.id === stageId);
     if (stage?.tipo === "lost" && !lostReasonId) { setError("Informe o motivo da perda antes de mover a oportunidade."); return; }
-    setError(""); updateItems((current) => current.map((item) => item.id === opportunityId ? { ...item, stage_id: stageId } : item));
+    setError(""); updateItems((current) => current.map((item) => item.id === opportunityId ? { ...item, stage_id: stageId, won_at: stage?.tipo === "won" ? new Date().toISOString() : null } : item));
     startTransition(async () => { const result = await moveCrmOpportunityAction({ opportunityId, stageId, lostReasonId, refresh: false }); if (!result.ok) { updateItems(before); setError(result.error || "Não foi possível mover a oportunidade."); } });
   }
 
@@ -342,10 +352,12 @@ function CrmBoardContent({ workspace }) {
       setError("Abra a oportunidade e informe o motivo da perda.");
       return;
     }
-    if (source === target && String(over.id) === opportunityId) { updateItems(previous); finishDrag(); return; }
+    // Convertido é ordenado pela data: reposicionar ali mudaria a data da conversão sem querer.
+    if (source === target && (stage?.tipo === "won" || String(over.id) === opportunityId)) { updateItems(previous); finishDrag(); return; }
 
     const preview = itemsRef.current;
-    const next = placeOpportunity(preview, opportunityId, target, over, active.rect);
+    const next = placeOpportunity(preview, opportunityId, target, over, active.rect)
+      .map((item) => item.id === opportunityId && source !== target ? { ...item, won_at: stage?.tipo === "won" ? new Date().toISOString() : null } : item);
     const normalized = next.filter((item) => item.stage_id === target).sort((left, right) => Number(left.sort_order || 0) - Number(right.sort_order || 0));
     const movedIndex = normalized.findIndex((item) => item.id === opportunityId);
     if (movedIndex < 0) { updateItems(previous); finishDrag(); return; }

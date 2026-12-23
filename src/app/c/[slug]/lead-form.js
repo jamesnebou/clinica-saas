@@ -6,7 +6,7 @@ import { createPublicLeadAction } from "./actions";
 import { AttributionFields } from "@/components/public-site/attribution-fields";
 import { PublicFormGuard } from "@/components/public-site/public-form-guard";
 
-export function PublicLeadForm({ slug, query }) {
+export function PublicLeadForm({ slug, query, previewMode = false }) {
   const [open, setOpen] = useState(Boolean(query?.lead || query?.lead_erro));
 
   useEffect(() => {
@@ -91,8 +91,8 @@ export function PublicLeadForm({ slug, query }) {
                 </div>
                 <textarea name="mensagem" rows={4} aria-label="Mensagem" placeholder="Mensagem" className="w-full rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-sm leading-6 text-white outline-none transition placeholder:text-white/42 focus:border-[var(--clinic-accent)] focus:bg-white/[0.14]" />
                 <p className="text-xs leading-5 text-white/45">Ao enviar, você autoriza o contato da clínica pelos dados informados.</p>
-                <button type="submit" className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--clinic-accent)] px-6 py-3.5 text-sm font-black text-[#17130f] shadow-[0_18px_48px_color-mix(in_srgb,var(--clinic-accent)_28%,transparent)] sm:py-4">
-                  <MessageCircle size={18} /> Quero saber mais
+                <button type="submit" disabled={previewMode} className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--clinic-accent)] disabled:opacity-60 px-6 py-3.5 text-sm font-black text-[#17130f] shadow-[0_18px_48px_color-mix(in_srgb,var(--clinic-accent)_28%,transparent)] sm:py-4">
+                  <MessageCircle size={18} /> {previewMode ? "Disponível após publicar" : "Quero saber mais"}
                 </button>
               </form>
             </div>

@@ -2,6 +2,7 @@ import { ArrowLeft, CalendarDays, Clock, MapPin, ShieldCheck } from "lucide-reac
 import { notFound } from "next/navigation";
 import { PublicAnalyticsTracker } from "@/components/public-site/attribution-fields";
 import { clinicTimeZone } from "@/lib/clinic/schedule";
+import { onlineBookingWindow, onlineProfessionals, professionalConfig } from "@/lib/clinic/booking-rules";
 import { publicImageSrcSet, publicImageUrl } from "@/lib/public-image";
 import { getPrimaryClinicSegment } from "@/lib/segments/service";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -47,7 +48,7 @@ async function loadBookingPage(slug) {
   if (proceduresResult.error) throw proceduresResult.error;
   if (professionalsResult.error) throw professionalsResult.error;
 
-  return { clinic, procedimentos: proceduresResult.data || [], profissionais: professionalsResult.data || [], segment };
+  return { clinic, procedimentos: proceduresResult.data || [], profissionais: onlineProfessionals(clinic.metadata, professionalsResult.data).map((item) => ({ id: item.id, nome: item.nome, procedimentos: professionalConfig(clinic.metadata, item.id).procedimentos })), segment };
 }
 
 export async function generateMetadata({ params }) {
@@ -65,6 +66,7 @@ export default async function DirectBookingPage({ params, searchParams }) {
   const query = await searchParams;
   const { clinic, procedimentos, profissionais, segment } = await loadBookingPage(slug);
   const metadata = clinic.metadata || {};
+  const bookingWindow = onlineBookingWindow({ metadata, timeZone: clinicTimeZone(clinic) });
   const site = metadata.site_publico || {};
   const brandName = metadata.brand_name || clinic.nome;
   const logoUrl = metadata.logo_url || "";
@@ -124,6 +126,8 @@ export default async function DirectBookingPage({ params, searchParams }) {
           profissionais={profissionais}
           query={query}
           timeZone={clinicTimeZone(clinic)}
+          firstDate={bookingWindow.firstDate}
+          lastDate={bookingWindow.lastDate}
           terminology={segment.labels}
           primaryColor={primaryColor}
           accentColor={accentColor}

@@ -124,7 +124,7 @@ test("página pública descreve o horário configurado pela clínica", async () 
   assert.equal(describeSchedule({ dias_config: { 0: off, 1: off, 2: off, 3: off, 4: off, 5: off, 6: off } }), "");
   const page = await source("app/c/[slug]/page.js");
   assert.doesNotMatch(page, /dàs|no CRM da clínica/);
-  assert.match(await source("app/c/[slug]/booking-form.js"), /totals\.deposit > 0 \? "Confirmar e seguir para pagamento" : "Confirmar agendamento"/);
+  assert.match(await source("app/c/[slug]/booking-form.js"), /totals\.deposit > 0 \? "Confirmar e pagar sinal" : "Confirmar agendamento"/);
 });
 
 test("Agendar do CRM leva o cliente e a oportunidade para a agenda", async () => {

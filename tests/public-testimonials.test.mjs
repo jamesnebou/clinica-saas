@@ -28,7 +28,7 @@ test("clínica sem depoimentos não recebe nomes, textos ou estrelas inventados"
 
   const page = await readFile(pagePath, "utf8");
   const menu = await readFile(menuPath, "utf8");
-  assert.match(page, /\{showTestimonials \? <SimpleTestimonialsSection/);
+  assert.match(page, /depoimentos: showTestimonials \? <SimpleTestimonialsSection/);
   assert.match(page, /depoimentosAtivos=\{showTestimonials\}/);
   assert.match(menu, /\{depoimentosAtivos \? <a href="#depoimentos"/);
   assert.doesNotMatch(page, /fallbackTestimonials|"Paciente"|item\.texto \|\||item\.rating \|\| 5/);
