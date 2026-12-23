@@ -15,6 +15,7 @@ export function AgendaScheduleFields({ professionals, procedures, labels, defaul
   const [procedureId, setProcedureId] = useState("");
   const [start, setStart] = useState(defaultStart);
   const [end, setEnd] = useState("");
+  const [value, setValue] = useState("0");
   const [result, setResult] = useState({ key: "", slots: [], message: "" });
   const date = start.slice(0, 10);
   const ready = Boolean(professionalId && procedureId && date.length === 10);
@@ -41,10 +42,17 @@ export function AgendaScheduleFields({ professionals, procedures, labels, defaul
       setProcedureId("");
       setStart(defaultStart);
       setEnd("");
+      setValue("0");
     };
     form.addEventListener("reset", handleReset);
     return () => form.removeEventListener("reset", handleReset);
   }, [defaultProfessional, defaultStart]);
+
+  // Escolher o procedimento preenche o valor com o preço atual dele; a equipe ainda pode alterar.
+  function chooseProcedure(nextId) {
+    setProcedureId(nextId);
+    setValue(String(procedures.find((item) => item.id === nextId)?.preco ?? 0));
+  }
 
   return <div ref={containerRef} className="space-y-4">
     <label className="block">
@@ -56,7 +64,7 @@ export function AgendaScheduleFields({ professionals, procedures, labels, defaul
     </label>
     <label className="block">
       <span className="text-sm font-medium text-neutral-700">{labels.procedure}</span>
-      <select name="procedimento_id" value={procedureId} onChange={(event) => setProcedureId(event.target.value)} required className={FIELD}>
+      <select name="procedimento_id" value={procedureId} onChange={(event) => chooseProcedure(event.target.value)} required className={FIELD}>
         <option value="">Selecione</option>
         {procedures.map((item) => <option key={item.id} value={item.id} disabled={!performs(professional, item.id)}>{item.label}{performs(professional, item.id) ? "" : " (não realiza)"}</option>)}
       </select>
@@ -80,5 +88,10 @@ export function AgendaScheduleFields({ professionals, procedures, labels, defaul
       </div> : null}
       {ready && !loading && !result.slots.length ? <p className="mt-2 text-xs font-semibold text-amber-800">{result.message || "Nenhum horário livre nesta data."}</p> : null}
     </div>
+    <p className="text-xs leading-5 text-neutral-500">Se o fim ficar vazio, o sistema calcula pela duração do procedimento.</p>
+    <label className="block">
+      <span className="text-sm font-medium text-neutral-700">Valor</span>
+      <input name="valor" type="number" step="0.01" value={value} onChange={(event) => setValue(event.target.value)} className={FIELD} />
+    </label>
   </div>;
 }

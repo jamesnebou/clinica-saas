@@ -194,7 +194,7 @@ export default async function AgendaPage({ searchParams }) {
   const [clientesResult, profissionaisResult, procedimentosResult, agendamentosResult, weekResult] = await Promise.all([
     supabase.from("clientes").select("id, nome, telefone").eq("clinica_id", activeClinic.id).order("nome"),
     supabase.from("profissionais").select("id, nome, especialidade").eq("clinica_id", activeClinic.id).eq("ativo", true).order("nome"),
-    supabase.from("procedimentos").select("id, nome, preco, duracao_minutos").eq("clinica_id", activeClinic.id).eq("ativo", true).order("nome"),
+    supabase.from("procedimentos").select("id, nome, preco, preco_promocional, duracao_minutos").eq("clinica_id", activeClinic.id).eq("ativo", true).order("nome"),
     agendaQuery,
     weekQuery,
   ]);
@@ -303,13 +303,14 @@ export default async function AgendaPage({ searchParams }) {
               <AgendaScheduleFields
                 key={`${selectedDate}|${selectedProfessional}|${agendamentos.map((item) => `${item.id}${item.inicio}${item.status}`).join(",")}`}
                 professionals={profissionais.map((item) => ({ id: item.id, nome: item.nome, procedimentos: professionalConfig(activeClinic.metadata, item.id).procedimentos }))}
-                procedures={procedimentos.map((item) => ({ id: item.id, label: `${item.nome} - ${formatMoney(item.preco)} - ${item.duracao_minutos} min` }))}
+                procedures={procedimentos.map((item) => {
+                  const preco = Number(item.preco_promocional ?? item.preco ?? 0);
+                  return { id: item.id, preco, label: `${item.nome} - ${formatMoney(preco)} - ${item.duracao_minutos} min` };
+                })}
                 labels={{ professional: terminology.profissional, procedure: terminology.procedimento }}
                 defaultProfessional={selectedProfessional}
                 defaultStart={`${selectedDate}T09:00`}
               />
-              <p className="text-xs leading-5 text-neutral-500">Se o fim ficar vazio, o sistema calcula pela duração do procedimento.</p>
-              <Field label="Valor" name="valor" type="number" defaultValue="0" />
               <TextArea label="Observações" name="observacoes" />
               <SubmitButton>Agendar</SubmitButton>
             </div>
@@ -370,7 +371,7 @@ export default async function AgendaPage({ searchParams }) {
                         <div className="grid gap-4 md:grid-cols-4">
                           <Field label="Início" name="inicio" type="datetime-local" defaultValue={toDatetimeLocal(item.inicio, timeZone)} required />
                           <Field label="Fim" name="fim" type="datetime-local" defaultValue={toDatetimeLocal(item.fim, timeZone)} />
-                          <Field label="Valor" name="valor" type="number" defaultValue={String(item.valor || 0)} />
+                          <Field label="Valor" name="valor" type="number" step="0.01" defaultValue={String(item.valor || 0)} />
                           <SelectField label="Status" name="status" defaultValue={item.status}>{Object.entries(statusConfig).map(([value, config]) => <option key={value} value={value}>{config.label}</option>)}</SelectField>
                         </div>
                         <TextArea label="Observações" name="observacoes" defaultValue={item.observacoes || ""} />

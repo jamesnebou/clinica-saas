@@ -1,12 +1,14 @@
 ﻿import { createClient } from "@/lib/supabase/server";
 import { requireClinicSection } from "@/lib/auth/session";
 import { EmptyClinicState, EmptyState, Field, PageHeader, SubmitButton, TextArea } from "@/components/app-shell/ui";
-import { createProcedimentoAction, deleteProcedimentoAction, toggleProcedimentoAction, updateProcedimentoAction } from "../actions";
+import { createProcedimentoAction, toggleProcedimentoAction, updateProcedimentoAction } from "../actions";
+import { DeleteProcedimentoButton, EditProcedimentoButton } from "./procedimento-buttons";
 import { getPrimaryClinicSegment } from "@/lib/segments/service";
 
 export const metadata = { title: "Procedimentos | Clínica SaaS" };
 
-export default async function ProcedimentosPage() {
+export default async function ProcedimentosPage({ searchParams }) {
+  const params = await searchParams;
   const { activeClinic } = await requireClinicSection("procedimentos");
 
   if (!activeClinic) {
@@ -29,6 +31,13 @@ export default async function ProcedimentosPage() {
   <section className="w-full min-w-0 max-w-[1480px] mx-auto">
         <PageHeader eyebrow={segment.name} title={terminology.procedimentos} description={`Tabela de ${procedimentosLower}, duração, preço e orientações.`} />
 
+        {params?.erro === "vinculos" ? (
+          <div role="alert" className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <p className="font-semibold">Exclusão não realizada</p>
+            <p className="mt-1 leading-6">{params?.mensagem || "Este cadastro possui registros vinculados. Use Desativar para preservar o histórico."}</p>
+          </div>
+        ) : null}
+
         <div className="mt-8 grid gap-6 lg:grid-cols-[420px_1fr]">
           <form action={createProcedimentoAction} className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold">Novo {procedimentoLower}</h2>
@@ -38,11 +47,11 @@ export default async function ProcedimentosPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Duração (min)" name="duracao_minutos" type="number" defaultValue="60" />
                 <Field label="Intervalo após (min)" name="intervalo_minutos" type="number" defaultValue="0" />
-                <Field label="Preço normal" name="preco" type="number" defaultValue="0" />
-                <Field label="Preço promocional" name="preco_promocional" type="number" placeholder="Opcional" />
+                <Field label="Preço normal" name="preco" type="number" step="0.01" defaultValue="0" />
+                <Field label="Preço promocional" name="preco_promocional" type="number" step="0.01" placeholder="Opcional" />
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Sinal fixo" name="sinal_valor" type="number" defaultValue="0" />
+                <Field label="Sinal fixo" name="sinal_valor" type="number" step="0.01" defaultValue="0" />
                 <Field label="Sinal (%)" name="sinal_percentual" type="number" defaultValue="0" />
                 <Field label="Ordem no site" name="ordem_site" type="number" defaultValue="0" />
               </div>
@@ -90,9 +99,7 @@ export default async function ProcedimentosPage() {
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <a href={`#editar-${item.id}`} className="inline-flex h-9 items-center rounded-lg border border-neutral-200 px-3 text-sm font-semibold">
-                        Editar
-                      </a>
+                      <EditProcedimentoButton targetId={`editar-${item.id}`} nome={item.nome} />
                       <form action={toggleProcedimentoAction}>
                         <input type="hidden" name="id" value={item.id} />
                         <input type="hidden" name="ativo" value={item.ativo ? "false" : "true"} />
@@ -100,13 +107,10 @@ export default async function ProcedimentosPage() {
                           {item.ativo ? "Desativar" : "Ativar"}
                         </button>
                       </form>
-                      <form action={deleteProcedimentoAction}>
-                        <input type="hidden" name="id" value={item.id} />
-                        <button type="submit" className="h-9 rounded-lg border border-red-200 px-3 text-sm font-semibold text-red-700">Excluir</button>
-                      </form>
+                      <DeleteProcedimentoButton id={item.id} nome={item.nome} />
                     </div>
                   </div>
-                  <details id={`editar-${item.id}`} className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+                  <details id={`editar-${item.id}`} className="mt-4 scroll-mt-24 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                     <summary className="cursor-pointer text-sm font-bold text-neutral-800">Editar {procedimentoLower}</summary>
                     <form action={updateProcedimentoAction} className="mt-4 grid gap-4">
                       <input type="hidden" name="id" value={item.id} />
@@ -117,11 +121,11 @@ export default async function ProcedimentosPage() {
                       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <Field label="Duração (min)" name="duracao_minutos" type="number" defaultValue={String(item.duracao_minutos || 60)} />
                         <Field label="Intervalo após (min)" name="intervalo_minutos" type="number" defaultValue={String(item.intervalo_minutos || 0)} />
-                        <Field label="Preço normal" name="preco" type="number" defaultValue={String(item.preco || 0)} />
-                        <Field label="Preço promocional" name="preco_promocional" type="number" defaultValue={item.preco_promocional == null ? "" : String(item.preco_promocional)} placeholder="Opcional" />
+                        <Field label="Preço normal" name="preco" type="number" step="0.01" defaultValue={String(item.preco || 0)} />
+                        <Field label="Preço promocional" name="preco_promocional" type="number" step="0.01" defaultValue={item.preco_promocional == null ? "" : String(item.preco_promocional)} placeholder="Opcional" />
                       </div>
                       <div className="grid gap-4 sm:grid-cols-2">
-                        <Field label="Sinal fixo" name="sinal_valor" type="number" defaultValue={String(item.sinal_valor || 0)} />
+                        <Field label="Sinal fixo" name="sinal_valor" type="number" step="0.01" defaultValue={String(item.sinal_valor || 0)} />
                         <Field label="Sinal (%)" name="sinal_percentual" type="number" defaultValue={String(item.sinal_percentual || 0)} />
                         <Field label="Ordem no site" name="ordem_site" type="number" defaultValue={String(item.ordem_site || 0)} />
                       </div>

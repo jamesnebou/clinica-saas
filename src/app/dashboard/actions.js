@@ -465,11 +465,26 @@ export async function toggleProcedimentoAction(formData) {
   revalidatePath("/dashboard/procedimentos");
 }
 
+function redirectProcedimentoVinculado() {
+  const mensagem = "Este cadastro possui agendamentos, pacotes ou lançamentos vinculados. Use Desativar para tirá-lo dos novos agendamentos sem perder o histórico.";
+  redirect(`/dashboard/procedimentos?erro=vinculos&mensagem=${encodeURIComponent(mensagem)}`);
+}
+
 export async function deleteProcedimentoAction(formData) {
   const { supabase, clinicaId } = await getScopedSupabase();
   const id = requireValue(text(formData, "id"), "Procedimento não informado.");
 
+  // A contagem usa o cliente administrativo porque quem não tem acesso à Agenda não enxerga os agendamentos vinculados.
+  const { count, error: countError } = await supabaseAdmin
+    .from("agendamentos")
+    .select("id", { count: "exact", head: true })
+    .eq("clinica_id", clinicaId)
+    .eq("procedimento_id", id);
+  if (countError) throw countError;
+  if (Number(count || 0) > 0) redirectProcedimentoVinculado();
+
   const { error } = await supabase.from("procedimentos").delete().eq("id", id).eq("clinica_id", clinicaId);
+  if (error?.code === "23503") redirectProcedimentoVinculado();
   if (error) throw error;
   revalidatePath("/dashboard/procedimentos");
 }

@@ -145,3 +145,29 @@ test("demo não anuncia atividade concluída nem repete motivos de perda", () =>
   }
   assert.deepEqual(tables.crm_lost_reasons.map((item) => item.nome), ["Preço", "Sem interesse agora"]);
 });
+
+test("procedimento só é excluído sem vínculos e com confirmação, e Editar abre o formulário", async () => {
+  const [actions, page, buttons] = await Promise.all([
+    source("app/dashboard/actions.js"),
+    source("app/dashboard/procedimentos/page.js"),
+    source("app/dashboard/procedimentos/procedimento-buttons.js"),
+  ]);
+  const remove = actions.slice(actions.indexOf("export async function deleteProcedimentoAction"), actions.indexOf("function produtoPayload"));
+  assert.match(remove, /supabaseAdmin\s*\.from\("agendamentos"\)[\s\S]*\.eq\("clinica_id", clinicaId\)\s*\.eq\("procedimento_id", id\)/);
+  assert.ok(remove.indexOf("redirectProcedimentoVinculado()") < remove.indexOf(".delete()"));
+  assert.match(remove, /23503/);
+  assert.match(page, /params\?\.erro === "vinculos"/);
+  assert.doesNotMatch(page, /deleteProcedimentoAction|href=\{`#editar-/);
+  assert.match(buttons, /window\.confirm/);
+  assert.match(buttons, /details\.open = true/);
+});
+
+test("escolher o procedimento na Agenda preenche o valor, com promoção e centavos", async () => {
+  const [page, fields] = await Promise.all([
+    source("app/dashboard/agenda/page.js"),
+    source("app/dashboard/agenda/schedule-fields.js"),
+  ]);
+  assert.match(page, /Number\(item\.preco_promocional \?\? item\.preco \?\? 0\)/);
+  assert.match(fields, /onChange=\{\(event\) => chooseProcedure\(event\.target\.value\)\}/);
+  assert.match(fields, /name="valor" type="number" step="0\.01" value=\{value\}/);
+});
