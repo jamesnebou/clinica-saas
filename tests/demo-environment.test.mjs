@@ -53,7 +53,7 @@ test("preparo da conta demo preserva sessões existentes", async () => {
     service.indexOf("if (existing?.id)"),
     service.indexOf("supabaseAdmin.auth.admin.createUser"),
   );
-  const createUserBranch = service.slice(service.indexOf("supabaseAdmin.auth.admin.createUser"), service.indexOf("async function ensureDemoClinic"));
+  const createUserBranch = service.slice(service.indexOf("supabaseAdmin.auth.admin.createUser"), service.indexOf("async function findDemoClinic"));
 
   assert.doesNotMatch(existingUserBranch, /password\s*:/i);
   assert.match(createUserBranch, /password:\s*DEMO_PASSWORD/);

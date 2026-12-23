@@ -9,6 +9,9 @@ export const metadata = {
   title: "Admin | NexaWi Clínicas",
 };
 
+// O login da conta demo restaura o ambiente antes de entrar.
+export const maxDuration = 60;
+
 export default async function LoginPage({ searchParams }) {
   const params = await searchParams;
   const user = await getCurrentUser();

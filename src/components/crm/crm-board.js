@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useId, useMemo, useRef, useState, useTransition } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, closestCorners, pointerWithin, rectIntersection, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
@@ -173,9 +173,33 @@ function ContactReasonField({ defaultValue = "" }) {
   return <label className="sm:col-span-2"><span className="text-sm font-semibold">Motivo do contato</span><input className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3" name="motivo_contato" list={listId} maxLength={160} defaultValue={defaultValue} placeholder="Escolha uma sugestão ou escreva" /><datalist id={listId}>{CRM_CONTACT_REASONS.map((reason) => <option key={reason} value={reason} />)}</datalist></label>;
 }
 
-function NewOpportunityModal({ pipelineId, stages, members, procedures, tags, onClose }) {
-  return <ModalShell title="Nova oportunidade" onClose={onClose} wide>
-    <form action={createCrmOpportunityAction} className="mt-5 grid gap-4 sm:grid-cols-2">
+function NewOpportunityModal({ pipelineId, stages, members, procedures, tags, onClose, onCreated }) {
+  const [saving, startSaving] = useTransition();
+  const [error, setError] = useState("");
+  const submittedRef = useRef(false);
+  const close = () => { if (!saving) onClose(); };
+
+  // Enviar por onSubmit mantém os campos preenchidos se algo falhar; o formulário só some depois de criar.
+  function onSubmit(event) {
+    event.preventDefault();
+    if (submittedRef.current) return;
+    submittedRef.current = true;
+    const formData = new FormData(event.currentTarget);
+    setError("");
+    startSaving(async () => {
+      try {
+        const result = await createCrmOpportunityAction(formData);
+        if (result?.ok) { onCreated(result); return; }
+        setError(result?.error || "Não foi possível criar a oportunidade.");
+      } catch {
+        setError("Não recebemos a confirmação. Confira o quadro antes de tentar novamente.");
+      }
+      submittedRef.current = false;
+    });
+  }
+
+  return <ModalShell title="Nova oportunidade" onClose={close} wide>
+    <form onSubmit={onSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
       <input type="hidden" name="pipeline_id" value={pipelineId} />
       <label className="sm:col-span-2"><span className="text-sm font-semibold">Título da oportunidade</span><input className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3" name="titulo" placeholder="Ex.: Protocolo facial premium" required /></label>
       <label><span className="text-sm font-semibold">Nome do contato</span><input className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3" name="nome" required /></label>
@@ -191,7 +215,8 @@ function NewOpportunityModal({ pipelineId, stages, members, procedures, tags, on
       <ContactReasonField />
       <label className="sm:col-span-2"><span className="text-sm font-semibold">Observações</span><textarea className="dashboard-field mt-2 min-h-24 w-full rounded-lg border border-neutral-200 p-3" name="observacoes" /></label>
       {tags.length ? <fieldset className="sm:col-span-2"><legend className="text-sm font-semibold">Etiquetas</legend><div className="mt-2 flex flex-wrap gap-2">{tags.map((tag) => <label key={tag.id} className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-3 py-2 text-xs font-bold"><input type="checkbox" name="tag_ids" value={tag.id} /><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: tag.cor }} />{tag.nome}</label>)}</div></fieldset> : null}
-      <div className="sm:col-span-2 flex justify-end gap-2"><button type="button" onClick={onClose} className="h-11 rounded-lg border border-neutral-300 px-4 font-bold">Cancelar</button><button className="h-11 rounded-lg bg-neutral-950 px-5 font-bold text-white">Criar oportunidade</button></div>
+      {error ? <p role="alert" className="sm:col-span-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">{error}</p> : null}
+      <div className="sm:col-span-2 flex justify-end gap-2"><button type="button" onClick={close} disabled={saving} className="h-11 rounded-lg border border-neutral-300 px-4 font-bold disabled:opacity-50">Cancelar</button><button disabled={saving} className="h-11 rounded-lg bg-neutral-950 px-5 font-bold text-white disabled:cursor-wait disabled:opacity-60">{saving ? "Criando..." : "Criar oportunidade"}</button></div>
     </form>
   </ModalShell>;
 }
@@ -245,6 +270,7 @@ export function CrmBoard({ workspace, timeZone = "America/Bahia" }) {
 function CrmBoardContent({ workspace }) {
   const dateTime = useClinicDateTime();
   const [items, setItems] = useState(workspace.opportunities);
+  const [syncedOpportunities, setSyncedOpportunities] = useState(workspace.opportunities);
   const [view, setView] = useState("board");
   const [query, setQuery] = useState("");
   const [ownerFilter, setOwnerFilter] = useState("");
@@ -253,11 +279,18 @@ function CrmBoardContent({ workspace }) {
   const [activeStage, setActiveStage] = useState(workspace.stages.find((stage) => stage.tipo === "open")?.id || workspace.stages[0]?.id);
   const [selectedId, setSelectedId] = useState(null);
   const [creating, setCreating] = useState(false);
+  const [created, setCreated] = useState(null);
   const [error, setError] = useState("");
   const [activeDragId, setActiveDragId] = useState(null);
   const [activeDropStageId, setActiveDropStageId] = useState(null);
   const [, startTransition] = useTransition();
   const itemsRef = useRef(workspace.opportunities);
+  // O servidor devolve a lista nova depois de criar ou editar: sem isto o quadro só mudava ao recarregar a página.
+  if (syncedOpportunities !== workspace.opportunities) {
+    setSyncedOpportunities(workspace.opportunities);
+    setItems(workspace.opportunities);
+  }
+  useEffect(() => { itemsRef.current = items; }, [items]);
   const dragSnapshotRef = useRef(null);
   const dragSourceStageRef = useRef(null);
   const activeDropStageRef = useRef(null);
@@ -283,6 +316,8 @@ function CrmBoardContent({ workspace }) {
     return grouped;
   }, [filtered, workspace.stages]);
   const selected = items.find((item) => item.id === selectedId);
+  const createdStage = created ? workspace.stages.find((stage) => stage.id === created.stageId) : null;
+  const createdHidden = Boolean(created && items.some((item) => item.id === created.id) && !filtered.some((item) => item.id === created.id));
   const dragged = items.find((item) => item.id === activeDragId);
   const draggedStage = workspace.stages.find((stage) => stage.id === dragged?.stage_id);
   const exportParams = new URLSearchParams({ pipeline: workspace.selectedPipelineId });
@@ -304,6 +339,13 @@ function CrmBoardContent({ workspace }) {
     if (stage?.tipo === "lost" && !lostReasonId) { setError("Informe o motivo da perda antes de mover a oportunidade."); return; }
     setError(""); updateItems((current) => current.map((item) => item.id === opportunityId ? { ...item, stage_id: stageId, won_at: stage?.tipo === "won" ? new Date().toISOString() : null } : item));
     startTransition(async () => { const result = await moveCrmOpportunityAction({ opportunityId, stageId, lostReasonId, refresh: false }); if (!result.ok) { updateItems(before); setError(result.error || "Não foi possível mover a oportunidade."); } });
+  }
+
+  function onCreated({ opportunity, warning }) {
+    setCreating(false);
+    setError("");
+    setCreated({ id: opportunity?.id, title: opportunity?.titulo || opportunity?.nome || "", stageId: opportunity?.stage_id, warning });
+    if (opportunity?.stage_id) setActiveStage(opportunity.stage_id);
   }
 
   function finishDrag() {
@@ -387,10 +429,11 @@ function CrmBoardContent({ workspace }) {
     <section className="premium-panel mt-5 rounded-lg p-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative min-w-0 flex-1 lg:max-w-md"><Search size={17} className="absolute left-3 top-3 text-neutral-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} className="dashboard-field h-11 w-full rounded-lg border border-neutral-200 pl-10 pr-3" placeholder="Buscar contato, telefone ou oportunidade" /></div>
-        <div className="flex flex-wrap gap-2"><div className="inline-flex rounded-lg border border-neutral-200 bg-white p-1"><button onClick={() => setView("board")} className={`inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-bold ${view === "board" ? "bg-neutral-950 text-white" : "text-neutral-600"}`}><KanbanSquare size={15} /> Kanban</button><button onClick={() => setView("list")} className={`inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-bold ${view === "list" ? "bg-neutral-950 text-white" : "text-neutral-600"}`}><List size={15} /> Lista</button></div><Link href={`/dashboard/crm/export?${exportParams.toString()}`} className="inline-flex h-11 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-bold"><Download size={16} /> Exportar</Link><Link href="/dashboard/crm/configuracoes" className="inline-flex h-11 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-bold"><Settings2 size={16} /> Configurar</Link><button onClick={() => setCreating(true)} className="inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--clinic-primary)] px-4 text-sm font-bold text-white"><Plus size={16} /> Nova oportunidade</button></div>
+        <div className="flex flex-wrap gap-2"><div className="inline-flex rounded-lg border border-neutral-200 bg-white p-1"><button onClick={() => setView("board")} className={`inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-bold ${view === "board" ? "bg-neutral-950 text-white" : "text-neutral-600"}`}><KanbanSquare size={15} /> Kanban</button><button onClick={() => setView("list")} className={`inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-bold ${view === "list" ? "bg-neutral-950 text-white" : "text-neutral-600"}`}><List size={15} /> Lista</button></div><Link href={`/dashboard/crm/export?${exportParams.toString()}`} className="inline-flex h-11 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-bold"><Download size={16} /> Exportar</Link><Link href="/dashboard/crm/configuracoes" className="inline-flex h-11 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-bold"><Settings2 size={16} /> Configurar</Link><button onClick={() => { setCreated(null); setCreating(true); }} className="inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--clinic-primary)] px-4 text-sm font-bold text-white"><Plus size={16} /> Nova oportunidade</button></div>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-3"><select value={ownerFilter} onChange={(event) => setOwnerFilter(event.target.value)} className="dashboard-field h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm"><option value="">Todos os responsáveis</option>{workspace.members.map((member) => <option key={member.user_id} value={member.user_id}>{member.nome || member.email}</option>)}</select><select value={temperatureFilter} onChange={(event) => setTemperatureFilter(event.target.value)} className="dashboard-field h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm"><option value="">Todas as temperaturas</option>{CRM_TEMPERATURES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select><select value={originFilter} onChange={(event) => setOriginFilter(event.target.value)} className="dashboard-field h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm"><option value="">Todas as origens</option>{CRM_ORIGINS.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div>
       {error ? <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">{error}</p> : null}
+      {created ? <div role="status" className="mt-3 flex items-start justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900"><p>Oportunidade{created.title ? ` “${created.title}”` : ""} criada{createdStage ? ` em ${createdStage.nome}` : ""}.{createdHidden ? " Ela não aparece agora por causa da busca ou dos filtros." : ""}{created.warning ? ` ${created.warning}` : ""}</p><button type="button" onClick={() => setCreated(null)} title="Fechar aviso" aria-label="Fechar aviso" className="shrink-0"><X size={16} /></button></div> : null}
     </section>
     {view === "board" ? <>
       <div className="mt-5 flex gap-2 overflow-x-auto pb-2 lg:hidden">{workspace.stages.map((stage) => <button key={stage.id} onClick={() => setActiveStage(stage.id)} className={`shrink-0 rounded-full border px-3 py-2 text-xs font-bold ${activeStage === stage.id ? "border-transparent text-white" : "border-neutral-200 bg-white"}`} style={activeStage === stage.id ? { backgroundColor: stage.cor } : {}}>{stage.nome} ({itemsByStage.get(stage.id)?.length || 0})</button>)}</div>
@@ -400,7 +443,7 @@ function CrmBoardContent({ workspace }) {
         <DragOverlay dropAnimation={CRM_DROP_ANIMATION}><DraggedOpportunity item={dragged} stage={draggedStage} /></DragOverlay>
       </DndContext>
     </> : <div className="premium-panel mt-5 overflow-x-auto rounded-lg"><table className="min-w-[900px] w-full text-left text-sm"><thead className="border-b border-neutral-200 bg-neutral-50 text-xs uppercase text-neutral-500"><tr><th className="p-4">Oportunidade</th><th className="p-4">Contato</th><th className="p-4">Etapa</th><th className="p-4">Responsável</th><th className="p-4">Valor</th><th className="p-4">Próxima ação</th><th className="p-4"></th></tr></thead><tbody>{filtered.map((item) => <tr key={item.id} className="border-b border-neutral-100"><td className="p-4 font-black">{item.titulo}</td><td className="p-4">{item.nome}</td><td className="p-4">{workspace.stages.find((stage) => stage.id === item.stage_id)?.nome}</td><td className="p-4">{workspace.members.find((member) => member.user_id === item.responsavel_id)?.nome || "-"}</td><td className="p-4">{money(item.valor_estimado)}</td><td className="p-4">{dateTime(item.next_activity_at)}</td><td className="p-4"><button onClick={() => setSelectedId(item.id)} className="inline-flex items-center gap-1 font-bold text-[var(--clinic-primary)]">Abrir <ChevronRight size={15} /></button></td></tr>)}</tbody></table></div>}
-    {creating ? <NewOpportunityModal pipelineId={workspace.selectedPipelineId} stages={workspace.stages} members={workspace.members} procedures={workspace.procedures} tags={workspace.tags} onClose={() => setCreating(false)} /> : null}
+    {creating ? <NewOpportunityModal pipelineId={workspace.selectedPipelineId} stages={workspace.stages} members={workspace.members} procedures={workspace.procedures} tags={workspace.tags} onClose={() => setCreating(false)} onCreated={onCreated} /> : null}
     {selected ? <OpportunityDrawer item={selected} stages={workspace.stages} members={workspace.members} procedures={workspace.procedures} activities={workspace.activities} events={workspace.events} appointments={workspace.appointments} tags={workspace.tags} opportunityTags={workspace.opportunityTags} lostReasons={workspace.lostReasons} onClose={() => setSelectedId(null)} onMove={move} /> : null}
   </>;
 }

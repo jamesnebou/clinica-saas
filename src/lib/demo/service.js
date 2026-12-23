@@ -5,6 +5,7 @@ import { normalizeDemoEmail } from "@/lib/domain/demo-core.mjs";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { DEMO_CLINIC_NAME, DEMO_EMAIL, DEMO_PASSWORD, DEMO_SLUG } from "./config";
 import { buildDemoDataset, DEMO_DATASET_VERSION } from "./dataset.mjs";
+import { runSharedDemoReset } from "./reset-lease.mjs";
 import { DEMO_SITE_CONTENT } from "./site-content.mjs";
 import { logDemoError, logDemoEvent } from "./logger";
 import { summarizeDemoDataset, validateDemoDataset, validateDemoIdentity } from "./validation.mjs";
@@ -45,7 +46,23 @@ async function ensureDemoAuthUser() {
   return data.user;
 }
 
-async function ensureDemoClinic() {
+async function findDemoClinic() {
+  const { data, error } = await supabaseAdmin
+    .from("clinicas")
+    .select("id,nome,slug,email,metadata")
+    .eq("slug", DEMO_SLUG)
+    .maybeSingle();
+  if (error) throw error;
+  if (data && (data.metadata?.demo !== true || normalizeDemoEmail(data.email) !== DEMO_EMAIL)) {
+    const collision = new Error("O slug reservado da demonstração pertence a uma clínica sem os marcadores demo.");
+    collision.code = "DEMO_CLINIC_COLLISION";
+    throw collision;
+  }
+  return data;
+}
+
+// Prepara a clínica demo e pega a vez de restaurar na mesma gravação. Devolve null se outra abertura chegou antes.
+async function claimDemoClinic(existing, lease) {
   const payload = {
     nome: DEMO_CLINIC_NAME, slug: DEMO_SLUG, documento: "00.000.000/0001-00",
     telefone: "77999990000", email: DEMO_EMAIL, cidade: "Vitória da Conquista", estado: "BA",
@@ -55,7 +72,7 @@ async function ensureDemoClinic() {
     asaas_customer_id: null, asaas_subscription_id: null,
     proxima_cobranca_em: null, bloqueada_em: null, bloqueio_motivo: null,
     metadata: {
-      demo: true, demo_dataset_version: DEMO_DATASET_VERSION, demo_site_version: 1,
+      demo: true, demo_dataset_version: DEMO_DATASET_VERSION, demo_site_version: 1, demo_reset: lease,
       demo_full_access: true, demo_operating_since: "2023-01-15", primary_segment: "estetica", segments: ["estetica"],
       marca_cor: "#9b4000", primary_color: "#9b4000", accent_color: "#ffcc7a", brand_name: DEMO_CLINIC_NAME,
       site_publico: DEMO_SITE_CONTENT,
@@ -74,26 +91,14 @@ async function ensureDemoClinic() {
       },
     },
   };
-  const { data: existing, error: findError } = await supabaseAdmin
-    .from("clinicas")
-    .select("id,nome,slug,email,metadata")
-    .eq("slug", DEMO_SLUG)
-    .maybeSingle();
-  if (findError) throw findError;
-
   if (existing) {
-    if (existing.metadata?.demo !== true || normalizeDemoEmail(existing.email) !== DEMO_EMAIL) {
-      const error = new Error("O slug reservado da demonstração pertence a uma clínica sem os marcadores demo.");
-      error.code = "DEMO_CLINIC_COLLISION";
-      throw error;
-    }
-
-    const { data, error } = await supabaseAdmin
-      .from("clinicas")
-      .update(payload)
-      .eq("id", existing.id)
+    const previousToken = existing.metadata?.demo_reset?.token;
+    const claim = supabaseAdmin.from("clinicas").update(payload).eq("id", existing.id);
+    const { data, error } = await (previousToken
+      ? claim.eq("metadata->demo_reset->>token", previousToken)
+      : claim.is("metadata->demo_reset->>token", null))
       .select("id,nome,slug,email,metadata")
-      .single();
+      .maybeSingle();
     if (error) throw error;
     return data;
   }
@@ -103,8 +108,19 @@ async function ensureDemoClinic() {
     .insert(payload)
     .select("id,nome,slug,email,metadata")
     .single();
+  if (error?.code === "23505") return null;
   if (error) throw error;
   return data;
+}
+
+async function settleDemoReset(clinicId, lease) {
+  const { data: current, error: readError } = await supabaseAdmin.from("clinicas").select("metadata").eq("id", clinicId).single();
+  if (readError) throw readError;
+  const { error } = await supabaseAdmin.from("clinicas")
+    .update({ metadata: { ...current.metadata, demo_reset: lease } })
+    .eq("id", clinicId)
+    .eq("metadata->demo_reset->>token", lease.token);
+  if (error) throw error;
 }
 
 async function ensureDemoMembership(clinicId, userId) {
@@ -148,14 +164,12 @@ async function executeAtomicReset({ user, dataset }) {
   return data;
 }
 
-export async function prepareDemoClinic() {
+async function restoreClaimedDemoClinic(clinic) {
   const startedAt = Date.now();
   let stage = "identity.auth";
   logDemoEvent("demo.prepare.started", { datasetVersion: DEMO_DATASET_VERSION });
   try {
     const user = await ensureDemoAuthUser();
-    stage = "identity.clinic";
-    const clinic = await ensureDemoClinic();
     stage = "identity.membership";
     const membership = await ensureDemoMembership(clinic.id, user.id);
     validateDemoIdentity({ user, clinic, membership, expectedEmail: DEMO_EMAIL, expectedSlug: DEMO_SLUG });
@@ -181,8 +195,33 @@ export async function prepareDemoClinic() {
   }
 }
 
+async function shareDemoReset(mode) {
+  let clinic = null;
+  const outcome = await runSharedDemoReset({
+    mode,
+    readLease: async () => { clinic = await findDemoClinic(); return clinic?.metadata?.demo_reset || null; },
+    claim: async (_current, lease) => { clinic = await claimDemoClinic(clinic, lease); return clinic; },
+    execute: restoreClaimedDemoClinic,
+    settle: (lease) => settleDemoReset(clinic.id, lease),
+    onSettleError: (error) => logDemoError("demo.reset.settle_failed", error),
+  });
+  if (outcome.status !== "executed") logDemoEvent("demo.prepare.shared", { mode, status: outcome.status });
+  return outcome;
+}
+
+// Se a espera estourar, a visita segue com os dados atuais: a restauração em andamento é atômica.
+export async function prepareDemoClinic() {
+  return shareDemoReset("visit");
+}
+
 export async function resetDemoClinic() {
-  return prepareDemoClinic();
+  const outcome = await shareDemoReset("restore");
+  if (outcome.status === "timeout") {
+    const error = new Error("Outra restauração do ambiente demo ainda está em andamento.");
+    error.code = "DEMO_RESET_BUSY";
+    throw error;
+  }
+  return outcome;
 }
 
 export const ensureDemoAccountAndReset = prepareDemoClinic;
