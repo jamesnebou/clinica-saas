@@ -3,7 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { clinicTimeZone } from "@/lib/clinic/schedule";
 import { requireClinicSection } from "@/lib/auth/session";
 import { EmptyClinicState, EmptyState, Field, PageHeader, SubmitButton, TextArea } from "@/components/app-shell/ui";
-import { createProfissionalAction, deleteProfissionalAction, toggleProfissionalAction } from "../actions";
+import { createProfissionalAction, toggleProfissionalAction, updateProfissionalAction } from "../actions";
+import { DeleteProfissionalButton } from "./delete-profissional-button";
 import { getPrimaryClinicSegment } from "@/lib/segments/service";
 
 export const metadata = { title: "Profissionais | Clínica SaaS" };
@@ -89,6 +90,13 @@ export default async function ProfissionaisPage({ searchParams }) {
             <p className="font-semibold">Limite do plano atingido</p>
             <p className="mt-1 leading-6">{params?.mensagem || "Seu plano atual chegou ao limite de profissionais cadastrados."}</p>
             <Link href="/dashboard/assinatura" className="mt-3 inline-flex h-10 items-center rounded-lg bg-neutral-950 px-4 text-sm font-semibold text-white">Ver opções de upgrade</Link>
+          </div>
+        ) : null}
+
+        {params?.erro === "vinculos" ? (
+          <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <p className="font-semibold">Exclusão não realizada</p>
+            <p className="mt-1 leading-6">{params?.mensagem || "Este cadastro possui registros vinculados. Use Desativar para preservar o histórico."}</p>
           </div>
         ) : null}
 
@@ -183,6 +191,20 @@ export default async function ProfissionaisPage({ searchParams }) {
                       </div>
                     </div>
 
+                    <details className="mt-5 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+                      <summary className="cursor-pointer text-sm font-bold text-neutral-800">Editar {profissionalLower}</summary>
+                      <form action={updateProfissionalAction} className="mt-4 grid gap-4 sm:grid-cols-2">
+                        <input type="hidden" name="id" value={item.id} />
+                        <Field label="Nome" name="nome" required defaultValue={item.nome} />
+                        <Field label="Especialidade" name="especialidade" placeholder={terminology.especialidadeExemplos} defaultValue={item.especialidade || ""} />
+                        <Field label="Telefone" name="telefone" defaultValue={item.telefone || ""} />
+                        <Field label="E-mail" name="email" type="email" defaultValue={item.email || ""} />
+                        <Field label="Comissão (%)" name="comissao_percentual" type="number" defaultValue={Number(item.comissao_percentual || 0)} />
+                        <div className="sm:col-span-2"><TextArea label="Observações" name="observacoes" defaultValue={item.observacoes || ""} /></div>
+                        <div className="sm:col-span-2"><SubmitButton>Salvar alterações</SubmitButton></div>
+                      </form>
+                    </details>
+
                     <div className="mt-5 flex flex-wrap justify-end gap-2">
                       <form action={toggleProfissionalAction}>
                         <input type="hidden" name="id" value={item.id} />
@@ -191,10 +213,7 @@ export default async function ProfissionaisPage({ searchParams }) {
                           {item.ativo ? "Desativar" : "Ativar"}
                         </button>
                       </form>
-                      <form action={deleteProfissionalAction}>
-                        <input type="hidden" name="id" value={item.id} />
-                        <button type="submit" className="h-9 rounded-lg border border-red-200 px-3 text-sm font-semibold text-red-700">Excluir</button>
-                      </form>
+                      <DeleteProfissionalButton id={item.id} nome={item.nome} />
                     </div>
                   </div>
                 </details>

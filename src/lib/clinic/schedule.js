@@ -124,6 +124,13 @@ export function clinicDateTimeValue(date, timeZone = DEFAULT_CLINIC_TIME_ZONE) {
   return `${String(parts.year).padStart(4, "0")}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}T${String(parts.hour).padStart(2, "0")}:${String(parts.minute).padStart(2, "0")}`;
 }
 
+export function optionalClinicDeadline(raw, timeZone) {
+  if (!raw) return null;
+  const due = dateFromClinicLocal(raw, timeZone);
+  if (!due || clinicDateTimeValue(due, timeZone) !== raw) throw new Error("Prazo inválido no fuso da clínica.");
+  return due.toISOString();
+}
+
 export function utcRangeForClinicDate(dateKey, timeZone = DEFAULT_CLINIC_TIME_ZONE) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || ""))) return null;
   const start = dateFromClinicLocal(`${dateKey}T00:00`, timeZone);
@@ -283,6 +290,35 @@ export function getWorkingPeriods(schedule = {}, day) {
 
   if (!config?.ativo) return [];
   return normalizePeriods(config.periodos);
+}
+
+const WEEK_FROM_MONDAY = ["1", "2", "3", "4", "5", "6", "0"];
+const DAY_LABELS = { 0: "domingo", 1: "segunda", 2: "terça", 3: "quarta", 4: "quinta", 5: "sexta", 6: "sábado" };
+
+function joinLabels(items) {
+  return items.length > 1 ? `${items.slice(0, -1).join(", ")} e ${items.at(-1)}` : items[0] || "";
+}
+
+export function describeSchedule(schedule = {}) {
+  const groups = [];
+
+  WEEK_FROM_MONDAY.forEach((day, position) => {
+    const periods = getWorkingPeriods(schedule, day);
+    if (!periods.length) return;
+
+    const hours = joinLabels(periods.map((period) => `das ${period.inicio} às ${period.fim}`));
+    const previous = groups.at(-1);
+    if (previous?.hours === hours && previous.last === position - 1) {
+      previous.days.push(DAY_LABELS[day]);
+      previous.last = position;
+      return;
+    }
+    groups.push({ days: [DAY_LABELS[day]], hours, last: position });
+  });
+
+  return groups
+    .map(({ days, hours }) => `${days.length > 2 ? `${days[0]} a ${days.at(-1)}` : joinLabels(days)}, ${hours}`)
+    .join("; ");
 }
 
 export function isWithinWorkingPeriods({

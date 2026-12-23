@@ -1079,7 +1079,8 @@ a[href][class*="rounded"]:active {
   position: fixed;
   top: max(0.75rem, calc(env(safe-area-inset-top) + 0.35rem));
   right: 1rem;
-  z-index: 2147482000;
+  /* Acima do conteúdo e do menu lateral, abaixo de qualquer janela ou painel (z-50 em diante). */
+  z-index: 45;
 
   display: inline-flex;
   align-items: center;
@@ -1108,6 +1109,10 @@ a[href][class*="rounded"]:active {
     border-color 160ms ease,
     background 160ms ease,
     box-shadow 160ms ease;
+}
+
+body:has([data-crm-overlay]) .dashboard-theme-toggle {
+  visibility: hidden;
 }
 
 .dashboard-theme-toggle:hover {

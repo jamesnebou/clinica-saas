@@ -9,7 +9,7 @@ import { reorderPipelineStagesAction, updatePipelineStageAction } from "@/app/da
 
 function Stage({ stage }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition } = useSortable({ id: stage.id });
-  return <form ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} action={updatePipelineStageAction} className="grid gap-3 rounded-lg border border-neutral-200 bg-white p-3 md:grid-cols-[auto_1.4fr_100px_120px_190px_auto] md:items-end">
+  return <form ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} action={updatePipelineStageAction} className="grid gap-3 rounded-lg border border-neutral-200 bg-white p-3 md:grid-cols-[auto_1.4fr_100px_120px_190px_auto] md:items-end">
     <input type="hidden" name="stage_id" value={stage.id} />
     <button ref={setActivatorNodeRef} {...attributes} {...listeners} type="button" className="inline-flex h-10 w-10 touch-none items-center justify-center rounded-lg border border-neutral-200 text-neutral-500" title="Reordenar"><GripVertical size={17} /></button>
     <label><span className="text-xs font-bold text-neutral-500">Nome</span><input className="dashboard-field mt-1 h-10 w-full rounded-lg border border-neutral-200 px-3" name="nome" defaultValue={stage.nome} /></label>

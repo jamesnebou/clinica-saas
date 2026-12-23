@@ -20,6 +20,16 @@ const expectedEmail = "demo@nexawi.com.br";
 const expectedSlug = "demo-nexawi-clinicas";
 const fixedNow = new Date("2026-08-29T12:00:00.000Z");
 
+test("próxima ação no demo corresponde ao menor prazo ainda pendente", () => {
+  const { tables } = buildDemoDataset({ clinicId, userId, now: fixedNow });
+  for (const opportunity of tables.crm_oportunidades) {
+    const pending = tables.crm_activities.filter((a) => a.opportunity_id === opportunity.id && a.status === "pending");
+    const next = pending.map((a) => a.due_at).sort()[0] ?? null;
+    assert.equal(opportunity.next_activity_at, next);
+  }
+  assert.equal(tables.crm_lost_reasons.find((reason) => reason.id === tables.crm_oportunidades.find((o) => o.lost_reason_id).lost_reason_id).nome, "Preço");
+});
+
 function validIdentity() {
   return {
     user: { id: userId, email: expectedEmail, app_metadata: { demo_account: true } },

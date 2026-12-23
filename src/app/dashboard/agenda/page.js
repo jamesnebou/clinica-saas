@@ -19,7 +19,7 @@ const statusConfig = {
   agendado: { label: "Agendado", className: "border-blue-200 bg-blue-50 text-blue-700", icon: Clock },
   confirmado: { label: "Confirmado", className: "border-[color-mix(in_srgb,var(--clinic-primary)_24%,#e5e5e5)] bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)] text-[var(--clinic-primary)]", icon: CheckCircle2 },
   em_atendimento: { label: "Em atendimento", className: "border-violet-200 bg-violet-50 text-violet-700", icon: Clock },
-  concluido: { label: "Concluido", className: "border-neutral-200 bg-neutral-100 text-neutral-700", icon: CheckCircle2 },
+  concluido: { label: "Concluído", className: "border-neutral-200 bg-neutral-100 text-neutral-700", icon: CheckCircle2 },
   faltou: { label: "Faltou", className: "border-amber-200 bg-amber-50 text-amber-800", icon: AlertTriangle },
   cancelado: { label: "Cancelado", className: "border-red-200 bg-red-50 text-red-700", icon: XCircle },
 };
@@ -134,6 +134,8 @@ export default async function AgendaPage({ searchParams }) {
   const selectedProfessional = String(params?.profissional || "");
   const errorMessage = params?.error ? String(params.error) : "";
   const successMessage = params?.ok ? String(params.ok) : "";
+  const requestedClient = String(params?.cliente_id || "");
+  const requestedOpportunity = String(params?.crm_oportunidade_id || "");
   const { activeClinic } = await requireClinicSection("agenda");
 
   if (!activeClinic) {
@@ -180,6 +182,9 @@ export default async function AgendaPage({ searchParams }) {
   ]);
 
   const clientes = clientesResult.data || [];
+  const selectedClient = clientes.some((item) => item.id === requestedClient) ? requestedClient : "";
+  const selectedOpportunity = selectedClient ? requestedOpportunity : "";
+  const crmQuery = selectedClient ? `&${new URLSearchParams({ cliente_id: selectedClient, ...(selectedOpportunity ? { crm_oportunidade_id: selectedOpportunity, procedimento_id: String(params?.procedimento_id || "") } : {}) })}` : "";
   const profissionais = profissionaisResult.data || [];
   const procedimentos = procedimentosResult.data || [];
   const agendamentos = agendamentosResult.data || [];
@@ -220,6 +225,9 @@ export default async function AgendaPage({ searchParams }) {
         </div>
 
         <form className="mt-6 flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm md:flex-row md:items-end" action="/dashboard/agenda">
+          {selectedOpportunity && params?.procedimento_id ? <input type="hidden" name="procedimento_id" value={params.procedimento_id} /> : null}
+          {selectedClient ? <input type="hidden" name="cliente_id" value={selectedClient} /> : null}
+          {selectedOpportunity ? <input type="hidden" name="crm_oportunidade_id" value={selectedOpportunity} /> : null}
           <label className="block md:w-52">
             <span className="text-sm font-medium text-neutral-700">Dia</span>
             <input name="date" type="date" defaultValue={selectedDate} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm" />
@@ -233,8 +241,8 @@ export default async function AgendaPage({ searchParams }) {
           </label>
           <button className="h-11 rounded-lg bg-neutral-950 px-5 text-sm font-semibold text-white" type="submit">Filtrar</button>
           <div className="flex gap-2 md:ml-auto">
-            <Link className="inline-flex h-11 items-center rounded-lg border border-neutral-200 px-4 text-sm font-semibold" href={`/dashboard/agenda?date=${addDays(selectedDate, -1)}${selectedProfessional ? `&profissional=${selectedProfessional}` : ""}`}>Anterior</Link>
-            <Link className="inline-flex h-11 items-center rounded-lg border border-neutral-200 px-4 text-sm font-semibold" href={`/dashboard/agenda?date=${addDays(selectedDate, 1)}${selectedProfessional ? `&profissional=${selectedProfessional}` : ""}`}>Próximo</Link>
+            <Link className="inline-flex h-11 items-center rounded-lg border border-neutral-200 px-4 text-sm font-semibold" href={`/dashboard/agenda?date=${addDays(selectedDate, -1)}${selectedProfessional ? `&profissional=${selectedProfessional}` : ""}${crmQuery}`}>Anterior</Link>
+            <Link className="inline-flex h-11 items-center rounded-lg border border-neutral-200 px-4 text-sm font-semibold" href={`/dashboard/agenda?date=${addDays(selectedDate, 1)}${selectedProfessional ? `&profissional=${selectedProfessional}` : ""}${crmQuery}`}>Próximo</Link>
           </div>
         </form>
 
@@ -249,7 +257,7 @@ export default async function AgendaPage({ searchParams }) {
               const items = agendamentosSemana.filter((item) => dateKeyInTimeZone(new Date(item.inicio), timeZone) === day);
               const total = items.filter((item) => !["cancelado", "faltou"].includes(item.status)).reduce((acc, item) => acc + Number(item.valor || 0), 0);
               return (
-                <Link key={day} href={`/dashboard/agenda?date=${day}${selectedProfessional ? `&profissional=${selectedProfessional}` : ""}`} className={`rounded-lg border p-3 text-sm transition hover:border-[color-mix(in_srgb,var(--clinic-primary)_38%,#d4d4d4)] hover:bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)] ${day === selectedDate ? "border-[color-mix(in_srgb,var(--clinic-primary)_38%,#d4d4d4)] bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)]" : "border-neutral-200 bg-white"}`}>
+                <Link key={day} href={`/dashboard/agenda?date=${day}${selectedProfessional ? `&profissional=${selectedProfessional}` : ""}${crmQuery}`} className={`rounded-lg border p-3 text-sm transition hover:border-[color-mix(in_srgb,var(--clinic-primary)_38%,#d4d4d4)] hover:bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)] ${day === selectedDate ? "border-[color-mix(in_srgb,var(--clinic-primary)_38%,#d4d4d4)] bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)]" : "border-neutral-200 bg-white"}`}>
                   <p className="font-semibold text-neutral-900">{new Date(`${day}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit" })}</p>
                   <p className="mt-2 text-xs text-neutral-500">{items.length} atend.</p>
                   <p className="mt-1 text-xs font-semibold text-neutral-700">{formatMoney(total)}</p>
@@ -260,21 +268,22 @@ export default async function AgendaPage({ searchParams }) {
         </section>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[420px_1fr]">
-          <form action={createAgendamentoAction} className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+          <form key={`${selectedClient}:${selectedOpportunity}:${params?.procedimento_id || ""}`} action={createAgendamentoAction} className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+            {selectedOpportunity ? <input type="hidden" name="crm_oportunidade_id" value={selectedOpportunity} /> : null}
             <input type="hidden" name="agenda_date" value={selectedDate} />
             <input type="hidden" name="profissional_filtro" value={selectedProfessional} />
             <h2 className="text-lg font-semibold">Novo agendamento</h2>
             <div className="mt-4 space-y-4">
-              <SelectField label={terminology.cliente} name="cliente_id" required><option value="">Selecione</option>{clientes.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</SelectField>
+              <SelectField label={terminology.cliente} name="cliente_id" defaultValue={selectedClient} required><option value="">Selecione</option>{clientes.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</SelectField>
               <SelectField label={terminology.profissional} name="profissional_id" defaultValue={selectedProfessional} required><option value="">Selecione</option>{profissionais.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</SelectField>
-              <SelectField label={terminology.procedimento} name="procedimento_id" required><option value="">Selecione</option>{procedimentos.map((item) => <option key={item.id} value={item.id}>{item.nome} - {formatMoney(item.preco)} - {item.duracao_minutos} min</option>)}</SelectField>
+              <SelectField label={terminology.procedimento} name="procedimento_id" defaultValue={procedimentos.find((p) => p.id === params?.procedimento_id)?.id || ""} required><option value="">Selecione</option>{procedimentos.map((item) => <option key={item.id} value={item.id}>{item.nome} - {formatMoney(item.preco)} - {item.duracao_minutos} min</option>)}</SelectField>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Inicio" name="inicio" type="datetime-local" required defaultValue={`${selectedDate}T09:00`} />
+                <Field label="Início" name="inicio" type="datetime-local" required defaultValue={`${selectedDate}T09:00`} />
                 <Field label="Fim (opcional)" name="fim" type="datetime-local" />
               </div>
-              <p className="text-xs leading-5 text-neutral-500">Se o fim ficar vazio, o sistema calcula pela duracao do procedimento.</p>
+              <p className="text-xs leading-5 text-neutral-500">Se o fim ficar vazio, o sistema calcula pela duração do procedimento.</p>
               <Field label="Valor" name="valor" type="number" defaultValue="0" />
-              <TextArea label="Observacoes" name="observacoes" />
+              <TextArea label="Observações" name="observacoes" />
               <SubmitButton>Agendar</SubmitButton>
             </div>
           </form>
@@ -330,12 +339,12 @@ export default async function AgendaPage({ searchParams }) {
                           <SelectField label={terminology.procedimento} name="procedimento_id" defaultValue={item.procedimento_id} required><option value="">Selecione</option>{procedimentos.map((procedimento) => <option key={procedimento.id} value={procedimento.id}>{procedimento.nome}</option>)}</SelectField>
                         </div>
                         <div className="grid gap-4 md:grid-cols-4">
-                          <Field label="Inicio" name="inicio" type="datetime-local" defaultValue={toDatetimeLocal(item.inicio, timeZone)} required />
+                          <Field label="Início" name="inicio" type="datetime-local" defaultValue={toDatetimeLocal(item.inicio, timeZone)} required />
                           <Field label="Fim" name="fim" type="datetime-local" defaultValue={toDatetimeLocal(item.fim, timeZone)} />
                           <Field label="Valor" name="valor" type="number" defaultValue={String(item.valor || 0)} />
                           <SelectField label="Status" name="status" defaultValue={item.status}>{Object.entries(statusConfig).map(([value, config]) => <option key={value} value={value}>{config.label}</option>)}</SelectField>
                         </div>
-                        <TextArea label="Observacoes" name="observacoes" defaultValue={item.observacoes || ""} />
+                        <TextArea label="Observações" name="observacoes" defaultValue={item.observacoes || ""} />
                         <div className="flex flex-wrap gap-2">
                           <SubmitButton>Salvar edição</SubmitButton>
                         </div>

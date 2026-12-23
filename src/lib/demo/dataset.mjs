@@ -366,7 +366,7 @@ export function buildDemoDataset({ clinicId, userId, now = new Date() }) {
   ];
   table.crm_pipelines = [{ id: pipelineId, clinica_id: clinicId, nome: "Pipeline comercial", ativo: true, padrao: true, ordem: 10, created_by: userId }];
   table.crm_pipeline_stages = stages.map(([key, nome, slug, ordem, cor, probabilidade, tipo]) => ({ id: id(`crm:stage:${key}`), clinica_id: clinicId, pipeline_id: pipelineId, nome, slug, ordem, cor, probabilidade, tipo, semantic_key: key, ativo: true }));
-  table.crm_lost_reasons = [{ id: id("crm:lost:price"), clinica_id: clinicId, nome: "Preço fora do orçamento", ordem: 10, ativo: true }, { id: id("crm:lost:timing"), clinica_id: clinicId, nome: "Momento inadequado", ordem: 20, ativo: true }];
+  table.crm_lost_reasons = [{ id: id("crm:lost:price"), clinica_id: clinicId, nome: "Preço", ordem: 10, ativo: true }, { id: id("crm:lost:timing"), clinica_id: clinicId, nome: "Sem interesse agora", ordem: 40, ativo: true }];
   table.crm_tags = [{ id: id("crm:tag:vip"), clinica_id: clinicId, nome: "VIP", cor: "#f59e0b" }, { id: id("crm:tag:return"), clinica_id: clinicId, nome: "Retorno", cor: "#10b981" }, { id: id("crm:tag:urgent"), clinica_id: clinicId, nome: "Prioridade", cor: "#ef4444" }];
 
   const opportunitySpecs = [
@@ -403,8 +403,8 @@ export function buildDemoDataset({ clinicId, userId, now = new Date() }) {
       nome: clientSpecs.find(([key]) => key === clientKey)?.[1], telefone: table.clientes.find((item) => item.id === client[clientKey])?.telefone,
       email: `${clientKey}.demo@nexawi.com.br`, origem: index % 3 === 0 ? "instagram" : index % 3 === 1 ? "whatsapp" : "google",
       status: stageKey === "won" ? "convertido" : stageKey === "lost" ? "perdido" : stageKey === "evaluation_scheduled" ? "avaliacao_marcada" : stageKey === "negotiation" ? "em_negociacao" : "lead",
-      valor_estimado: value, proxima_acao_em: closed ? null : localDate(now, nextOffset), proxima_acao: action,
-      observacoes: "Oportunidade fictícia do CRM 2.0.", perdido_motivo: stageKey === "lost" ? "Preço fora do orçamento" : null,
+      valor_estimado: value, proxima_acao_em: closed || nextOffset < 0 ? null : localDate(now, nextOffset), proxima_acao: closed || nextOffset < 0 ? null : action,
+      observacoes: "Oportunidade fictícia do CRM 2.0.", perdido_motivo: stageKey === "lost" ? "Preço" : null,
       convertido_em: stageKey === "won" ? localTimestamp(now, nextOffset, 16) : null, created_by: userId,
       pipeline_id: pipelineId, stage_id: id(`crm:stage:${stageKey}`), titulo: action, responsavel_id: userId,
       temperatura, score, sort_order: (index + 1) * 1000, valor_fechado: stageKey === "won" ? value : null,
@@ -412,7 +412,7 @@ export function buildDemoDataset({ clinicId, userId, now = new Date() }) {
       lost_at: stageKey === "lost" ? localTimestamp(now, nextOffset, 15) : null,
       lost_reason_id: stageKey === "lost" ? id("crm:lost:price") : null,
       first_response_at: stageKey === "new" ? null : localTimestamp(now, Math.min(nextOffset - 1, -1), 10),
-      last_activity_at: localTimestamp(now, Math.min(nextOffset, 0), 11), next_activity_at: closed ? null : localTimestamp(now, nextOffset, 14),
+      last_activity_at: localTimestamp(now, Math.min(nextOffset, 0), 11), next_activity_at: closed || nextOffset < 0 ? null : localTimestamp(now, nextOffset, 14),
       source: index % 3 === 0 ? "instagram" : index % 3 === 1 ? "whatsapp" : "google", medium: "demo", campaign: "avaliacao_premium",
       utm: { source: "demo", campaign: "avaliacao_premium" }, identificador_externo: `demo-opportunity-${clientKey}`, metadata: { demo: true },
       created_at: localTimestamp(now, Math.min(nextOffset - 7, -1), 9),

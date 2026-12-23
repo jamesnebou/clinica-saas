@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "integration/intelligence-release-candidate": false
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/finance-recurring",
