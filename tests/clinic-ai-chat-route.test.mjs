@@ -299,8 +299,10 @@ test("follow-ups carry a masked, bounded history of the same clinic only", async
   await post({ question: "Explique melhor isso", days: 30, memory });
   assert.deepEqual(state.generationCalls[1].history, [{ pergunta: "Quanto entrou este mês com a [nome]?", resposta: "Entraram R$ 1.200,50." }]);
   assert.equal(state.snapshotCalls[1].periodKey, "this_month");
+  await post({ question: "O que posso melhorar?", days: 30, memory });
+  assert.equal(state.snapshotCalls[2].periodKey, "this_month");
   const changed = await post({ question: "E no mês passado?", days: 30, memory });
-  assert.equal(state.snapshotCalls[2].periodKey, "last_month");
+  assert.equal(state.snapshotCalls[3].periodKey, "last_month");
   assert.equal(changed.body.memory.turns.length, 2);
   for (let index = 0; index < 4; index += 1) memory = (await post({ question: "E isso?", days: 30, memory })).body.memory;
   assert.equal(memory.turns.length, 3);

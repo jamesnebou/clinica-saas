@@ -49,7 +49,7 @@ export async function getClinicSummarySnapshot({ supabase, clinic, days, sources
   const period = buildSummaryPeriod(clinic, days, now);
   const upcomingEnd = new Date(now.getTime() + 7 * 86400000).toISOString();
   const [appointments, movements, customerTotal, newCustomers, upcoming] = await Promise.all([
-    selected.has("agenda") ? boundedRows(supabase.from("agendamentos").select("inicio,status,procedimento_id").eq("clinica_id", clinicId).gte("inicio", period.previousStart).lt("inicio", period.end).order("inicio")) : [],
+    selected.has("agenda") ? boundedRows(supabase.from("agendamentos").select("inicio,status,procedimento_id,cliente_id").eq("clinica_id", clinicId).gte("inicio", period.previousStart).lt("inicio", period.end).order("inicio")) : [],
     selected.has("financeiro") ? boundedRows(supabase.from("finance_movimentos").select("data_movimento,tipo,valor_liquido").eq("clinica_id", clinicId).gte("data_movimento", period.previousStart).lt("data_movimento", period.end).order("data_movimento")) : [],
     selected.has("clientes") ? count(supabase.from("clientes").select("id", { count: "exact", head: true }).eq("clinica_id", clinicId)) : 0,
     selected.has("clientes") ? count(supabase.from("clientes").select("id", { count: "exact", head: true }).eq("clinica_id", clinicId).gte("created_at", period.start).lt("created_at", period.end)) : 0,

@@ -16,7 +16,7 @@ import { existsSync } from "node:fs";
 const clinic = { id: "00000000-0000-4000-8000-000000000001", metadata: { timezone: "America/Sao_Paulo" } };
 const now = new Date("2026-11-19T15:00:00Z");
 const snapshot = { agenda: { total: 12, completed: 8, confirmed: 2, canceled: 1, noShows: 3, upcoming: 4 },
-  finance: { realizedEntries: 1200.5, realizedExits: 300 }, customers: { total: 41, newInPeriod: 5 },
+  finance: { realizedEntries: 1200.5, realizedExits: 300 }, customers: { total: 41, newInPeriod: 5 }, clientsAttended: 7,
   procedures: [{ name: "Limpeza de Pele", appointments: 6 }], previous: { appointments: 10, entries: 1500, exits: 200 },
   trends: { appointmentsPercent: 20, receivedPercent: -20, noShowRatePercent: 25 } };
 const facts = buildChatFacts(snapshot, ["agenda", "financeiro", "clientes", "procedimentos"]);
@@ -90,11 +90,12 @@ test("numbers must match the right indicator", () => {
   const check = (message) => assertChatNumbersGrounded(message, { facts, prices: [150], reference: '"Limpeza de Pele" 60 minutos, das 08:00 às 18:00, 2026, últimos 30 dias' });
   for (const message of ["Você teve 12 agendamentos nos últimos 30 dias, com 3 faltas (25%).", "Entraram R$ 1.200,50 e saíram R$ 300,00. A diferença é R$ 900,50.",
     "As entradas caíram 20%: antes eram R$ 1.500,00.", "A Limpeza de Pele custa R$ 150,00 e dura 60 minutos.", "Abrimos às 8:00 e fechamos às 18:00.",
-    "1. Abra a Agenda.\n2. Clique em Agendar.", "Se o faturamento caiu, vale rever os horários.", "Foram três faltas e 5 novos clientes.", "Que bom falar com você!"]) {
+    "1. Abra a Agenda.\n2. Clique em Agendar.", "Se o faturamento caiu, vale rever os horários.", "Foram três faltas e 5 novos clientes.", "Que bom falar com você!", "Você atendeu 7 clientes.",
+    "Isso não é o lucro apurado: entradas menos saídas somam R$ 900,50."]) {
     assert.doesNotThrow(() => check(message), message);
   }
   for (const message of ["Você teve 13 agendamentos.", "Foram 12 faltas.", "Foram doze faltas.", "Não houve nada: nenhuma falta.", "Entraram R$ 9.999,00.", "Suas entradas foram R$ 300,00.",
-    "O faturamento subiu.", "Os agendamentos caíram.", "A taxa é 40%.", "São 77 pessoas na equipe.", "Você tem 12 clientes."]) {
+    "O faturamento subiu.", "Seu lucro foi de R$ 900,50.", "Os agendamentos caíram.", "A taxa é 40%.", "São 77 pessoas na equipe.", "Você tem 12 clientes."]) {
     assert.throws(() => check(message), /AI_UNSAFE_OUTPUT/, message);
   }
   assert.throws(() => assertChatNumbersGrounded("Entraram R$ 1.200,50.", { facts: buildChatFacts(snapshot, ["agenda"]), reference: "" }), /AI_UNSAFE_OUTPUT/);
@@ -205,3 +206,10 @@ test("full flow with a simulated model accepts faithful answers and replaces wro
   assert.doesNotMatch(wrong.message, /9/);
   assert.deepEqual(wrong.confirmed.map(({ label, value }) => [label, value])[0], ["Faltas", 3]);
 }));
+
+test("attended clients are counted once each and only when the visit was completed", () => {
+  const row = (cliente_id, status) => ({ inicio: "2026-11-10T12:00:00Z", status, cliente_id, procedimento_id: null });
+  const summary = summarizeClinicRows({ period: { start: "2026-11-01", end: "2026-11-20", previousStart: "2026-10-13" }, movements: [], customerTotal: 9, newCustomers: 0, procedureNames: new Map(), upcoming: 0,
+    appointments: [row("a", "concluido"), row("a", "concluido"), row("b", "concluido"), row("c", "faltou"), row(null, "concluido")] });
+  assert.equal(summary.clientsAttended, 2);
+});

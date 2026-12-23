@@ -17,6 +17,7 @@ export function buildChatFacts(snapshot, sources) {
     add("agendamentos", "Agendamentos", agenda.total);
     add("concluidos", "Concluídos", agenda.completed);
     add("confirmados", "Confirmados aguardando atendimento", agenda.confirmed);
+    add("clientes_atendidos", "Clientes diferentes atendidos no período", snapshot.clientsAttended);
     add("cancelamentos", "Cancelamentos", agenda.canceled);
     add("faltas", "Faltas", agenda.noShows);
     add("proximos", "Próximos 7 dias (agendados ou confirmados)", agenda.upcoming);
@@ -64,6 +65,8 @@ export function assertChatNumbersGrounded(message, { facts, prices = [], referen
   for (const sentence of text.split(/[!?;\n]+|\.(?=\s|$)/)) {
     const found = [...sentence.matchAll(/r\$\s*(-?\d[\d.]*(?:,\d+)?)/g)].map((match) => parseNumber(match[1].replace(/\.$/, "")));
     if (found.some((value) => !near(amounts, value, 0.005))) fail();
+    // O sistema não apura lucro no chat: um valor só pode aparecer junto da ressalva.
+    if (found.length && /\b(?:lucro|lucrou|lucrativ\w*)\b/.test(sentence) && !/\bnao\b/.test(sentence)) fail();
     if (found.length === 1 && !/\b(?:anterior|passad[oa]|antes|saldo|menos|diferenca|preco|custa)\b/.test(sentence)) {
       const entry = /\b(?:entradas?|entrou|receb\w+|receita|fatur\w+)\b/.test(sentence);
       const exit = /\b(?:saidas?|saiu|gast\w+|despesas?)\b/.test(sentence);

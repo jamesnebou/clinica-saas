@@ -76,7 +76,8 @@ export async function runClinicChat({ body, clinic, agendaClinic = clinic, user,
   const unavailable = howTo ? [] : SOURCES.filter((source) => !permitted.includes(source)).map((source) => SOURCE_LABELS[source]);
 
   const continues = previous?.periodKey && /^(?:e|mas|entao)\b|\b(?:isso|esse|essa|esses|essas|explique|detalh\w*|por\s?que|melhor)\b/.test(text);
-  const periodKey = explicitChatPeriodKey(input.question) || (continues ? previous.periodKey : input.days === 7 ? "last_7_days" : "last_30_days");
+  const keepsPeriod = previous?.periodKey && (continues || !["today", "yesterday", "tomorrow"].includes(previous.periodKey));
+  const periodKey = explicitChatPeriodKey(input.question) || (keepsPeriod ? previous.periodKey : input.days === 7 ? "last_7_days" : "last_30_days");
   const period = buildChatPeriod(agendaClinic, periodKey, now);
   // Amanhã só tem agenda: não há financeiro nem cadastro futuro para informar.
   const metricSources = permitted.filter((source) => source !== "profissionais" && (periodKey !== "tomorrow" || source === "agenda")

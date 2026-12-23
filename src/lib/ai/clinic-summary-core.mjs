@@ -40,6 +40,7 @@ export function summarizeClinicRows({ period, appointments, movements, customerT
     },
     finance: { realizedEntries: finance.entries, realizedExits: finance.exits },
     customers: { total: customerTotal, newInPeriod: newCustomers },
+    clientsAttended: new Set(current.filter((row) => row.status === "concluido" && row.cliente_id).map((row) => row.cliente_id)).size,
     previous: comparable ? { appointments: previous.length, entries: previousFinance.entries, exits: previousFinance.exits } : null,
     procedures: [...byProcedure.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
       .map(([id, count]) => ({ name: sanitizeProcedureLabel(procedureNames.get(id)), appointments: count })),
