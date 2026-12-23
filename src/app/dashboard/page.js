@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CalendarDays, CreditCard, Scissors, ShieldCheck, Sparkles, TrendingUp, UsersRound, Wallet } from "lucide-react";
 import { requireClinic } from "@/lib/auth/session";
+import { canAccessSection, getCurrentMembership } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { isBillableRecord, paidAmount } from "@/lib/domain/finance-core.mjs";
 import { Card, EmptyClinicState, EmptyState, Notice, PageHeader } from "@/components/app-shell/ui";
@@ -76,6 +77,8 @@ export default async function DashboardPage({ searchParams }) {
     return <main className="px-5 py-8 sm:px-8 lg:px-10"><EmptyClinicState /></main>;
   }
 
+  const membership = getCurrentMembership(context.memberships, activeClinic.id);
+  const canSeeFinance = canAccessSection(membership?.papel, "financeiro", membership);
   const supabase = await createClient();
   const brandName = activeClinic.metadata?.brand_name || activeClinic.nome;
   const [plan, segment] = await Promise.all([
@@ -155,7 +158,7 @@ export default async function DashboardPage({ searchParams }) {
   return (
     <main className="min-w-0 overflow-x-hidden px-4 py-8 sm:px-6 lg:px-8 xl:px-10">
       <section className="mx-auto max-w-[1480px] min-w-0">
-        <PageHeader eyebrow={segment.name} title="Operação da clínica" description={`Visão executiva de ${brandName}: faturamento, agenda, ${terminology.clientes.toLocaleLowerCase("pt-BR")}, equipe e status comercial.`} />
+        <PageHeader eyebrow={segment.name} title="Operação da clínica" description={`Visão executiva de ${brandName}: ${canSeeFinance ? "faturamento, " : ""}agenda, ${terminology.clientes.toLocaleLowerCase("pt-BR")}, equipe e status comercial.`} />
         {canUseClinicAi(context) ? (
           <Card className="mt-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -183,7 +186,7 @@ export default async function DashboardPage({ searchParams }) {
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Link href="/dashboard/agenda" className="inline-flex h-9 items-center rounded-lg bg-neutral-950 px-3 text-xs font-bold text-white">Abrir agenda</Link>
-                  <Link href="/dashboard/financeiro" className="inline-flex h-9 items-center rounded-lg border border-neutral-200 bg-white px-3 text-xs font-bold text-neutral-900">Ver financeiro</Link>
+                  {canSeeFinance ? <Link href="/dashboard/financeiro" className="inline-flex h-9 items-center rounded-lg border border-neutral-200 bg-white px-3 text-xs font-bold text-neutral-900">Ver financeiro</Link> : null}
                 </div>
               </div>
             </Notice>
@@ -207,12 +210,12 @@ export default async function DashboardPage({ searchParams }) {
           <Card>
             <div className="flex items-center gap-2"><ShieldCheck size={20} className="text-[var(--clinic-primary)]" /><h2 className="font-semibold">Plano e acesso</h2></div>
             <p className="mt-4 text-2xl font-semibold">{plan.nome || activeClinic.plano}</p>
-            <p className="mt-1 text-sm text-neutral-500">{formatMoney(plan.preco_mensal)}/mês - {activeClinic.status}</p>
+            <p className="mt-1 text-sm text-neutral-500">{canSeeFinance ? `${formatMoney(plan.preco_mensal)}/mês - ` : ""}{activeClinic.status}</p>
             <p className="mt-4 rounded-lg bg-neutral-50 px-3 py-2 text-sm leading-6 text-neutral-600">{billingState.message}</p>
           </Card>
         </div>
 
-        <div className="mt-6 grid min-w-0 gap-4 lg:grid-cols-3">
+        {canSeeFinance ? <div className="mt-6 grid min-w-0 gap-4 lg:grid-cols-3">
           {financeCards.map((card) => {
             const Icon = card.icon;
             return (
@@ -228,10 +231,10 @@ export default async function DashboardPage({ searchParams }) {
               </Card>
             );
           })}
-        </div>
+        </div> : null}
 
-        <div className="mt-6 grid min-w-0 gap-6 2xl:grid-cols-[minmax(0,1fr)_360px]">
-          <Card className="premium-panel-dark min-w-0 overflow-hidden">
+        <div className={`mt-6 grid min-w-0 gap-6 ${canSeeFinance ? "2xl:grid-cols-[minmax(0,1fr)_360px]" : ""}`}>
+          {canSeeFinance ? <Card className="premium-panel-dark min-w-0 overflow-hidden">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--clinic-accent)_72%,white)]">Faturamento</p>
@@ -263,16 +266,18 @@ export default async function DashboardPage({ searchParams }) {
               <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-white/20" /> Previsto</span>
               <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-[var(--clinic-accent)]" /> Recebido</span>
             </div>
-          </Card>
+          </Card> : null}
 
-          <aside className="min-w-0 space-y-6">
+          <aside className={canSeeFinance ? "min-w-0 space-y-6" : "grid min-w-0 gap-6 lg:grid-cols-2"}>
             <Card>
               <CreditCard size={24} className="text-[var(--clinic-primary)]" />
               <h2 className="mt-4 text-lg font-semibold">Resumo de hoje</h2>
               <div className="mt-4 space-y-3 text-sm text-neutral-600">
                 <p className="flex justify-between"><span>Atendimentos</span><strong className="text-neutral-950">{hoje.length}</strong></p>
-                <p className="flex justify-between"><span>Previsto</span><strong className="text-neutral-950">{formatMoney(faturamentoHoje)}</strong></p>
-                <p className="flex justify-between"><span>Recebido</span><strong className="text-neutral-950">{formatMoney(recebidoHoje)}</strong></p>
+                {canSeeFinance ? <>
+                  <p className="flex justify-between"><span>Previsto</span><strong className="text-neutral-950">{formatMoney(faturamentoHoje)}</strong></p>
+                  <p className="flex justify-between"><span>Recebido</span><strong className="text-neutral-950">{formatMoney(recebidoHoje)}</strong></p>
+                </> : null}
                 <p className="flex justify-between"><span>Faltas</span><strong className="text-neutral-950">{faltasHoje}</strong></p>
               </div>
             </Card>
@@ -300,7 +305,7 @@ export default async function DashboardPage({ searchParams }) {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><h2 className="text-lg font-semibold">Próximos agendamentos</h2><Link href="/dashboard/agenda" className="text-sm font-semibold text-[var(--clinic-primary)]">Abrir agenda</Link></div>
             <div className="mt-4 space-y-3">
               {proximos.length === 0 ? (
-                <EmptyState title="Agenda livre nos próximos horários" description="Cadastre um atendimento para demonstrar status, WhatsApp rápido, faturamento previsto e filtro por profissional." action={<Link href="/dashboard/agenda" className="inline-flex h-10 items-center rounded-lg bg-[var(--clinic-primary)] px-4 text-sm font-semibold text-white">Criar agendamento</Link>} />
+                <EmptyState title="Agenda livre nos próximos horários" description="Cadastre um atendimento para demonstrar status, WhatsApp rápido e filtro por profissional." action={<Link href="/dashboard/agenda" className="inline-flex h-10 items-center rounded-lg bg-[var(--clinic-primary)] px-4 text-sm font-semibold text-white">Criar agendamento</Link>} />
               ) : proximos.map((item) => (
                 <div key={item.id} className="rounded-lg border border-neutral-200 p-4">
                   <div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{item.clientes?.nome || `${terminology.cliente} não informado`}</p><p className="mt-1 text-sm text-neutral-600">{item.procedimentos?.nome || `${terminology.procedimento} não informado`}</p></div><span className="rounded-full bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)] px-3 py-1 text-xs font-bold uppercase text-[var(--clinic-primary)]">{item.status}</span></div>

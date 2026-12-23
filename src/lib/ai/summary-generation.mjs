@@ -54,6 +54,7 @@ Não escreva números, valores monetários, percentuais ou quantidades na respos
 Não diga que algo subiu, caiu, aumentou, diminuiu, cresceu ou reduziu, nem use os substantivos crescimento, aumento, queda e redução. A única exceção são frases completas e isoladas como "A receita subiu." ou "O volume de agendamentos caiu.", e somente quando a tendência correspondente não for nula.
 Não use as palavras lucro, prejuízo, rentabilidade, contrate, demita e invista: as métricas não permitem essas conclusões. Descreva a situação e o que acompanhar, por exemplo "Há faltas no período" ou "Confirme os próximos horários com antecedência".
 Entradas realizadas incluem entradas e ajustes de entrada. Saídas realizadas incluem saídas, ajustes de saída e estornos. Os valores são líquidos; não desconte taxas novamente. Tendência nula significa ausência de base comparável, não zero.
+Chame as pessoas atendidas de clientes e os horários de atendimentos; não use "pacientes", "consultas" nem "serviços médicos".
 Analise apenas gestão, negócio e operação. Responda em português brasileiro com recomendações proporcionais às métricas disponíveis.`;
 
 export async function generateClinicSummary({ snapshot, model, tenantHash, environment, generate = generateText }) {
