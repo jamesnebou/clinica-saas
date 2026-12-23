@@ -1,5 +1,6 @@
 import { generateText, Output } from "ai";
 import { z } from "zod";
+import { generationRetryOptions } from "./generation-retry.mjs";
 import { classifyAiGenerationError } from "./summary-error-diagnostics.mjs";
 import { keepSafeClinicSummary } from "./summary-output-policy.mjs";
 
@@ -68,7 +69,7 @@ export async function generateClinicSummary({ snapshot, model, tenantHash, envir
       prompt: `Analise somente estas metricas agregadas.\n${JSON.stringify(payload)}`,
       output: Output.object({ schema: clinicSummarySchema }),
       maxOutputTokens: 1000,
-      maxRetries: 0,
+      ...generationRetryOptions(),
       providerOptions: { gateway: { user: tenantHash, tags: ["feature:clinic-summary", `environment:${environment || "local"}`, `tenant:${tenantHash.slice(0, 12)}`] } },
     });
     const parsed = clinicSummarySchema.safeParse(result.output);

@@ -2,6 +2,7 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 import { assertChatNumbersGrounded, formatFact } from "./chat-facts.mjs";
 import { containsPersonalData } from "./chat-privacy.mjs";
+import { generationRetryOptions } from "./generation-retry.mjs";
 import { classifyAiGenerationError } from "./summary-error-diagnostics.mjs";
 
 export const chatReplySchema = z.strictObject({
@@ -65,7 +66,7 @@ export async function generateChatReply({ question, history = [], context, facts
       prompt: JSON.stringify({ contexto: context, historico: history, pergunta: question }),
       output: Output.object({ schema: chatReplySchema }),
       maxOutputTokens: 900,
-      maxRetries: 0,
+      ...generationRetryOptions(),
       providerOptions: { gateway: { user: tenantHash, tags: ["feature:clinic-chat", `environment:${environment || "local"}`, `tenant:${tenantHash.slice(0, 12)}`] } },
     });
     const reply = chatReplySchema.parse(result.output);

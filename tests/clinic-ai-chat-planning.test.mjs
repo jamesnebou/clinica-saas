@@ -106,7 +106,8 @@ test("generator makes one call, reports only metadata and rejects unsafe text", 
   const run = (output) => generateChatReply({ question: "Pergunta", context: {}, facts, tokens: { prof_1: "Lia" }, model: "test/model", tenantHash: "opaque-hash", environment: "test",
     generate: async (options) => { calls.push(options); if (output instanceof Error) throw output; return { output, usage: {} }; } });
   assert.equal((await run({ message: "{{prof_1}} faz parte da equipe.", facts: [], screen: null })).message, "{{prof_1}} faz parte da equipe.");
-  assert.equal(calls[0].maxRetries, 0);
+  assert.equal(calls[0].maxRetries, 2);
+  assert.ok(calls[0].abortSignal instanceof AbortSignal);
   assert.equal(calls[0].providerOptions.gateway.user, "opaque-hash");
   for (const message of ["Foram 999 agendamentos.", "Ligue para 77 99999-1234.", "Escreva para x@example.invalid", "Tome dipirona.", "{{segredo}}"]) {
     await assert.rejects(run({ message, facts: [], screen: null }), /AI_UNSAFE_OUTPUT/, message);
