@@ -1,18 +1,11 @@
 import { z } from "zod";
+import { chatPeriodKeys, explicitChatPeriodKey } from "./chat-periods.mjs";
 
 export const chatIntentSchema = z.enum(["overview", "agenda", "agenda_details", "finance", "absences", "customers", "trends"]);
-export const chatMetricLabels = {
-  entries: "Entradas realizadas", exits: "Saídas realizadas", appointments: "Agendamentos", completed: "Concluídos",
-  confirmed: "Confirmados", upcoming: "Próximos", customers: "Clientes", new_customers: "Novos no período",
-  no_shows: "Faltas", cancellations: "Cancelamentos",
-};
 export const chatMemorySchema = z.strictObject({
   scopeKey: z.string().regex(/^[a-f0-9]{64}$/),
-  intent: chatIntentSchema,
-  days: z.union([z.literal(7), z.literal(30)]),
-  metric: z.enum(Object.values(chatMetricLabels)).nullable(),
-  objective: z.enum(["analyze", "explain", "compare", "improve"]),
-  periodKey: z.enum(["today", "yesterday", "tomorrow", "this_week", "last_week", "this_month", "last_month", "last_7_days", "last_30_days"]).optional(),
+  periodKey: z.enum(chatPeriodKeys).nullable(),
+  turns: z.array(z.strictObject({ question: z.string().min(1).max(400), answer: z.string().min(1).max(900) })).max(3),
 });
 export const chatRequestSchema = z.strictObject({
   question: z.string().trim().min(2).max(400),
@@ -35,14 +28,14 @@ function normalize(value) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-export function ambiguousPhysicalMovement(question) {
+function ambiguousPhysicalMovement(question) {
   const text = normalize(question);
   return /\b(?:entrou|entraram|saiu|sairam)\b/.test(text)
     && /\b(?:clientes?|pessoas?|profissiona\w*|produtos?|agenda|agend\w*|clinica)\b/.test(text)
     && !/\b(?:dinheiro|valor|receita\w*|despesa\w*|financeir\w*)\b/.test(text);
 }
 
-export function explicitFinancialMovement(question) {
+function explicitFinancialMovement(question) {
   const text = normalize(question);
   const amountQuestion = /\bquanto\s+(?:entrou|saiu|recebi|gastei)\b/.test(text);
   const nonFinancialSubject = ambiguousPhysicalMovement(question);
@@ -98,41 +91,22 @@ export function classifyManagementQuestion(question, lastIntent = null) {
     : { intent: null, followUp: false, message: AVAILABLE };
 }
 
-export function confirmedChatMetrics(payload, intent) {
-  const metric = (label, value, kind = "count") => ({ label, value, kind });
-  const agenda = [metric("Agendamentos", payload.agenda.total), metric("Concluídos", payload.agenda.completed),
-    metric("Confirmados", payload.agenda.confirmed), metric("Próximos", payload.agenda.upcoming)];
-  const finance = [metric("Entradas realizadas", payload.finance.realizedEntries, "currency"),
-    metric("Saídas realizadas", payload.finance.realizedExits, "currency")];
-  const absences = [metric("Faltas", payload.agenda.noShows), metric("Cancelamentos", payload.agenda.canceled)];
-  if (payload.trends.noShowRatePercent !== null) absences.push(metric("Taxa de faltas", payload.trends.noShowRatePercent, "percent"));
-  const customers = [metric("Clientes", payload.customers.total), metric("Novos no período", payload.customers.newInPeriod)];
-  const trends = [];
-  if (payload.trends.appointmentsPercent !== null) trends.push(metric("Variação de agendamentos", payload.trends.appointmentsPercent, "percent"));
-  if (payload.trends.receivedPercent !== null) trends.push(metric("Variação de entradas", payload.trends.receivedPercent, "percent"));
-  return ({ overview: [...agenda.slice(0, 1), ...finance, ...customers.slice(1)], agenda, finance, absences, customers, trends })[intent];
-}
-
-export function directChatMetrics(question, intent, metrics) {
+// Lista ou contagem de horários de dias específicos: respondida pelo servidor, sem enviar nomes ao modelo.
+export function wantsAgendaDetails(question, lastIntent = null, agendaContext = null) {
   const text = normalize(question);
-  if (!/\b(?:quanto|quantos|quantas|qual\s+(?:o|a)\s+(?:total|valor|numero|quantidade))\b/.test(text)
-    || /\b(?:porque|por\s+que|explique|analise|compare|tendencia)\b/.test(text)) return null;
-  if (intent === "finance") {
-    const movement = explicitFinancialMovement(question);
-    const entry = movement.entries || /\b(?:entrada\w*|receita\w*|receb\w*|fatur\w*)\b/.test(text);
-    const exit = movement.exits || /\b(?:saida\w*|despesa\w*)\b/.test(text);
-    return metrics.filter((item) => (!entry && !exit) || entry && item.label === "Entradas realizadas" || exit && item.label === "Saídas realizadas");
+  if (/\b(?:quanto\s+(?:fatur\w*|entrou|saiu|recebi|gastei)|financeir\w*|fatur\w*|receita\w*|despesa\w*|funcionamento|expediente|abre|fecha|preco\w*)\b/.test(text)
+    || /\b(?:concluid\w*|cancel\w*|falt\w*|compar\w*|por\s?que|analis\w*|nov[oa]s?|cadastrad\w*|mais\s+clientes|atra\w*|consegu\w*|aument\w*|melhor\w*)\b/.test(text)) return false;
+  const period = explicitChatPeriodKey(question);
+  if (["this_month", "last_month", "last_week", "last_7_days", "last_30_days"].includes(period)) return false;
+  const records = /\b(?:quais|quem|mostr\w*|list\w*|primeir\w*)\b/.test(text);
+  const dated = /\b(?:hoje|amanha|ontem|dia\s+seguinte|\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})\b/.test(text);
+  const week = period === "this_week" || /\b(?:semana\s+que\s+vem|proxima\s+semana)\b/.test(text);
+  const subject = /\b(?:agenda|agendad\w*|agendament\w*|atendiment\w*|horarios?)\b/.test(text);
+  if (agendaContext && lastIntent === "agenda_details") {
+    if (/^e\s+(?:hoje|amanha|ontem|depois\s+de\s+amanha|(?:n?esta|essa)\s+semana|(?:a\s+|na\s+)?(?:proxima\s+semana|semana\s+que\s+vem))\W*$/.test(text)
+      || /\b(?:quais\s+sao\s+(?:eles|elas|esses|essas)|quem\s+sao|desses|dessas|deles|delas|dia\s+seguinte|os\s+confirmados)\b/.test(text)) return true;
   }
-  if (intent === "agenda") {
-    const label = /confirmad\w*/.test(text) ? "Confirmados" : /concluid\w*/.test(text) ? "Concluídos"
-      : /proxim\w*/.test(text) ? "Próximos" : "Agendamentos";
-    return metrics.filter((item) => item.label === label);
-  }
-  if (intent === "customers") return metrics.filter((item) => item.label === (/nov\w*/.test(text) ? "Novos no período" : "Clientes"));
-  if (intent === "absences") {
-    const absence = /falta\w*/.test(text);
-    const canceled = /cancel\w*/.test(text);
-    return metrics.filter((item) => (!absence && !canceled) || absence && item.label === "Faltas" || canceled && item.label === "Cancelamentos");
-  }
-  return null;
+  if (dated) return subject || /\b(?:clientes?|quem|alguem|marcad\w*)\b/.test(text) || records && /\bprocedimentos?\b/.test(text);
+  if (week) return records && (subject || /\b(?:clientes?|quem)\b/.test(text));
+  return records && /\b(?:agendamentos|atendimentos|proximos?\s+(?:horarios?|clientes?)|agendad\w*|primeir\w*\s+(?:horario|cliente))\b/.test(text);
 }

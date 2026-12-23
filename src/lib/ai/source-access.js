@@ -13,8 +13,10 @@ export async function createClinicAiSourceGuard({ context, clinic, supabase }) {
   if (error || !Array.isArray(overrides)) return () => false;
   const plan = await getClinicPlan(context.activeClinic, { strict: true });
   const capabilities = await getClinicCapabilities({ clinic: context.activeClinic, plan, overrides, client: supabase, strict: true });
-  return (sources) => Array.isArray(sources) && sources.length > 0 && sources.every((section) =>
-    AI_SOURCE_SECTIONS.has(section)
-      && canAccessSection(membership.papel, section, membership)
-      && sectionHasCapability(section, capabilities.effective));
+  const canOpen = (section) => canAccessSection(membership.papel, section, membership) && sectionHasCapability(section, capabilities.effective);
+  const guard = (sources) => Array.isArray(sources) && sources.length > 0
+    && sources.every((section) => AI_SOURCE_SECTIONS.has(section) && canOpen(section));
+  // Telas citadas no guia de uso; não libera leitura de dados.
+  guard.canOpen = canOpen;
+  return guard;
 }

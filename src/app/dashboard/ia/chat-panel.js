@@ -1,19 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp, Bot, LoaderCircle, RotateCcw, Sparkles } from "lucide-react";
 import { useClinicAiConversationMemory } from "./conversation-memory";
 
 const suggestions = [
-  "Analisar meu desempenho",
-  "Entender meu financeiro",
-  "Analisar meus agendamentos",
-  "Verificar faltas e cancelamentos",
-  "Entender o crescimento de clientes",
+  "Como foi meu mês até agora?",
+  "Quem eu atendo hoje?",
+  "Quanto entrou e saiu neste período?",
+  "Como cadastro um novo cliente?",
+  "O que posso melhorar na minha clínica?",
 ];
 const errors = {
   AI_FORBIDDEN: "Sua sessão ou permissão mudou. Entre novamente para continuar.",
-  AI_RATE_LIMITED: "O limite de análises foi atingido. Tente novamente mais tarde.",
+  AI_RATE_LIMITED: "O limite diário de perguntas foi atingido. Tente novamente mais tarde.",
   AI_NOT_CONFIGURED: "IA ainda não configurada neste ambiente.",
   AI_INVALID_REQUEST: "Revise a pergunta e tente novamente.",
   AI_UNAVAILABLE: "Não foi possível responder agora. Tente novamente mais tarde.",
@@ -54,12 +55,6 @@ function Indicator({ metric }) {
   </div>;
 }
 
-function AnalysisSection({ title, items }) {
-  if (!items?.length) return null;
-  return <section className="mt-5"><h3 className="font-semibold text-neutral-950">{title}</h3>
-    <ul className="mt-1 list-disc space-y-1 pl-5">{items.map((item, index) => <li key={index}>{item}</li>)}</ul></section>;
-}
-
 function ChatMessage({ message, onMore }) {
   if (message.role === "user") return (
     <div className="flex justify-end">
@@ -70,26 +65,13 @@ function ChatMessage({ message, onMore }) {
     <div className="flex gap-3">
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--clinic-primary)] text-white"><Bot size={17} /></div>
       <div className="min-w-0 max-w-3xl flex-1 text-sm leading-6 text-neutral-800">
-        {message.agenda ? <AgendaAnswer message={message} onMore={onMore} /> : message.local ? <p className="pt-1">{message.text}</p> : <>
-          <p className="font-semibold text-neutral-950">Indicadores confirmados</p>
-          {message.period?.label ? <p className="mt-1 text-xs text-neutral-500">{message.period.label}</p> : null}
-          {message.confirmed.length ? <dl className="mt-2 max-w-xl">{message.confirmed.map((metric) => <Indicator key={metric.label} metric={metric} />)}</dl>
-            : <p className="mt-2 text-neutral-600">Não há base comparável para este indicador no período.</p>}
-          {message.analysis ? <><p className="mt-5 font-semibold text-neutral-950">Resumo executivo</p>
-            <p className="mt-1 whitespace-pre-wrap">{message.analysis.executiveSummary}</p>
-            <AnalysisSection title="Pontos positivos" items={message.analysis.positives} />
-            <AnalysisSection title="Pontos de atenção" items={message.analysis.attention} />
-            <AnalysisSection title="Oportunidades" items={message.analysis.opportunities} />
-            <AnalysisSection title="Indicadores a acompanhar" items={message.analysis.watch} />
-          </> : null}
-          {message.interpretation ? <><p className="mt-5 font-semibold text-neutral-950">Interpretação</p>
-            <p className="mt-1 whitespace-pre-wrap">{message.interpretation}</p></> : null}
-          {message.notice ? <p className="mt-3 text-amber-800">{message.notice}</p> : null}
-          {message.nextSteps.length ? <>
-            <p className="mt-5 font-semibold text-neutral-950">Próximos passos</p>
-            <ul className="mt-1 list-disc space-y-1 pl-5">{message.nextSteps.map((step, index) => <li key={index}>{step}</li>)}</ul>
-          </> : null}
-          <AnalysisSection title="Para aprofundar" items={message.analysis?.followUps} />
+        {message.agenda ? <AgendaAnswer message={message} onMore={onMore} /> : <>
+          <p className="whitespace-pre-wrap pt-1">{message.text}</p>
+          {message.confirmed?.length ? <div className="mt-4 max-w-xl rounded-md border border-neutral-200 bg-white px-3 py-2">
+            <p className="text-xs font-semibold text-neutral-500">Números do sistema{message.period?.label ? ` · ${message.period.label}` : ""}</p>
+            <dl className="mt-1">{message.confirmed.map((metric) => <Indicator key={metric.label} metric={metric} />)}</dl>
+          </div> : null}
+          {message.screen ? <Link href={message.screen.href} className="mt-3 inline-block text-sm font-semibold text-[var(--clinic-primary)] hover:underline">Abrir {message.screen.label}</Link> : null}
         </>}
       </div>
     </div>
@@ -263,7 +245,7 @@ export function ClinicChatPanel({ scopeKey }) {
     if (requestRef.current || privacyLockedRef.current) return;
     const question = (agendaPage ? "Me mostre mais desses agendamentos" : typeof suggestion === "string" ? suggestion : draft).trim();
     if (question.length < 2 || question.length > 400) {
-      setError("Escreva uma pergunta de até 400 caracteres.");
+      setError("Escreva uma pergunta com 2 a 400 caracteres.");
       return;
     }
     const controller = new AbortController();
@@ -286,22 +268,21 @@ export function ClinicChatPanel({ scopeKey }) {
         failure.status = response.status;
         throw failure;
       }
-      if (!["local", "analysis", "agenda_details"].includes(payload?.type)) throw new Error("AI_UNAVAILABLE");
-      if (payload.type === "analysis" && (!Array.isArray(payload.confirmed) || !Array.isArray(payload.nextSteps) || typeof payload.interpretation !== "string")) throw new Error("AI_UNAVAILABLE");
+      if (!["local", "answer", "agenda_details"].includes(payload?.type)) throw new Error("AI_UNAVAILABLE");
+      if (payload.type === "answer" && (!Array.isArray(payload.confirmed) || typeof payload.message !== "string")) throw new Error("AI_UNAVAILABLE");
       if (payload.type === "local" && typeof payload.message !== "string") throw new Error("AI_UNAVAILABLE");
       if (payload.type === "agenda_details" && (!Array.isArray(payload.days) || !Array.isArray(payload.appointments) || !payload.agendaContext)) throw new Error("AI_UNAVAILABLE");
       if (isCurrent()) {
         lastIntentRef.current = payload.lastIntent || null;
         agendaContextRef.current = payload.type === "agenda_details" ? payload.agendaContext : null;
-        if (payload.type !== "local" || payload.memory) memoryRef.current = payload.memory || null;
+        if (payload.memory) memoryRef.current = payload.memory;
         if (Array.isArray(payload.sources)) usedSourcesRef.current = [...new Set([...usedSourcesRef.current, ...payload.sources])];
         if (agendaPage) setMessages((current) => current.map((item, index) => index === current.length - 1 && item.agenda
           ? { ...item, appointments: [...item.appointments, ...payload.appointments], hasMore: payload.hasMore, page: payload.page } : item));
         else setMessages((current) => [...current.slice(-11), { id: ++messageIdRef.current, role: "assistant",
           ...(payload.type === "local" ? { local: true, text: payload.message }
             : payload.type === "agenda_details" ? { agenda: true, ...payload }
-              : { local: false, period: payload.period, confirmed: payload.confirmed, interpretation: payload.interpretation, nextSteps: payload.nextSteps,
-                analysis: payload.analysis || null, notice: payload.notice || null }) }]);
+              : { local: !payload.sources?.length, text: payload.message, confirmed: payload.confirmed, period: payload.period || null, screen: payload.screen || null }) }]);
       }
     } catch (cause) {
       if (isCurrent()) {
@@ -322,7 +303,7 @@ export function ClinicChatPanel({ scopeKey }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-4">
         <div className="flex items-center gap-3">
           <Sparkles size={18} className="text-[var(--clinic-primary)]" />
-          <span className="text-sm font-semibold text-neutral-900">Conversa de gestão</span>
+          <span className="text-sm font-semibold text-neutral-900">Conversa</span>
           <span className="text-xs text-neutral-500">Últimos {days} dias</span>
         </div>
         <button type="button" onClick={clearConversation} disabled={privacyLocked} className="inline-flex h-9 items-center gap-2 rounded-md border border-neutral-300 px-3 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
@@ -332,13 +313,13 @@ export function ClinicChatPanel({ scopeKey }) {
 
       <div role="log" aria-label="Conversa com NexaWi IA" aria-live="polite" className="max-h-[52vh] min-h-[280px] space-y-6 overflow-y-auto py-6 pr-1 sm:min-h-[360px]">
         {privacyLocked ? <p className="text-sm text-neutral-600">Verificando sua sessão...</p> : visibleMessages.length === 0 ? <div className="max-w-2xl py-4">
-          <h2 className="text-lg font-bold text-neutral-950">Como posso ajudar na gestão hoje?</h2>
-          <p className="mt-2 text-sm leading-6 text-neutral-600">Converse sobre agenda, financeiro, clientes e tendências com base nos indicadores disponíveis.</p>
+          <h2 className="text-lg font-bold text-neutral-950">Como posso ajudar hoje?</h2>
+          <p className="mt-2 text-sm leading-6 text-neutral-600">Pergunte sobre a sua clínica ou sobre como usar o sistema. Para sua segurança, não escreva CPF, telefone ou informações de saúde de clientes.</p>
           <div className="mt-6 flex flex-wrap gap-2">{suggestions.map((suggestion) => <button key={suggestion} type="button" disabled={loading} onClick={() => submit(suggestion)}
             className="rounded-md border border-neutral-300 bg-white px-3 py-2 text-left text-xs font-medium text-neutral-700 hover:border-[var(--clinic-primary)] hover:text-neutral-950 disabled:opacity-60">{suggestion}</button>)}</div>
         </div> : visibleMessages.map((message, index) => <ChatMessage key={message.id} message={message}
           onMore={index === visibleMessages.length - 1 ? () => submit(null, message.page + 1) : undefined} />)}
-        {loading && !privacyLocked ? <div className="flex items-center gap-2 text-sm text-neutral-500"><LoaderCircle size={17} className="animate-spin" /> Consultando dados...</div> : null}
+        {loading && !privacyLocked ? <div className="flex items-center gap-2 text-sm text-neutral-500"><LoaderCircle size={17} className="animate-spin" /> Pensando na resposta...</div> : null}
         <div ref={endRef} />
       </div>
 
@@ -350,7 +331,7 @@ export function ClinicChatPanel({ scopeKey }) {
             className={`h-9 min-w-18 px-3 text-xs font-semibold disabled:opacity-60 ${days === value ? "bg-[var(--clinic-primary)] text-white" : "bg-white text-neutral-700 hover:bg-neutral-50"}`}>{value} dias</button>)}
         </div>
         <div className="flex items-end gap-2 rounded-md border border-neutral-300 bg-white p-2 focus-within:border-[var(--clinic-primary)]">
-          <textarea aria-label="Pergunta para NexaWi IA" placeholder="Pergunte sobre os resultados da sua clínica..." value={draft} maxLength={400} disabled={loading}
+          <textarea aria-label="Pergunta para NexaWi IA" placeholder="Pergunte sobre a clínica ou sobre o sistema..." value={draft} maxLength={400} disabled={loading}
             onChange={(event) => setDraft(event.target.value.slice(0, 400))}
             onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); submit(); } }}
             rows={2} className="min-h-16 min-w-0 flex-1 resize-y bg-transparent px-2 py-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 disabled:opacity-60" />

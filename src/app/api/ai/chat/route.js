@@ -3,8 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { canUseClinicAi } from "@/lib/ai/access.mjs";
 import { getClinicSummarySnapshot } from "@/lib/ai/clinic-summary-data";
 import { runClinicChat } from "@/lib/ai/chat-flow.mjs";
-import { generateClinicChatAnswer } from "@/lib/ai/chat-generation.mjs";
-import { planClinicChat } from "@/lib/ai/chat-planner.mjs";
+import { generateChatReply } from "@/lib/ai/chat-reply.mjs";
+import { getClinicChatCatalog } from "@/lib/ai/chat-catalog.mjs";
 import { getClinicAgendaDetails } from "@/lib/ai/agenda-details.mjs";
 import { createClinicAiSourceGuard } from "@/lib/ai/source-access";
 import { consumePublicRateLimit, hashPublicRateLimitValue, noStoreJson } from "@/lib/security/public-antiabuse";
@@ -19,12 +19,13 @@ export async function POST(request) {
   if (!context.user) return noStoreJson({ error: "AI_FORBIDDEN" }, { status: 401 });
   const clinic = await resolveClinicPlanEntitlements(context);
   if (!canUseClinicAi(context, clinic)) return noStoreJson({ error: "AI_FORBIDDEN" }, { status: 403 });
-  const body = await readBoundedJson(request, 1600);
+  const body = await readBoundedJson(request, 10000);
   if (!body.ok) return noStoreJson({ error: "AI_INVALID_REQUEST" }, { status: body.status });
   try {
     const supabase = await createClient();
     let guardPromise;
-    const sourcesAllowed = async (sources) => (await (guardPromise ||= createClinicAiSourceGuard({ context, clinic, supabase })))(sources);
+    const guard = () => (guardPromise ||= createClinicAiSourceGuard({ context, clinic, supabase }));
+    const sourcesAllowed = async (sources) => (await guard())(sources);
     const result = await runClinicChat({
       body: body.value,
       clinic,
@@ -33,12 +34,11 @@ export async function POST(request) {
       model: process.env.AI_GATEWAY_MODEL?.trim(),
       limiter: (clinicId) => consumePublicRateLimit({ scope: "ai_summary", headers: request.headers, tenantId: clinicId, target: clinicId }),
       snapshot: async (currentClinic, periodKey, sources) => getClinicSummarySnapshot({ supabase, clinic: currentClinic, days: periodKey, sources }),
-      planner: ({ question, previous, model }) => planClinicChat({ question, previous, model,
-        tenantHash: hashPublicRateLimitValue("ai:clinic", clinic.id), environment: process.env.VERCEL_ENV || process.env.NODE_ENV }),
-      agendaAllowed: () => sourcesAllowed(["agenda"]),
+      catalogLookup: (currentClinic, sources) => getClinicChatCatalog({ supabase, clinic: currentClinic, sources }),
       sourcesAllowed,
+      canOpen: async () => (await guard()).canOpen || (() => false),
       agendaLookup: (currentClinic, agendaRequest, page) => getClinicAgendaDetails({ supabase, clinic: context.activeClinic.id === currentClinic.id ? context.activeClinic : null, request: agendaRequest, page }),
-      generate: ({ payload, intent, followUp, focus, days, model }) => generateClinicChatAnswer({ payload, intent, followUp, focus, days, model,
+      generate: (args) => generateChatReply({ ...args,
         tenantHash: hashPublicRateLimitValue("ai:clinic", clinic.id),
         environment: process.env.VERCEL_ENV || process.env.NODE_ENV }),
     });

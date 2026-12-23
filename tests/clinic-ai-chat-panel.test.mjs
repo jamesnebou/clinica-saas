@@ -88,6 +88,7 @@ function createChat(scopeKey = "user-a:clinic-a", memory = { read: () => null, s
       if (specifier === "react") return react;
       if (specifier === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "fragment" };
       if (specifier === "lucide-react") return Object.fromEntries(["ArrowUp", "Bot", "LoaderCircle", "RotateCcw", "Sparkles"].map((name) => [name, name]));
+      if (specifier === "next/link") return { __esModule: true, default: "a" };
       if (specifier === "./conversation-memory") return { useClinicAiConversationMemory: () => memory };
       throw new Error(`Unexpected import: ${specifier}`);
     },
@@ -126,25 +127,30 @@ async function finish(chat, index, body, status = 200) {
   chat.render();
 }
 
-const analysis = { type: "analysis", intent: "agenda", lastIntent: "agenda", sources: ["agenda"], confirmed: [{ label: "Agendamentos", value: 12, kind: "count" }],
-  interpretation: "Acompanhe a agenda.", nextSteps: ["Revisar horários disponíveis."] };
+const memory = { scopeKey: "a".repeat(64), periodKey: "last_30_days", turns: [{ question: "Como foi meu mês até agora?", answer: "Acompanhe a agenda." }] };
+const analysis = { type: "answer", lastIntent: null, sources: ["agenda"], confirmed: [{ label: "Agendamentos", value: 12, kind: "count" }],
+  message: "Acompanhe a agenda.", period: { key: "last_30_days", label: "Últimos 30 dias" }, screen: { label: "Agenda", href: "/dashboard/agenda" }, memory };
 const agenda = { type: "agenda_details", lastIntent: "agenda_details", sources: ["agenda"], period: { startDate: "2026-11-04", endDate: "2026-11-05" },
   agendaContext: { startDate: "2026-11-04", endDate: "2026-11-05", status: null, mode: "list" },
   days: [{ date: "2026-11-04", label: "Hoje", total: 1 }, { date: "2026-11-05", label: "Amanhã", total: 1 }],
   appointments: [{ date: "2026-11-04", time: "09:00", client: "Ana Silva", procedures: ["Limpeza"], professional: "Lia", status: "agendado" }],
   total: 2, hasMore: true, page: 0, mode: "list" };
 
-test("detailed analysis renders only populated sections", async () => {
+test("answer renders text, confirmed numbers and a link to the screen; how-to answers show only the text", async () => {
   const chat = createChat();
-  const action = chat.button("Analisar meus agendamentos").props.onClick();
-  await finish(chat, 0, { ...analysis, interpretation: "Interpretação fundamentada.", analysis: {
-    executiveSummary: "Agenda sob acompanhamento.", positives: ["Atendimentos concluídos."], attention: [],
-    opportunities: [], watch: ["Confirmações."], followUps: ["Deseja detalhar?"],
-  } });
+  const action = chat.button("Como foi meu mês até agora?").props.onClick();
+  await finish(chat, 0, analysis);
   await action;
-  assert.match(chat.text, /Resumo executivo|Pontos positivos|Indicadores a acompanhar|Para aprofundar/);
-  assert.doesNotMatch(chat.text, /Pontos de atenção|Oportunidades/);
+  assert.match(chat.text, /Acompanhe a agenda\..*Números do sistema · Últimos 30 dias.*Agendamentos12/);
+  assert.equal(chat.find((node) => node.type === "a").props.href, "/dashboard/agenda");
   chat.unmount();
+  const guide = createChat();
+  const ask = guide.button("Como cadastro um novo cliente?").props.onClick();
+  await finish(guide, 0, { ...analysis, message: "Preencha o cadastro e salve.", confirmed: [], period: null, screen: null, sources: [] });
+  await ask;
+  assert.match(guide.text, /Preencha o cadastro/);
+  assert.doesNotMatch(guide.text, /Números do sistema|Abrir /);
+  guide.unmount();
 });
 
 test("agenda answer shows days and paginates without model text or client-provided IDs", async () => {
@@ -175,7 +181,7 @@ test("agenda answer shows days and paginates without model text or client-provid
 test("suggestion sends manually, renders confirmed metrics and keeps temporary history for follow-up", async () => {
   const chat = createChat();
   assert.equal(chat.requests.length, 0);
-  const first = chat.button("Analisar meus agendamentos").props.onClick();
+  const first = chat.button("Como foi meu mês até agora?").props.onClick();
   assert.equal(chat.requests.length, 1);
   assert.equal(chat.requests[0].url, "/api/ai/chat");
   assert.equal(JSON.parse(chat.requests[0].options.body).lastIntent, null);
@@ -193,17 +199,17 @@ test("suggestion sends manually, renders confirmed metrics and keeps temporary h
   const second = chat.find((node) => node.type === "textarea").props.onKeyDown({ key: "Enter", shiftKey: false, preventDefault() { prevented = true; } });
   assert.equal(prevented, true);
   assert.equal(chat.requests.length, 2);
-  assert.equal(JSON.parse(chat.requests[1].options.body).lastIntent, "agenda");
-  await finish(chat, 1, { ...analysis, interpretation: "Detalhamento limitado à agenda." });
+  assert.deepEqual(JSON.parse(chat.requests[1].options.body).memory, memory);
+  await finish(chat, 1, { ...analysis, message: "Detalhamento limitado à agenda." });
   await second;
   assert.match(chat.text, /Detalhamento limitado à agenda/);
-  assert.match(chat.text, /Analisar meus agendamentos/);
+  assert.match(chat.text, /Como foi meu mês até agora?/);
   chat.unmount();
 });
 
 test("new conversation and period change clear history without automatic generation", async () => {
   const chat = createChat();
-  const action = chat.button("Analisar meus agendamentos").props.onClick();
+  const action = chat.button("Como foi meu mês até agora?").props.onClick();
   await finish(chat, 0, analysis);
   await action;
   chat.button("Nova conversa").props.onClick();
@@ -213,7 +219,7 @@ test("new conversation and period change clear history without automatic generat
   chat.button("7 dias").props.onClick();
   chat.render();
   assert.equal(chat.requests.length, 1);
-  const next = chat.button("Analisar meus agendamentos").props.onClick();
+  const next = chat.button("Como foi meu mês até agora?").props.onClick();
   const sent = JSON.parse(chat.requests[1].options.body);
   assert.equal(sent.days, 7);
   assert.equal(sent.lastIntent, null);
@@ -225,14 +231,14 @@ test("new conversation and period change clear history without automatic generat
 test("authorization clears history while recoverable failures preserve it without leaking details", async () => {
   for (const failure of [401, 403, 503, "network", "partial"]) {
     const chat = createChat();
-    const first = chat.button("Analisar meus agendamentos").props.onClick();
+    const first = chat.button("Como foi meu mês até agora?").props.onClick();
     await finish(chat, 0, analysis);
     await first;
     chat.find((node) => node.type === "textarea").props.onChange({ target: { value: "Como vai a agenda?" } });
     chat.render();
     const retry = chat.button("Enviar pergunta").props.onClick();
     if (failure === "network") chat.requests[1].pending.reject(new Error("private-network-detail"));
-    else await finish(chat, 1, failure === "partial" ? { type: "analysis", confirmed: [] } : { error: failure === 403 ? "AI_FORBIDDEN" : "AI_UNAVAILABLE" }, failure === "partial" ? 200 : failure);
+    else await finish(chat, 1, failure === "partial" ? { type: "answer", confirmed: [] } : { error: failure === 403 ? "AI_FORBIDDEN" : "AI_UNAVAILABLE" }, failure === "partial" ? 200 : failure);
     await retry;
     chat.render();
     if (failure === 401 || failure === 403) assert.doesNotMatch(chat.text, /Acompanhe a agenda/);
@@ -245,7 +251,7 @@ test("authorization clears history while recoverable failures preserve it withou
 
 test("scope changes and stale responses cannot restore another tenant's messages", async () => {
   const chat = createChat();
-  const first = chat.button("Analisar meus agendamentos").props.onClick();
+  const first = chat.button("Como foi meu mês até agora?").props.onClick();
   await finish(chat, 0, analysis);
   await first;
   chat.find((node) => node.type === "textarea").props.onChange({ target: { value: "Explique melhor" } });
@@ -254,7 +260,7 @@ test("scope changes and stale responses cannot restore another tenant's messages
   chat.render("user-a:clinic-b");
   assert.doesNotMatch(chat.text, /Acompanhe a agenda/);
   assert.equal(chat.requests[1].options.signal.aborted, true);
-  await finish(chat, 1, { ...analysis, interpretation: "LATE_OLD_TENANT" });
+  await finish(chat, 1, { ...analysis, message: "LATE_OLD_TENANT" });
   await pending;
   assert.doesNotMatch(chat.text, /LATE_OLD_TENANT/);
   chat.render("user-b:clinic-b");
@@ -266,7 +272,7 @@ test("scope changes and stale responses cannot restore another tenant's messages
 test("tab switch and blur hide content until read-only session revalidation", async () => {
   for (const [hide, reveal] of [["visibilitychange", "visibilitychange"], ["pagehide", "pageshow"], ["blur", "focus"]]) {
     const chat = createChat();
-    const action = chat.button("Analisar meus agendamentos").props.onClick();
+    const action = chat.button("Como foi meu mês até agora?").props.onClick();
     await finish(chat, 0, analysis);
     await action;
     if (hide === "visibilitychange") chat.document.hidden = true;
@@ -290,7 +296,7 @@ test("tab switch and blur hide content until read-only session revalidation", as
 test("failed or changed-session revalidation erases sensitive history and context", async () => {
   for (const [body, status] of [[{ scopeKey: "user-b:clinic-b" }, 200], [{ error: "AI_FORBIDDEN" }, 403], [{ error: "AI_UNAVAILABLE" }, 503]]) {
     const chat = createChat();
-    const action = chat.button("Analisar meus agendamentos").props.onClick();
+    const action = chat.button("Como foi meu mês até agora?").props.onClick();
     await finish(chat, 0, analysis);
     await action;
     chat.window.dispatch("blur");
@@ -298,7 +304,7 @@ test("failed or changed-session revalidation erases sensitive history and contex
     chat.window.dispatch("focus");
     await finish(chat, 1, body, status);
     assert.doesNotMatch(chat.text, /Acompanhe a agenda/);
-    const next = chat.button("Analisar meus agendamentos").props.onClick();
+    const next = chat.button("Como foi meu mês até agora?").props.onClick();
     assert.equal(JSON.parse(chat.requests[2].options.body).lastIntent, null);
     await finish(chat, 2, analysis);
     await next;
@@ -308,7 +314,7 @@ test("failed or changed-session revalidation erases sensitive history and contex
 
 test("late chat and verification responses cannot reveal data after a focus or scope change", async () => {
   const chat = createChat();
-  const first = chat.button("Analisar meus agendamentos").props.onClick();
+  const first = chat.button("Como foi meu mês até agora?").props.onClick();
   chat.window.dispatch("blur");
   chat.render();
   assert.equal(chat.requests[0].options.signal.aborted, true);
@@ -316,7 +322,7 @@ test("late chat and verification responses cannot reveal data after a focus or s
   chat.render();
   chat.render("user-b:clinic-b");
   assert.equal(chat.requests[1].options.signal.aborted, true);
-  await finish(chat, 0, { ...analysis, interpretation: "LATE_PATIENT_DATA" });
+  await finish(chat, 0, { ...analysis, message: "LATE_PATIENT_DATA" });
   await first;
   await finish(chat, 1, { scopeKey: "user-a:clinic-a" });
   assert.doesNotMatch(chat.text, /LATE_PATIENT_DATA/);
@@ -325,7 +331,7 @@ test("late chat and verification responses cannot reveal data after a focus or s
 
 test("unmount aborts pending requests without updating state", async () => {
   const chat = createChat();
-  const pending = chat.button("Analisar meus agendamentos").props.onClick();
+  const pending = chat.button("Como foi meu mês até agora?").props.onClick();
   chat.unmount();
   assert.equal(chat.requests[0].options.signal.aborted, true);
   await finish(chat, 0, analysis);
@@ -335,7 +341,7 @@ test("unmount aborts pending requests without updating state", async () => {
 
 test("rapid duplicate send starts only one request", async () => {
   const chat = createChat();
-  const send = chat.button("Analisar meus agendamentos").props.onClick;
+  const send = chat.button("Como foi meu mês até agora?").props.onClick;
   const first = send();
   const second = send();
   assert.equal(chat.requests.length, 1);
@@ -348,7 +354,7 @@ test("navigation to agenda and finance restores a bounded conversation only afte
   let saved = null;
   const memory = { read: () => saved, save: (value) => { saved = value; }, clear: () => { saved = null; } };
   const first = createChat("user-a:clinic-a", memory);
-  const request = first.button("Analisar meus agendamentos").props.onClick();
+  const request = first.button("Como foi meu mês até agora?").props.onClick();
   await finish(first, 0, agenda);
   await request;
   assert.match(first.text, /Ana Silva/);
@@ -377,7 +383,7 @@ test("invalid session discards saved conversation before it can be displayed", a
   let saved = null;
   const memory = { read: () => saved, save: (value) => { saved = value; }, clear: () => { saved = null; } };
   const original = createChat("user-a:clinic-a", memory);
-  const action = original.button("Analisar meus agendamentos").props.onClick();
+  const action = original.button("Como foi meu mês até agora?").props.onClick();
   await finish(original, 0, analysis);
   await action;
   original.unmount();
@@ -394,14 +400,14 @@ test("revoked module permission prevents restoring a mixed-source conversation",
   let saved = null;
   const memory = { read: () => saved, save: (value) => { saved = value; }, clear: () => { saved = null; } };
   const original = createChat("user-a:clinic-a", memory);
-  const first = original.button("Analisar meus agendamentos").props.onClick();
+  const first = original.button("Como foi meu mês até agora?").props.onClick();
   await finish(original, 0, analysis);
   await first;
   original.find((node) => node.type === "textarea").props.onChange({ target: { value: "Entender meu financeiro" } });
   original.render();
   const second = original.button("Enviar pergunta").props.onClick();
-  await finish(original, 1, { ...analysis, intent: "finance", lastIntent: "finance", sources: ["financeiro"],
-    interpretation: "Revise o financeiro." });
+  await finish(original, 1, { ...analysis, sources: ["financeiro"],
+    message: "Revise o financeiro." });
   await second;
   assert.deepEqual(Array.from(saved.usedSources), ["agenda", "financeiro"]);
   original.unmount();
@@ -420,7 +426,7 @@ test("restored chat remains private on tab switch and new conversation clears re
   let saved = null;
   const memory = { read: () => saved, save: (value) => { saved = value; }, clear: () => { saved = null; } };
   const original = createChat("user-a:clinic-a", memory);
-  const first = original.button("Analisar meus agendamentos").props.onClick();
+  const first = original.button("Como foi meu mês até agora?").props.onClick();
   await finish(original, 0, agenda);
   await first;
   original.unmount();
@@ -443,7 +449,7 @@ test("restored chat remains private on tab switch and new conversation clears re
   returned.render();
   assert.equal(saved, null);
   assert.doesNotMatch(returned.text, /Ana Silva/);
-  const followUp = returned.button("Analisar meus agendamentos").props.onClick();
+  const followUp = returned.button("Como foi meu mês até agora?").props.onClick();
   const body = JSON.parse(returned.requests[2].options.body);
   assert.equal(body.lastIntent, null);
   assert.equal(body.agendaContext, null);
@@ -456,7 +462,7 @@ test("route exit aborts pending chat without retaining an unanswered question", 
   let saved = null;
   const memory = { read: () => saved, save: (value) => { saved = value; }, clear: () => { saved = null; } };
   const chat = createChat("user-a:clinic-a", memory);
-  const action = chat.button("Analisar meus agendamentos").props.onClick();
+  const action = chat.button("Como foi meu mês até agora?").props.onClick();
   chat.render();
   chat.unmount();
   assert.equal(chat.requests[0].options.signal.aborted, true);

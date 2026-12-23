@@ -32,6 +32,7 @@ export function agendaRequestForQuestion(question, previous, clinic, now = new D
   const text = normalize(question);
   const today = dateKeyInTimeZone(now, clinicTimeZone(clinic));
   const dates = datesInQuestion(question);
+  const weekday = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7;
   if (dates.some((date) => !date) || dates.length > 2) return null;
   let startDate;
   let endDate;
@@ -42,6 +43,9 @@ export function agendaRequestForQuestion(question, previous, clinic, now = new D
   else if (/\bdia\s+seguinte\b/.test(text) && previous?.endDate) startDate = endDate = addDays(previous.endDate, 1);
   else if (/\bdepois\s+de\s+amanha\b/.test(text)) startDate = endDate = addDays(today, 2);
   else if (/\bamanha\b/.test(text)) startDate = endDate = addDays(today, 1);
+  else if (/\b(?:semana\s+que\s+vem|proxima\s+semana)\b/.test(text)) [startDate, endDate] = [addDays(today, 7 - weekday), addDays(today, 13 - weekday)];
+  else if (/\b(?:esta|essa|nesta|nessa)\s+semana\b/.test(text)) [startDate, endDate] = [addDays(today, -weekday), addDays(today, 6 - weekday)];
+  else if (/\bontem\b/.test(text)) startDate = endDate = addDays(today, -1);
   else if (/\bhoje\b/.test(text)) startDate = endDate = today;
   else if (previous?.startDate && previous?.endDate) [startDate, endDate] = [previous.startDate, previous.endDate];
   else startDate = endDate = today;

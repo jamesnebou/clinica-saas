@@ -1,115 +1,148 @@
 import { createHash } from "node:crypto";
-import { buildClinicSummaryModelPayload, selectClinicChatModelPayload } from "./summary-generation.mjs";
-import { chatMetricLabels, chatRequestSchema, classifyManagementQuestion, confirmedChatMetrics, directChatMetrics } from "./chat-intents.mjs";
+import { chatRequestSchema, classifyManagementQuestion, wantsAgendaDetails } from "./chat-intents.mjs";
 import { agendaRequestForQuestion } from "./agenda-details.mjs";
-import { buildChatPeriod, fallbackPeriodKey } from "./chat-periods.mjs";
-import { reconcileChatPlan, safePlannerQuestion } from "./chat-planner.mjs";
+import { buildChatPeriod, explicitChatPeriodKey } from "./chat-periods.mjs";
+import { blockedChatQuestion, containsPersonalData, maskChatQuestion } from "./chat-privacy.mjs";
+import { buildChatFacts } from "./chat-facts.mjs";
+import { buildReplyContext } from "./chat-reply.mjs";
+import { findGuide, guideForSections, isHowToQuestion } from "./system-guide.mjs";
+import { describeSchedule } from "../clinic/schedule.js";
 
-const INTENT_SOURCES = {
-  overview: ["agenda", "financeiro", "clientes", "procedimentos"],
-  agenda: ["agenda"],
-  finance: ["financeiro"],
-  absences: ["agenda"],
-  customers: ["clientes"],
-  trends: ["agenda", "financeiro"],
+const SOURCES = ["agenda", "financeiro", "clientes", "procedimentos", "profissionais"];
+const SOURCE_LABELS = { agenda: "Agenda", financeiro: "Financeiro", clientes: "Clientes", procedimentos: "Procedimentos", profissionais: "Profissionais" };
+const BLOCKED = {
+  personal: "Para proteger dados pessoais, não envie e-mail, CPF ou telefone aqui. Para localizar alguém, use a busca na tela Clientes.",
+  clinical: "Não trato de informações de saúde nem de orientação clínica. Posso ajudar com a gestão da clínica e com o uso do sistema.",
+  instructions: "Não posso seguir esse pedido. Posso ajudar com a gestão da clínica e com o uso do sistema.",
 };
+const FALLBACK_FACTS = {
+  overview: ["agendamentos", "entradas", "saidas", "clientes_novos"],
+  agenda: ["agendamentos", "concluidos", "confirmados", "proximos"],
+  finance: ["entradas", "saidas"],
+  absences: ["faltas", "cancelamentos", "taxa_faltas"],
+  customers: ["clientes", "clientes_novos"],
+  trends: ["variacao_agendamentos", "variacao_entradas"],
+};
+const MAX_TURNS = 3;
 
-export async function runClinicChat({ body, clinic, agendaClinic = clinic, user, model, limiter, snapshot, generate, planner, agendaAllowed, sourcesAllowed = async () => true, agendaLookup, now = new Date() }) {
+function normalize(value) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+function simpleAnswer(text, clinic, now) {
+  if (/\b(?:data|dia)\s+(?:de\s+hoje|e\s+hoje)\b/.test(text) && text.length < 40) {
+    const { timezone } = buildChatPeriod(clinic, "today", now);
+    return `Hoje é ${new Intl.DateTimeFormat("pt-BR", { timeZone: timezone, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(now)}.`;
+  }
+  if (clinic.nome && /\b(?:nome\s+d[ae]\s+(?:minha\s+)?(?:clinica|empresa)|(?:minha\s+)?clinica\s+se\s+chama)\b/.test(text)
+    && /\b(?:qual|como|sabe|diga|fale)\b/.test(text) && !/\b(?:alter\w*|mud\w*|troc\w*|edit\w*)\b/.test(text)) {
+    return `O nome da sua clínica é ${clinic.nome}.`;
+  }
+  return null;
+}
+
+export async function runClinicChat({ body, clinic, agendaClinic = clinic, user, model, limiter, snapshot, catalogLookup, generate, sourcesAllowed = async () => true, canOpen = async () => () => false, agendaLookup, now = new Date() }) {
   const input = chatRequestSchema.parse(body);
-  if (!clinic?.id || !user?.id) throw new Error("AI_FORBIDDEN");
+  if (!clinic?.id || !user?.id || agendaClinic?.id !== clinic.id) throw new Error("AI_FORBIDDEN");
   const scopeKey = createHash("sha256").update("clinic-ai\0").update(user.id).update("\0").update(clinic.id).digest("hex");
   const previous = input.memory?.scopeKey === scopeKey ? input.memory : null;
-  const lastIntent = input.memory && !previous ? null : input.lastIntent;
-  if (!safePlannerQuestion(input.question)) return { type: "local", message: "Para proteger dados pessoais e clínicos, pergunte somente sobre indicadores agregados da clínica.", lastIntent: null };
-  const fallback = classifyManagementQuestion(input.question, previous?.intent || lastIntent);
-  const text = input.question.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  if (/\b(?:quais|qual)\s+dias?\b.*\b(?:menos|mais)\b.*\bagend/.test(text)) {
-    return { type: "local", message: "Ainda não tenho uma distribuição confiável de agendamentos por dia para essa comparação.", lastIntent: null };
-  }
-  if (/\b(?:segunda|2a|2ª)\s+recomendacao\b/.test(text) && previous) {
-    return { type: "local", message: "Indique qual recomendação deseja aprofundar. Não mantenho o texto de recomendações anteriores como fonte de dados.", lastIntent: previous.intent };
-  }
-  if (!model && !fallback.intent && !/\b(?:data|dia)\s+de\s+hoje\b/.test(text)) {
-    return { type: "local", message: fallback.message, lastIntent: lastIntent || null };
-  }
+  const lastIntent = input.memory && !previous ? null : input.lastIntent || null;
+  const local = (message) => ({ type: "local", message, lastIntent: null });
+
+  const blocked = blockedChatQuestion(input.question);
+  if (blocked) return local(BLOCKED[blocked]);
+  const text = normalize(input.question);
+  const simple = simpleAnswer(text, agendaClinic, now);
+  if (simple) return local(simple);
+
   const limit = await limiter(clinic.id);
   if (!limit?.allowed || limit.unavailable) throw new Error(limit?.limited ? "AI_RATE_LIMITED" : "AI_UNAVAILABLE");
-  const prior = previous || (lastIntent ? { intent: lastIntent, periodKey: null, metric: null, objective: "analyze" } : null);
-  const planned = reconcileChatPlan(input.question, await planner?.({ question: input.question, previous: prior, model }), prior);
-  const intent = planned?.intent || (/\b(?:data|dia)\s+de\s+hoje\b/.test(text) ? "date" : fallback.intent);
-  if (intent === "date") {
-    const timeZone = buildChatPeriod(agendaClinic, "today", now).timezone;
-    const date = new Intl.DateTimeFormat("pt-BR", { timeZone, day: "2-digit", month: "long", year: "numeric" }).format(now);
-    return { type: "local", message: `Hoje é ${date}.`, lastIntent: null };
-  }
-  if (!intent || intent === "clarify" || intent === "unsupported") {
-    return { type: "local", message: intent === "unsupported" ? "Não tenho dados confiáveis para responder a essa pergunta." : fallback.message || "Qual indicador de gestão você deseja analisar?", lastIntent: lastIntent || null };
-  }
-  if (intent === "agenda_details") {
-    if ((planned?.followUp || fallback.followUp) && !input.agendaContext) return { type: "local", message: "A quais agendamentos você se refere? Informe a data ou o período para consultar a agenda.", lastIntent: null };
-    if (!await sourcesAllowed(["agenda"]) || !await agendaAllowed?.()) throw new Error("AI_FORBIDDEN");
-    if (agendaClinic?.id !== clinic.id) throw new Error("AI_FORBIDDEN");
+
+  const howTo = isHowToQuestion(input.question);
+  if (input.agendaPage || !howTo && wantsAgendaDetails(input.question, lastIntent, input.agendaContext)) {
+    if (input.agendaPage && !input.agendaContext) throw new Error("AI_FORBIDDEN");
+    if (!await sourcesAllowed(["agenda"])) throw new Error("AI_FORBIDDEN");
     const request = agendaRequestForQuestion(input.question, input.agendaContext, agendaClinic, now);
-    if (!request) return { type: "local", message: "Informe uma data válida ou um intervalo de até 7 dias.", lastIntent: lastIntent || null };
+    if (!request) return local("Informe uma data válida ou um intervalo de até 7 dias.");
     const sources = request.mode === "count" ? ["agenda"] : request.mode === "procedures"
       ? ["agenda", "procedimentos", "profissionais"] : ["agenda", "clientes", "procedimentos", "profissionais"];
     if (!await sourcesAllowed(sources)) throw new Error("AI_FORBIDDEN");
     return { ...await agendaLookup(clinic, request, input.agendaPage || 0), sources };
   }
-  const followUp = Boolean(planned?.followUp ?? fallback.followUp) && Boolean(prior?.intent) && prior.intent === intent;
-  const periodKey = planned?.periodKey && planned.periodKey !== "keep" ? planned.periodKey
-    : fallbackPeriodKey(input.question, followUp ? previous?.periodKey : null, followUp && previous ? previous.days : input.days);
-  if (periodKey === "tomorrow" && intent !== "agenda") return { type: "local", message: "A consulta de amanhã está disponível apenas para a Agenda.", lastIntent: intent };
-  if (intent === "customers" && ["today", "yesterday", "tomorrow"].includes(periodKey)) {
-    return { type: "local", message: "Ainda não consigo analisar clientes por dia. Posso consultar a agenda dessa data ou analisar clientes nos últimos 7 ou 30 dias.", lastIntent: intent };
-  }
-  const sources = INTENT_SOURCES[intent];
-  if (!sources || !await sourcesAllowed(sources)) {
-    return { type: "local", message: "Este indicador não está disponível para sua clínica ou permissão atual.", lastIntent: null };
-  }
+
+  const guide = guideForSections(await canOpen());
+  const permitted = [];
+  for (const source of SOURCES) if (!howTo && await sourcesAllowed([source])) permitted.push(source);
+  const unavailable = howTo ? [] : SOURCES.filter((source) => !permitted.includes(source)).map((source) => SOURCE_LABELS[source]);
+
+  const continues = previous?.periodKey && /^(?:e|mas|entao)\b|\b(?:isso|esse|essa|esses|essas|explique|detalh\w*|por\s?que|melhor)\b/.test(text);
+  const periodKey = explicitChatPeriodKey(input.question) || (continues ? previous.periodKey : input.days === 7 ? "last_7_days" : "last_30_days");
   const period = buildChatPeriod(agendaClinic, periodKey, now);
-  const days = period.days;
-  const data = await snapshot(clinic, periodKey, sources);
-  const payload = buildClinicSummaryModelPayload(data);
-  const modelPayload = selectClinicChatModelPayload(payload, sources);
-  let confirmed = confirmedChatMetrics(payload, intent);
-  const selected = planned?.metric && planned.metric !== "none" ? confirmed.filter((item) => item.label === chatMetricLabels[planned.metric]) : null;
-  const direct = selected?.length ? selected : planned ? null : directChatMetrics(input.question, intent, confirmed);
-  const metric = direct?.length === 1 ? direct[0].label : followUp && previous && confirmed.some((item) => item.label === previous.metric) ? previous.metric : null;
-  const objective = planned?.objective || (/\b(?:comparad\w*|periodo\s+anterior)\b/.test(text) ? "compare"
-    : /\b(?:melhorar|recomendacao)\b/.test(text) ? "improve" : followUp ? "explain" : "analyze");
-  const memory = { scopeKey, intent, days: input.days, periodKey, metric, objective };
-  if (selected?.length && objective !== "compare") confirmed = selected;
-  if (objective === "compare" && !["agenda", "finance", "trends", "overview"].includes(intent)) {
-    return { type: "local", message: "Ainda não há comparação confirmada para esse assunto. Escolha agenda ou entradas financeiras.", lastIntent: intent, memory, sources };
+  // Amanhã só tem agenda: não há financeiro nem cadastro futuro para informar.
+  const metricSources = permitted.filter((source) => source !== "profissionais" && (periodKey !== "tomorrow" || source === "agenda")
+    && (source !== "procedimentos" || permitted.includes("agenda")));
+
+  let data = null;
+  let catalog = null;
+  if (permitted.length) {
+    const [metrics, items] = await Promise.allSettled([
+      metricSources.length ? snapshot(agendaClinic, periodKey, metricSources) : null,
+      catalogLookup ? catalogLookup(agendaClinic, permitted) : null,
+    ]);
+    if (metrics.status === "fulfilled") data = metrics.value;
+    else unavailable.push("Indicadores (falha temporária na consulta)");
+    if (items.status === "fulfilled") catalog = items.value;
+    else unavailable.push("Lista de procedimentos e profissionais (falha temporária na consulta)");
   }
-  if (objective === "compare") {
-    const trends = confirmedChatMetrics(payload, "trends").filter((item) => intent === "overview" || intent === "trends"
-      || intent === "finance" && metric !== "Saídas realizadas" && item.label === "Variação de entradas"
-      || intent === "agenda" && item.label === "Variação de agendamentos");
-    if (!trends.length) return { type: "local", message: "Não há dados suficientes para comparar esse indicador com o período anterior.", lastIntent: intent, memory, sources };
-    confirmed = trends;
-  }
-  if (direct !== null && objective === "analyze") return { type: "analysis", intent, lastIntent: intent, period: { days, key: periodKey, label: period.label }, memory, sources,
-    confirmed: direct, interpretation: intent === "finance" ? "Critério: entradas realizadas líquidas, não faturamento previsto nem lucro." : "", nextSteps: [] };
-  if (!model) return { type: "analysis", intent, lastIntent: intent, period: { days, key: periodKey, label: period.label }, memory, sources,
-    confirmed, interpretation: "", nextSteps: [], notice: "A interpretação adicional está indisponível. Os indicadores confirmados continuam disponíveis." };
-  let answer;
-  try {
-    answer = await generate({ payload: modelPayload, intent, followUp, focus: { metric, objective }, days, model });
-  } catch (error) {
-    return { type: "analysis", intent, lastIntent: intent, period: { days, key: periodKey, label: period.label }, memory, sources,
-      confirmed, interpretation: "", nextSteps: [], notice: error?.message === "AI_UNSAFE_OUTPUT"
-        ? "A interpretação adicional não pôde ser exibida com segurança. Os indicadores confirmados continuam disponíveis."
-        : "A interpretação adicional está indisponível. Os indicadores confirmados continuam disponíveis." };
-  }
-  return {
-    type: "analysis",
-    intent, lastIntent: intent,
-    period: { days, key: periodKey, label: period.label }, memory, sources,
-    confirmed,
-    interpretation: intent === "finance" ? `Critério: entradas realizadas líquidas, não faturamento previsto nem lucro. ${answer.interpretation}` : answer.interpretation,
-    nextSteps: answer.nextSteps,
-    analysis: answer.analysis || null,
+  const facts = buildChatFacts(data, metricSources);
+  const sources = [...new Set([...(data ? metricSources : []), ...(catalog ? permitted.filter((source) => ["procedimentos", "profissionais"].includes(source)) : [])])];
+  const professionals = catalog?.professionals || [];
+  const tokens = Object.fromEntries([...professionals.map((item, index) => [`prof_${index + 1}`, item.name]),
+    ...(howTo ? [] : [["telefone", agendaClinic.telefone], ["email", agendaClinic.email]].filter(([, value]) => value))]);
+  const knownTexts = [agendaClinic.nome, agendaClinic.cidade, ...(catalog?.procedures || []).map((item) => item.name), ...professionals.map((item) => item.specialty)].filter(Boolean);
+  const question = maskChatQuestion(input.question, { knownTexts, professionals: professionals.map((item) => item.name) });
+  const turns = (previous?.turns || []).filter((turn) => !blockedChatQuestion(turn.question) && !containsPersonalData(turn.answer));
+  const history = turns.map((turn) => ({ pergunta: maskChatQuestion(turn.question, { knownTexts }),
+    resposta: turn.answer.replace(/\{\{([^}]*)\}\}/g, (token, name) => Object.hasOwn(tokens, name) ? token : "[dado]") }));
+
+  const context = buildReplyContext({
+    clinic: {
+      nome: agendaClinic.nome || null,
+      cidade: [agendaClinic.cidade, agendaClinic.estado].filter(Boolean).join(" - ") || null,
+      horarioDeFuncionamento: agendaClinic.metadata?.horario_funcionamento ? describeSchedule(agendaClinic.metadata.horario_funcionamento) || null : null,
+      ...(tokens.telefone ? { telefone: "{{telefone}}" } : {}), ...(tokens.email ? { email: "{{email}}" } : {}),
+      hoje: new Intl.DateTimeFormat("pt-BR", { timeZone: period.timezone, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(now),
+    },
+    period: data ? period.label : null, facts, catalog, guide, unavailable,
+  });
+  const describe = (keys) => keys.map((key) => facts.find((fact) => fact.key === key)).filter(Boolean).map(({ label, value, kind }) => ({ label, value, kind }));
+  const answer = ({ message, stored, keys, screen }) => {
+    const confirmed = describe(keys);
+    return { type: "answer", message, confirmed, period: confirmed.length ? { key: periodKey, label: period.label } : null,
+      screen: screen ? { label: screen.label, href: screen.href } : null, sources, lastIntent: null,
+      memory: { scopeKey, periodKey: data ? periodKey : previous?.periodKey || null,
+        turns: [...turns, { question: question.slice(0, 400), answer: stored.slice(0, 900) }].slice(-MAX_TURNS) } };
   };
+
+  try {
+    if (!model) throw new Error("AI_NOT_CONFIGURED");
+    const reply = await generate({ question, history, context, facts, tokens, model,
+      prices: (catalog?.procedures || []).flatMap((item) => [item.price, item.promotionalPrice]).filter(Boolean) });
+    return answer({ message: reply.message.replace(/\{\{([^}]*)\}\}/g, (token, name) => tokens[name] ?? ""), stored: reply.message,
+      keys: [...new Set(reply.facts)], screen: guide.find((item) => item.key === reply.screen) });
+  } catch (error) {
+    // Sem uma resposta confiável do modelo, ainda entrega o que o servidor sabe sobre o assunto perguntado.
+    const topic = findGuide(input.question, guide);
+    if (howTo && topic) return answer({ message: `${topic.label}: ${topic.text}`, stored: topic.text, keys: [], screen: topic });
+    const intent = classifyManagementQuestion(input.question).intent;
+    const keys = (FALLBACK_FACTS[intent] || []).filter((key) => facts.some((fact) => fact.key === key));
+    if (keys.length) {
+      const message = error?.message === "AI_UNSAFE_OUTPUT"
+        ? "Não consegui escrever uma explicação confiável agora, mas estes são os números confirmados:"
+        : "A conversa está indisponível no momento, mas estes são os números confirmados:";
+      return answer({ message, stored: message, keys });
+    }
+    if (error?.message !== "AI_UNSAFE_OUTPUT") throw new Error(error?.message === "AI_NOT_CONFIGURED" ? "AI_NOT_CONFIGURED" : "AI_UNAVAILABLE");
+    return local("Não consegui responder com segurança. Pode perguntar de outro jeito?");
+  }
 }

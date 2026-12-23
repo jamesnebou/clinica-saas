@@ -68,8 +68,3 @@ export function explicitChatPeriodKey(question) {
   if (/\bhoje\b/.test(text)) return "today";
   return null;
 }
-
-export function fallbackPeriodKey(question, previousKey = null, selectedDays = 30) {
-  return explicitChatPeriodKey(question)
-    || (previousKey && chatPeriodKeys.includes(previousKey) ? previousKey : selectedDays === 7 ? "last_7_days" : "last_30_days");
-}

@@ -162,3 +162,10 @@ test("six-turn agenda context re-queries scoped rows without a model", async () 
   assert.equal(foreign.appointments[0].client, "OUTRO_TENANT");
   assert.doesNotMatch(JSON.stringify(foreign), /Ana Silva|Bia Lima/);
 });
+
+test("yesterday and calendar weeks resolve to the clinic's own dates", () => {
+  for (const [question, start, end] of [["Quem veio ontem?", "2026-11-03", "2026-11-03"], ["Quem vem esta semana?", "2026-11-02", "2026-11-08"], ["Quem vem semana que vem?", "2026-11-09", "2026-11-15"]]) {
+    const request = agendaRequestForQuestion(question, null, clinic, now);
+    assert.deepEqual([request.startDate, request.endDate], [start, end], question);
+  }
+});
