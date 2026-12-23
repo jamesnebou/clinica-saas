@@ -4,6 +4,8 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { consumePublicRateLimit, publicRateLimitResponse } from "@/lib/security/public-antiabuse";
 
+export const maxDuration = 60;
+
 export async function GET(request) {
   try {
     const rateLimit = await consumePublicRateLimit({ scope: "demo_access", headers: request.headers });

@@ -44,7 +44,7 @@ export function SectionTitle({ icon: Icon, title, description }) {
   );
 }
 
-export function Field({ label, name, type = "text", required = false, placeholder = "", defaultValue = "" }) {
+export function Field({ label, name, type = "text", required = false, placeholder = "", defaultValue = "", step }) {
   return (
     <label className="block">
       <span className="text-sm font-medium text-neutral-700">{label}</span>
@@ -52,6 +52,7 @@ export function Field({ label, name, type = "text", required = false, placeholde
         className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-[var(--clinic-primary)] focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--clinic-primary)_12%,transparent)] focus:ring-0"
         name={name}
         type={type}
+        step={step}
         required={required}
         placeholder={placeholder}
         defaultValue={defaultValue}

@@ -1,7 +1,14 @@
 ﻿import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { clinicTimeZone } from "@/lib/clinic/schedule";
-import { requireClinicSection } from "@/lib/auth/session";
+import { clinicTimeZone, dateKeyInTimeZone } from "@/lib/clinic/schedule";
+import { requireClinicSection, resolveClinicPlanEntitlements } from "@/lib/auth/session";
+import { canAccessSection, getCurrentMembership } from "@/lib/auth/permissions";
+import { clinicHasEntitlement } from "@/lib/saas/plan-entitlements.mjs";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { professionalConfig } from "@/lib/clinic/booking-rules";
+import { commissionAmount, commissionRuleFor } from "@/lib/finance/commission-core.mjs";
+import { ProfessionalScheduleForm } from "./schedule-form";
+import { saveProfessionalFixedCommissionAction } from "./actions";
 import { EmptyClinicState, EmptyState, Field, PageHeader, SubmitButton, TextArea } from "@/components/app-shell/ui";
 import { createProfissionalAction, toggleProfissionalAction, updateProfissionalAction } from "../actions";
 import { DeleteProfissionalButton } from "./delete-profissional-button";
@@ -27,18 +34,23 @@ function isFaturavel(item) {
   return !["cancelado", "faltou"].includes(item.status) && item.pagamento_status !== "cancelado";
 }
 
-function periodMetrics(rows, start, commissionPercent) {
+function brazilianDate(dateKey) {
+  return dateKey.split("-").reverse().join("/");
+}
+
+function periodMetrics(rows, start, repasseOf) {
   const periodRows = rows.filter((item) => new Date(item.inicio).toISOString() >= start);
   const previsto = periodRows.reduce((acc, item) => acc + Number(item.valor || 0), 0);
   const faturado = periodRows.reduce((acc, item) => acc + Number(item.valor_pago || 0), 0);
-  const repasse = (faturado * Number(commissionPercent || 0)) / 100;
+  const repasse = periodRows.reduce((acc, item) => acc + repasseOf(item), 0);
 
   return { previsto, faturado, repasse, quantidade: periodRows.length };
 }
 
 export default async function ProfissionaisPage({ searchParams }) {
   const params = await searchParams;
-  const { activeClinic } = await requireClinicSection("profissionais");
+  const context = await requireClinicSection("profissionais");
+  const { activeClinic } = context;
 
   if (!activeClinic) {
     return <main className="px-5 py-8 sm:px-8 lg:px-10"><EmptyClinicState /></main>;
@@ -51,7 +63,10 @@ export default async function ProfissionaisPage({ searchParams }) {
   const terminology = segment.labels;
   const profissionalLower = terminology.profissional.toLocaleLowerCase("pt-BR");
   const ranges = periodRanges();
-  const [{ data: profissionais = [] }, { data: agendamentosFinanceiros = [] }] = await Promise.all([
+  const membership = getCurrentMembership(context.memberships, activeClinic.id);
+  const canManageCommission = canAccessSection(membership?.papel, "financeiro", membership)
+    && clinicHasEntitlement(await resolveClinicPlanEntitlements(context), "comissoes");
+  const [{ data: profissionais = [] }, { data: agendamentosFinanceiros = [] }, { data: procedimentosAtivos }, { data: regrasComissao }] = await Promise.all([
     supabase
       .from("profissionais")
       .select("id, nome, telefone, email, especialidade, comissao_percentual, ativo, observacoes")
@@ -59,24 +74,36 @@ export default async function ProfissionaisPage({ searchParams }) {
       .order("created_at", { ascending: false }),
     supabase
       .from("agendamentos")
-      .select("id, profissional_id, inicio, status, valor, valor_pago, pagamento_status, clientes(nome), procedimentos(nome)")
+      .select("id, profissional_id, procedimento_id, inicio, status, valor, valor_pago, pagamento_status, clientes(nome), procedimentos(nome)")
       .eq("clinica_id", activeClinic.id)
       .gte("inicio", ranges.startMonth)
       .lte("inicio", ranges.now),
+    supabase.from("procedimentos").select("id, nome").eq("clinica_id", activeClinic.id).eq("ativo", true).order("nome"),
+    // Leitura administrativa, restrita à clínica: o repasse exibido precisa ser o mesmo para quem não acessa o Financeiro.
+    supabaseAdmin.from("finance_comissao_regras")
+      .select("id, profissional_id, procedimento_id, tipo, percentual, valor_fixo, prioridade, ativa, vigencia_inicio, vigencia_fim, metadata")
+      .eq("clinica_id", activeClinic.id).eq("ativa", true),
   ]);
+  const commissionRules = regrasComissao || [];
+  const today = dateKeyInTimeZone(new Date(), timeZone);
 
   const metricsByProfessional = new Map();
   for (const profissional of profissionais) {
     const rows = agendamentosFinanceiros
       .filter((item) => item.profissional_id === profissional.id && isFaturavel(item))
       .sort((a, b) => new Date(b.inicio) - new Date(a.inicio));
-    const commissionPercent = Number(profissional.comissao_percentual || 0);
+    const repasseOf = (item) => commissionAmount(
+      item.valor_pago,
+      commissionRuleFor(commissionRules, { professionalId: profissional.id, procedureId: item.procedimento_id, date: dateKeyInTimeZone(new Date(item.inicio), timeZone) }),
+      profissional.comissao_percentual,
+    );
 
     metricsByProfessional.set(profissional.id, {
       rows,
-      hoje: periodMetrics(rows, ranges.startDay, commissionPercent),
-      semana: periodMetrics(rows, ranges.startWeek, commissionPercent),
-      mes: periodMetrics(rows, ranges.startMonth, commissionPercent),
+      repasseOf,
+      hoje: periodMetrics(rows, ranges.startDay, repasseOf),
+      semana: periodMetrics(rows, ranges.startWeek, repasseOf),
+      mes: periodMetrics(rows, ranges.startMonth, repasseOf),
     });
   }
 
@@ -92,6 +119,9 @@ export default async function ProfissionaisPage({ searchParams }) {
             <Link href="/dashboard/assinatura" className="mt-3 inline-flex h-10 items-center rounded-lg bg-neutral-950 px-4 text-sm font-semibold text-white">Ver opções de upgrade</Link>
           </div>
         ) : null}
+
+        {params?.ok === "agenda" ? <div role="status" className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">{params?.mensagem || "Preferências salvas."}</div> : null}
+        {params?.erro === "agenda" ? <div role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800">{params?.mensagem || "Não foi possível salvar."}</div> : null}
 
         {params?.erro === "vinculos" ? (
           <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
@@ -122,10 +152,18 @@ export default async function ProfissionaisPage({ searchParams }) {
               ) : profissionais.map((item) => {
                 const metrics = metricsByProfessional.get(item.id) || {
                   rows: [],
+                  repasseOf: () => 0,
                   hoje: { previsto: 0, faturado: 0, repasse: 0, quantidade: 0 },
                   semana: { previsto: 0, faturado: 0, repasse: 0, quantidade: 0 },
                   mes: { previsto: 0, faturado: 0, repasse: 0, quantidade: 0 },
                 };
+                const config = professionalConfig(activeClinic.metadata, item.id);
+                const generalRule = commissionRuleFor(commissionRules, { professionalId: item.id, date: today });
+                const ownFixedRule = commissionRules.find((rule) => rule.profissional_id === item.id && rule.tipo === "fixo" && rule.metadata?.origem === "profissionais");
+                const commissionLabel = generalRule?.tipo === "fixo"
+                  ? `${money(generalRule.valor_fixo)} por recebimento`
+                  : `${Number(generalRule ? generalRule.percentual : item.comissao_percentual || 0)}%`;
+                const currentAbsence = config.ausencias.find((absence) => absence.fim >= today);
                 return (
                 <details key={item.id} className="rounded-lg border border-neutral-200 p-4">
                   <summary className="cursor-pointer list-none">
@@ -133,7 +171,8 @@ export default async function ProfissionaisPage({ searchParams }) {
                       <div>
                       <h3 className="font-semibold">{item.nome}</h3>
                       <p className="mt-1 text-sm text-neutral-600">{item.especialidade || "Sem especialidade"}</p>
-                      <p className="mt-1 text-xs text-neutral-500">{item.telefone || "Sem telefone"} - Comissão: {Number(item.comissao_percentual || 0)}%</p>
+                      <p className="mt-1 text-xs text-neutral-500">{item.telefone || "Sem telefone"} - Comissão: {commissionLabel}</p>
+                        <p className="mt-1 text-xs text-neutral-500">{config.procedimentos.length ? `Realiza ${config.procedimentos.length} de ${(procedimentosAtivos || []).length} ${terminology.procedimentos.toLocaleLowerCase("pt-BR")}` : `Realiza todos os ${terminology.procedimentos.toLocaleLowerCase("pt-BR")}`} - {config.expediente_proprio ? "Horário próprio" : "Expediente da clínica"}{currentAbsence ? ` - ${currentAbsence.inicio === currentAbsence.fim ? `Ausência em ${brazilianDate(currentAbsence.inicio)}` : `Ausência de ${brazilianDate(currentAbsence.inicio)} a ${brazilianDate(currentAbsence.fim)}`}` : ""}</p>
                         <p className="mt-2 text-xs font-bold text-[var(--clinic-primary)]">Clique para ver faturamento, comissão e atendimentos do mês.</p>
                       </div>
                       <span className="inline-flex h-9 items-center rounded-lg border border-neutral-200 px-3 text-xs font-bold text-neutral-600">Ver detalhes</span>
@@ -168,14 +207,14 @@ export default async function ProfissionaisPage({ searchParams }) {
                     <div className="mt-5 rounded-lg border border-neutral-200">
                       <div className="border-b border-neutral-200 px-4 py-3">
                         <h4 className="text-sm font-bold text-neutral-950">Atendimentos do mês</h4>
-                        <p className="mt-1 text-xs text-neutral-500">O repasse é calculado sobre o valor pago, usando a comissão cadastrada do profissional.</p>
+                        <p className="mt-1 text-xs text-neutral-500">O repasse é calculado sobre o valor pago, usando a comissão do profissional ou a regra ativa no Financeiro.</p>
                       </div>
                       <div className="divide-y divide-neutral-200">
                         {metrics.rows.length === 0 ? (
                           <p className="px-4 py-4 text-sm text-neutral-600">Nenhum atendimento faturável neste mês.</p>
                         ) : metrics.rows.map((agendamento) => {
                           const pago = Number(agendamento.valor_pago || 0);
-                          const repasse = (pago * Number(item.comissao_percentual || 0)) / 100;
+                          const repasse = metrics.repasseOf(agendamento);
                           return (
                             <div key={agendamento.id} className="grid gap-2 px-4 py-3 text-sm md:grid-cols-[1fr_150px_150px_150px] md:items-center">
                               <div>
@@ -204,6 +243,24 @@ export default async function ProfissionaisPage({ searchParams }) {
                         <div className="sm:col-span-2"><SubmitButton>Salvar alterações</SubmitButton></div>
                       </form>
                     </details>
+
+                    <details className="mt-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+                      <summary className="cursor-pointer text-sm font-bold text-neutral-800">Agenda e {terminology.procedimentos.toLocaleLowerCase("pt-BR")}</summary>
+                      <ProfessionalScheduleForm key={JSON.stringify(config)} professional={{ id: item.id, nome: item.nome }} config={config} procedures={procedimentosAtivos || []} proceduresLabel={terminology.procedimentos} clinicSchedule={activeClinic.metadata?.horario_funcionamento} />
+                    </details>
+
+                    {canManageCommission ? <details className="mt-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+                      <summary className="cursor-pointer text-sm font-bold text-neutral-800">Comissão em valor fixo</summary>
+                      <form key={ownFixedRule?.valor_fixo || 0} action={saveProfessionalFixedCommissionAction} className="mt-4 space-y-3">
+                        <input type="hidden" name="id" value={item.id} />
+                        <label className="block sm:max-w-xs">
+                          <span className="text-sm font-medium text-neutral-700">Valor por recebimento (R$)</span>
+                          <input name="valor_fixo" type="number" min="0" step="0.01" defaultValue={Number(ownFixedRule?.valor_fixo || 0)} className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm" />
+                        </label>
+                        <p className="text-xs leading-5 text-neutral-500">Preenchido, substitui o percentual. Com 0, volta a valer o percentual. Se o cliente pagar em partes (sinal e restante), o valor fixo conta em cada pagamento. Regras por {terminology.procedimento.toLocaleLowerCase("pt-BR")} ficam em Financeiro, Configurações, e têm prioridade.</p>
+                        <SubmitButton>Salvar comissão fixa</SubmitButton>
+                      </form>
+                    </details> : null}
 
                     <div className="mt-5 flex flex-wrap justify-end gap-2">
                       <form action={toggleProfissionalAction}>

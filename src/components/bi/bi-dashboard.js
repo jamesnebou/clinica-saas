@@ -101,13 +101,13 @@ function RevenueChart({ rows }) {
   return (
     <div className="h-80 w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+        <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="biReceived" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--clinic-primary)" stopOpacity={0.45} /><stop offset="1" stopColor="var(--clinic-primary)" stopOpacity={0.02} /></linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="4 4" stroke="#e5e5e5" vertical={false} />
           <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#737373" }} axisLine={false} tickLine={false} minTickGap={24} />
-          <YAxis tick={{ fontSize: 11, fill: "#737373" }} axisLine={false} tickLine={false} tickFormatter={compactMoney} />
+          <YAxis width={76} tick={{ fontSize: 11, fill: "#737373" }} axisLine={false} tickLine={false} tickFormatter={compactMoney} />
           <Tooltip content={<ChartTooltip moneyFields={["previsto", "recebido"]} />} />
           <Legend wrapperStyle={{ fontSize: 12 }} />
           <Area type="monotone" dataKey="previsto" name="Previsto" stroke="#a3a3a3" fill="transparent" strokeDasharray="5 5" strokeWidth={2} />
@@ -178,7 +178,8 @@ function Insights({ insights = [] }) {
   );
 }
 
-export function BIDashboard({ data, terminology }) {
+export function BIDashboard({ data, terminology, filterQuery = "" }) {
+  const detailHref = (type) => `/dashboard/bi/detalhes?tipo=${type}${filterQuery ? `&${filterQuery}` : ""}`;
   const [area, setArea] = useState("geral");
   const current = data.atual || {};
   const previous = data.anterior || {};
@@ -189,7 +190,7 @@ export function BIDashboard({ data, terminology }) {
     { label: "Ticket médio", value: money(current.ticket_medio), current: current.ticket_medio, previous: previous.ticket_medio, icon: Target },
     { label: "Atendimentos", value: number(current.atendimentos), current: current.atendimentos, previous: previous.atendimentos, icon: CalendarClock },
     { label: "Ocupação", value: current.taxa_ocupacao == null ? "Não calculada" : percent(current.taxa_ocupacao), current: current.taxa_ocupacao, previous: previous.taxa_ocupacao, icon: Activity },
-    { label: "No-show", value: percent(current.taxa_no_show), current: current.taxa_no_show, previous: previous.taxa_no_show, icon: UserRoundCheck, inverse: true, href: "/dashboard/bi/detalhes?tipo=no_show" },
+    { label: "No-show", value: percent(current.taxa_no_show), current: current.taxa_no_show, previous: previous.taxa_no_show, icon: UserRoundCheck, inverse: true, href: detailHref("no_show") },
   ];
 
   return (
@@ -207,7 +208,7 @@ export function BIDashboard({ data, terminology }) {
           <Panel title="Visão operacional" description="Indicadores que merecem acompanhamento diário.">
             <div className="space-y-3 text-sm">
               <div className="flex justify-between rounded-lg bg-neutral-50 p-3"><span>Pendente</span><strong>{money(current.pendente)}</strong></div>
-              <Link href="/dashboard/bi/detalhes?tipo=cancelamentos" className="flex justify-between rounded-lg bg-neutral-50 p-3 transition hover:bg-neutral-100"><span>Cancelamentos</span><strong>{number(current.cancelamentos)}</strong></Link>
+              <Link href={detailHref("cancelamentos")} className="flex justify-between rounded-lg bg-neutral-50 p-3 transition hover:bg-neutral-100"><span>Cancelamentos</span><strong>{number(current.cancelamentos)}</strong></Link>
               <div className="flex justify-between rounded-lg bg-neutral-50 p-3"><span>Conversão comercial</span><strong>{percent(current.taxa_conversao)}</strong></div>
               <div className="flex justify-between rounded-lg bg-neutral-50 p-3"><span>Pipeline estimado</span><strong>{money(current.pipeline)}</strong></div>
             </div>
@@ -231,13 +232,13 @@ export function BIDashboard({ data, terminology }) {
       </div> : null}
 
       {area === "comercial" ? <div className="mt-5 grid gap-6 xl:grid-cols-2">
-        <Panel title="Funil comercial" description="Quantidade, potencial e conversão entre etapas.">{data.funil_crm?.length ? <Funnel rows={data.funil_crm} /> : <EmptyChart />}</Panel>
+        <Panel title="Funil comercial" description="Quantas oportunidades do período chegaram até cada etapa e o potencial delas.">{data.funil_crm?.some((item) => Number(item.quantidade) > 0) ? <Funnel rows={data.funil_crm} /> : <EmptyChart />}</Panel>
         <Panel title="Origens" description="Leads e conversões por origem capturada.">{data.origens_crm?.length ? <RankingChart rows={data.origens_crm} nameKey="origem" valueKey="leads" valueName="Leads" moneyValue={false} /> : <EmptyChart />}</Panel>
         <MetricCard label="Leads" value={number(current.leads)} current={current.leads} previous={previous.leads} icon={UsersRound} />
         <MetricCard label="Convertidos" value={number(current.convertidos)} current={current.convertidos} previous={previous.convertidos} icon={UserRoundCheck} />
         <MetricCard label="Follow-ups vencidos" value={number(current.followups_vencidos)} current={current.followups_vencidos} previous={previous.followups_vencidos} icon={CalendarClock} inverse />
         <MetricCard label="Tempo até conversão" value={`${Number(current.dias_ate_conversao || 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} dias`} current={current.dias_ate_conversao} previous={previous.dias_ate_conversao} icon={Activity} inverse />
-        <Link href="/dashboard/bi/detalhes?tipo=leads_perdidos" className="premium-panel rounded-lg p-5 font-bold text-[var(--clinic-primary)]">Abrir leads perdidos</Link>
+        <Link href={detailHref("leads_perdidos")} className="premium-panel rounded-lg p-5 font-bold text-[var(--clinic-primary)]">Abrir leads perdidos</Link>
       </div> : null}
 
       {area === "agenda" ? <div className="mt-5 grid gap-6 xl:grid-cols-2">
@@ -252,7 +253,7 @@ export function BIDashboard({ data, terminology }) {
           <MetricCard label={`${patientLabel} totais`} value={number(data.pacientes?.total)} current={data.pacientes?.total} previous={data.pacientes?.total} icon={UsersRound} />
           <MetricCard label="Novos no período" value={number(data.pacientes?.novos)} current={current.clientes_novos} previous={previous.clientes_novos} icon={UserRoundCheck} />
           <MetricCard label="Recorrentes" value={number(data.pacientes?.recorrentes)} current={data.pacientes?.recorrentes} previous={0} icon={Activity} />
-          <MetricCard label="Sem retorno há 90 dias" value={number(data.pacientes?.sem_retorno_90)} current={data.pacientes?.sem_retorno_90} previous={0} icon={CalendarClock} inverse href="/dashboard/bi/detalhes?tipo=sem_retorno" />
+          <MetricCard label="Sem retorno há 90 dias" value={number(data.pacientes?.sem_retorno_90)} current={data.pacientes?.sem_retorno_90} previous={0} icon={CalendarClock} inverse href={detailHref("sem_retorno")} />
         </div>
         <Panel title={`${patientLabel} por receita`} description="Ranking calculado somente com valores recebidos no período.">{data.pacientes_top?.length ? <RankingChart rows={data.pacientes_top} /> : <EmptyChart />}</Panel>
       </div> : null}

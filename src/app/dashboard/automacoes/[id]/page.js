@@ -7,7 +7,7 @@ import { requireClinicSection } from "@/lib/auth/session";
 import { ENTITY_LABELS, RUN_STATUS_LABELS, automationEventLabel, entityLabel, runStatusLabel, stepLabel, stepStatusLabel } from "@/lib/automations/labels.mjs";
 import { EVENT_REGISTRY } from "@/lib/automations/registry/events.mjs";
 import { getAutomationDetail } from "@/lib/automations/service.js";
-import { cancelAutomationRunAction, publishAutomationAction, saveAutomationDraftAction, setAutomationStatusAction } from "../actions";
+import { cancelAutomationRunAction, listAutomationSamplesAction, publishAutomationAction, saveAutomationDraftAction, setAutomationStatusAction } from "../actions";
 
 export const metadata = { title: "Editor de automação | NexaWi Clínicas" };
 
@@ -62,7 +62,7 @@ export default async function AutomationDetailPage({ params, searchParams }) {
       {versions.slice(0, 4).map((version) => <article key={version.id} className="rounded-lg border border-neutral-200 bg-white/70 p-4"><p className="text-xs font-black uppercase tracking-[0.14em] text-neutral-500">Versão {version.version}</p><p className="mt-2 text-sm font-bold">{version.status === "active" ? "Publicada" : "Substituída"}</p><p className="mt-1 text-xs text-neutral-500">{new Date(version.created_at).toLocaleString("pt-BR")}</p></article>)}
     </section>
 
-    <div id="builder" className="mt-6 scroll-mt-6"><AutomationBuilder automation={automation} saveAction={saveAutomationDraftAction}/></div>
+    <div id="builder" className="mt-6 scroll-mt-6"><AutomationBuilder automation={automation} saveAction={saveAutomationDraftAction} loadSamplesAction={listAutomationSamplesAction}/></div>
 
     <section id="runs" className="mt-8 scroll-mt-6 premium-panel rounded-lg p-5"><div className="flex items-center gap-2"><History size={19}/><h2 className="text-xl font-black">Histórico de execuções</h2></div><p className="mt-1 text-sm text-neutral-500">Cada execução fica ligada à versão publicada que a originou.</p>
       <form method="get" className="mt-5 grid gap-3 rounded-lg border border-neutral-200 bg-white/70 p-4 md:grid-cols-3 xl:grid-cols-6">

@@ -76,22 +76,29 @@ for (const [kind, item, zone, reasons] of [
   test(kind + ": Agenda uses only options returned for the authenticated clinic", async () => {
     const activeClinic = { id: item.clinica_id, metadata: { timezone: zone } };
     const proc = item.procedimento_id || "procedure-a";
-    const data = { clientes: [{ id: item.cliente_id }], procedimentos: [{ id: proc }], profissionais: [], agendamentos: [] };
+    const data = { clientes: [{ id: item.cliente_id }], procedimentos: [{ id: proc, preco: 180 }], profissionais: [], agendamentos: [] };
     const db = { from(table) {
       assert.ok(Object.hasOwn(data, table));
       const query = { select: () => query, eq: (k,v) => { if (k === "clinica_id") assert.equal(v, activeClinic.id); return query; },
         order: () => query, gte: () => query, lt: () => query, data: data[table] };
       return query;
     } };
+    const { AgendaScheduleFields } = load("src/app/dashboard/agenda/schedule-fields.js", "", {
+      react: { ...require("react"), useState: (v) => [v, () => {}], useEffect: () => {}, useRef: () => ({ current: null }) }, "./actions": {},
+    });
     const page = load("src/app/dashboard/agenda/page.js", "", {
+      "./schedule-fields": { AgendaScheduleFields },
       "@/lib/auth/session": { requireClinicSection: async (section) => { assert.equal(section, "agenda"); return { activeClinic }; } },
       "@/lib/clinic/schedule": schedule, "@/lib/supabase/server": { createClient: async () => db },
-      "../actions": {}, "@/lib/segments/service": { getPrimaryClinicSegment: async () => ({ labels: { profissional: "Profissional" } }) },
+      "../actions": {}, "@/lib/segments/service": { getPrimaryClinicSegment: async () => ({ labels: { profissional: "Profissional", procedimento: "Procedimento" } }) },
     }).default;
     for (const valid of [true, false]) {
-      const tree = walk(await page({ searchParams: { cliente_id: valid ? item.cliente_id : "foreign-client", procedimento_id: valid ? proc : "foreign-procedure", crm_oportunidade_id: item.id } }));
+      const pageTree = walk(await page({ searchParams: { cliente_id: valid ? item.cliente_id : "foreign-client", procedimento_id: valid ? proc : "foreign-procedure", crm_oportunidade_id: item.id } }));
+      const fields = pageTree.find(n => n.type === AgendaScheduleFields);
+      const tree = [...pageTree, ...walk(AgendaScheduleFields(fields.props))];
       assert.equal(tree.find(n => n.props?.name === "cliente_id" && n.props.required).props.defaultValue, valid ? item.cliente_id : "");
-      assert.equal(tree.find(n => n.props?.name === "procedimento_id" && n.props.required).props.defaultValue, valid ? proc : "");
+      assert.equal(tree.find(n => n.props?.name === "procedimento_id" && n.props.required).props.value, valid ? proc : "");
+      assert.equal(tree.find(n => n.props?.name === "valor").props.value, valid ? "180" : "0");
       assert.equal(tree.some(n => n.props?.name === "crm_oportunidade_id"), valid);
       assert.ok(tree.some(n => typeof n === "string" && n.includes("duração do procedimento")));
     }

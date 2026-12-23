@@ -21,6 +21,13 @@ import {
   dateFromClinicLocal,
   isWithinWorkingPeriods,
 } from "@/lib/clinic/schedule";
+import {
+  canPerformProcedures,
+  isProfessionalWorking,
+  onlineBookingRules,
+  professionalConfig,
+} from "@/lib/clinic/booking-rules";
+import { normalizeSectionOrder } from "@/lib/public-site/sections.mjs";
 import { ACCESS_SECTIONS, canAccessProntuario } from "@/lib/auth/permissions";
 import { decryptClinicSecrets, encryptClinicSecrets } from "@/lib/security/clinic-secrets";
 import { getAsaasBaseUrl, removeAsaasWebhook, upsertAsaasWebhook, validateAsaasConnection } from "@/lib/asaas/client";
@@ -458,11 +465,26 @@ export async function toggleProcedimentoAction(formData) {
   revalidatePath("/dashboard/procedimentos");
 }
 
+function redirectProcedimentoVinculado() {
+  const mensagem = "Este cadastro possui agendamentos, pacotes ou lançamentos vinculados. Use Desativar para tirá-lo dos novos agendamentos sem perder o histórico.";
+  redirect(`/dashboard/procedimentos?erro=vinculos&mensagem=${encodeURIComponent(mensagem)}`);
+}
+
 export async function deleteProcedimentoAction(formData) {
   const { supabase, clinicaId } = await getScopedSupabase();
   const id = requireValue(text(formData, "id"), "Procedimento não informado.");
 
+  // A contagem usa o cliente administrativo porque quem não tem acesso à Agenda não enxerga os agendamentos vinculados.
+  const { count, error: countError } = await supabaseAdmin
+    .from("agendamentos")
+    .select("id", { count: "exact", head: true })
+    .eq("clinica_id", clinicaId)
+    .eq("procedimento_id", id);
+  if (countError) throw countError;
+  if (Number(count || 0) > 0) redirectProcedimentoVinculado();
+
   const { error } = await supabase.from("procedimentos").delete().eq("id", id).eq("clinica_id", clinicaId);
+  if (error?.code === "23503") redirectProcedimentoVinculado();
   if (error) throw error;
   revalidatePath("/dashboard/procedimentos");
 }
@@ -643,7 +665,9 @@ function agendaRedirectUrl(formData, fallbackDate = "") {
   const date = text(formData, "agenda_date") || fallbackDate || new Date().toISOString().slice(0, 10);
   const profissionalId = text(formData, "profissional_filtro");
   const params = new URLSearchParams({ date });
+  const periodEnd = text(formData, "agenda_ate");
 
+  if (/^\d{4}-\d{2}-\d{2}$/.test(periodEnd)) params.set("ate", periodEnd);
   if (profissionalId) params.set("profissional", profissionalId);
   return `/dashboard/agenda?${params.toString()}`;
 }
@@ -683,6 +707,20 @@ async function assertHorarioDisponivel({ supabase, clinicaId, profissionalId, in
 
   if (data?.length) {
     redirectAgendaError(formData, "Este profissional já possui atendimento nesse horário.", dateKeyInTimeZone(new Date(inicioISO), timeZone));
+  }
+}
+
+function assertProfissionalAtende({ activeClinic, payload, formData, timeZone }) {
+  if (!payload.profissional_id) return;
+  const metadata = activeClinic?.metadata || {};
+  const startDate = new Date(payload.inicio);
+  const dateKey = dateKeyInTimeZone(startDate, timeZone);
+
+  if (payload.procedimento_id && !canPerformProcedures(professionalConfig(metadata, payload.profissional_id), [payload.procedimento_id])) {
+    redirectAgendaError(formData, "Este profissional não realiza o procedimento escolhido. Ajuste em Profissionais, se necessário.", dateKey);
+  }
+  if (!isProfessionalWorking({ metadata, professionalId: payload.profissional_id, startDate, endDate: new Date(payload.fim), timeZone })) {
+    redirectAgendaError(formData, "Este profissional não atende neste horário (expediente próprio, folga ou férias).", dateKey);
   }
 }
 
@@ -761,6 +799,7 @@ export async function createAgendamentoAction(formData) {
   await redirectLimitError({ clinic: activeClinic, resource: "agendamentos_mes", redirectTo: agendaRedirectUrl(formData) });
   const { data: userData } = await supabase.auth.getUser();
   const payload = await buildAgendaPayload({ supabase, formData, clinicaId, activeClinic, userId: userData?.user?.id });
+  assertProfissionalAtende({ activeClinic, payload, formData, timeZone: clinicTimeZone(activeClinic) });
   const opportunityId = await authorizedBookingOpportunity({ supabase, clinicaId, clienteId: payload.cliente_id, formData });
 
   await assertHorarioDisponivel({
@@ -815,11 +854,20 @@ export async function updateAgendamentoAction(formData) {
   const status = requireValue(text(formData, "status"), "Status não informado.");
   const { data: previous, error: previousError } = await supabase
     .from("agendamentos")
-    .select("inicio,fim,status")
+    .select("inicio,fim,status,profissional_id,procedimento_id")
     .eq("id", id)
     .eq("clinica_id", clinicaId)
     .single();
   if (previousError) throw previousError;
+
+  // Um atendimento já marcado continua editável mesmo que o profissional entre de férias depois.
+  const scheduleChanged = previous.profissional_id !== payload.profissional_id
+    || previous.procedimento_id !== payload.procedimento_id
+    || new Date(previous.inicio).getTime() !== new Date(payload.inicio).getTime()
+    || new Date(previous.fim).getTime() !== new Date(payload.fim).getTime();
+  if (scheduleChanged && status !== "cancelado") {
+    assertProfissionalAtende({ activeClinic, payload, formData, timeZone: clinicTimeZone(activeClinic) });
+  }
 
   await assertHorarioDisponivel({
     supabase,
@@ -1703,8 +1751,20 @@ export async function updateClinicSettingsAction(formData) {
     texto: nullableText(formData, `depoimento_${index}_texto`),
   })).filter((item) => item.nome || item.procedimento || item.texto) : (metadata.site_publico?.depoimentos || []);
 
+  // Só muda a visibilidade de quem estava na tela; os inativos mantêm a escolha anterior.
+  const listedProfessionals = formData.getAll("site_profissional_lista").map(String);
+  const visibleProfessionals = new Set(formData.getAll("site_profissional_visivel").map(String));
+  const hiddenProfessionals = Array.from(new Set([
+    ...(metadata.site_publico?.profissionais_ocultos || []).filter((id) => !listedProfessionals.includes(id)),
+    ...listedProfessionals.filter((id) => !visibleProfessionals.has(id)),
+  ]));
+
   const nextMetadata = {
     ...metadata,
+    agenda_online: onlineBookingRules({ agenda_online: {
+      antecedencia_horas: text(formData, "agenda_antecedencia_horas"),
+      limite_dias: text(formData, "agenda_limite_dias"),
+    } }),
     primary_segment: primarySegment,
     segments: [...new Set([primarySegment, ...(Array.isArray(metadata.segments) ? metadata.segments.filter((slug) => validSegments.has(slug)) : [])])],
     brand_name: nullableText(formData, "brand_name") || requireValue(text(formData, "nome"), "Informe o nome da clínica."),
@@ -1721,6 +1781,9 @@ export async function updateClinicSettingsAction(formData) {
       ...(metadata.site_publico || {}),
       ...simpleReviewLinks,
       publicado: formData.get("site_publicado") === "on",
+      equipe_ativa: formData.get("site_equipe_ativa") === "on",
+      profissionais_ocultos: hiddenProfessionals,
+      secoes_ordem: normalizeSectionOrder(formData.getAll("site_secao")),
       eyebrow: nullableText(formData, "site_eyebrow"),
       titulo_hero: nullableText(formData, "site_titulo_hero"),
       subtitulo_hero: nullableText(formData, "site_subtitulo_hero"),

@@ -1,14 +1,18 @@
 ﻿import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requireClinicSection } from "@/lib/auth/session";
-import { EmptyClinicState, EmptyState, Field, PageHeader, SubmitButton, TextArea } from "@/components/app-shell/ui";
-import { createClienteAction, deleteClienteAction, updateClienteStatusAction } from "../actions";
+import { EmptyClinicState, EmptyState, Field, PageHeader, TextArea } from "@/components/app-shell/ui";
+import { deleteClienteAction, updateClienteStatusAction } from "../actions";
+import { NewClientForm } from "./new-client-form";
+import { cleanClientSearch, matchesClientSearch } from "@/lib/clinic/client-search.mjs";
+import { readAllRows } from "@/lib/supabase/all-rows.mjs";
 import { getPrimaryClinicSegment } from "@/lib/segments/service";
 import { canAccessProntuario } from "@/lib/auth/permissions";
 
 export const metadata = { title: "Clientes | Clínica SaaS" };
 
-export default async function ClientesPage() {
+export default async function ClientesPage({ searchParams }) {
+  const search = cleanClientSearch((await searchParams)?.q);
   const { activeClinic, memberships } = await requireClinicSection("clientes");
 
   if (!activeClinic) {
@@ -22,11 +26,13 @@ export default async function ClientesPage() {
   const clientesLower = terminology.clientes.toLocaleLowerCase("pt-BR");
   const membership = memberships.find((item) => item.clinica_id === activeClinic.id);
   const canDeleteClient = ["owner", "admin"].includes(membership?.papel) && canAccessProntuario(membership);
-  const { data: clientes = [] } = await supabase
+  const { data: todosClientes } = await readAllRows(() => supabase
     .from("clientes")
     .select("id, nome, telefone, email, cpf, status, origem, consentimento_lgpd, created_at")
     .eq("clinica_id", activeClinic.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id"));
+  const clientes = todosClientes.filter((cliente) => matchesClientSearch(cliente, search));
 
   return (
     <main className="min-w-0 w-full px-4 py-8 sm:px-6 lg:px-8">
@@ -34,7 +40,7 @@ export default async function ClientesPage() {
         <PageHeader eyebrow={segment.name} title={`${terminology.clientes} e leads`} description={`Cadastro de ${clientesLower}, com consentimento LGPD e origem.`} />
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[420px_1fr]">
-          <form action={createClienteAction} className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+          <NewClientForm submitLabel={`Cadastrar ${clienteLower}`}>
             <h2 className="text-lg font-semibold">Novo {clienteLower}</h2>
             <div className="mt-4 space-y-4">
               <Field label="Nome" name="nome" required />
@@ -50,14 +56,21 @@ export default async function ClientesPage() {
                 <input className="mt-1" name="consentimento_lgpd" type="checkbox" />
                 {terminology.cliente} autorizou o cadastro e tratamento dos dados pela clínica.
               </label>
-              <SubmitButton>Cadastrar {clienteLower}</SubmitButton>
             </div>
-          </form>
+          </NewClientForm>
 
           <section className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold">Lista de {clientesLower}</h2>
+            <form action="/dashboard/clientes" role="search" className="mt-4 flex flex-wrap gap-2">
+              <input key={search} name="q" type="search" defaultValue={search} aria-label={`Buscar ${clienteLower}`} placeholder="Buscar por nome, telefone, e-mail ou CPF" className="dashboard-field h-11 min-w-0 flex-1 rounded-lg border border-neutral-200 px-3 text-sm" />
+              <button type="submit" className="h-11 rounded-lg bg-neutral-950 px-5 text-sm font-semibold text-white">Buscar</button>
+              {search ? <Link href="/dashboard/clientes" className="inline-flex h-11 items-center rounded-lg border border-neutral-200 px-4 text-sm font-semibold">Limpar</Link> : null}
+            </form>
+            <p className="mt-2 text-xs text-neutral-500" role="status">{search ? `${clientes.length} de ${todosClientes.length} encontrados para "${search}"` : `${todosClientes.length} no total`}</p>
             <div className="mt-4 space-y-3">
-              {clientes.length === 0 ? (
+              {search && !clientes.length ? (
+                <EmptyState title="Nenhum resultado" description="Confira a escrita ou busque só por uma parte do nome ou do telefone." />
+              ) : clientes.length === 0 ? (
                 <EmptyState title={`Nenhum ${clienteLower} cadastrado ainda`} description={`Cadastre o primeiro ${clienteLower} para liberar ficha, ${terminology.anamnese.toLocaleLowerCase("pt-BR")}, histórico de agenda e retorno recomendado.`} />
               ) : clientes.map((cliente) => (
                 <article key={cliente.id} className="rounded-lg border border-neutral-200 p-4">

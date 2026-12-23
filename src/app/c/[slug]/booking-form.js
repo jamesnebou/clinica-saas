@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal, useFormStatus } from "react-dom";
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { createPublicBookingAction } from "./actions";
 import { AttributionFields } from "@/components/public-site/attribution-fields";
@@ -68,14 +68,30 @@ function readableDialogAccent(primaryColor, accentColor) {
   ), "#f2b35d");
 }
 
-export function PublicBookingForm({ slug, procedimentos, profissionais, query, timeZone = "America/Bahia", terminology = {}, primaryColor = "#6f5434", accentColor = "#d9ad4e", returnTo = "" }) {
+function ReviewConfirmButton({ formId, label, onFinished }) {
+  const { pending } = useFormStatus();
+  const wasPending = useRef(false);
+
+  useEffect(() => {
+    if (wasPending.current && !pending) onFinished();
+    wasPending.current = pending;
+  }, [onFinished, pending]);
+
+  return <button type="submit" form={formId} disabled={pending} className="h-12 shrink-0 rounded-full bg-[var(--dialog-accent)] sm:flex-1 px-5 text-sm font-bold text-[var(--dialog-accent-text)] transition disabled:cursor-wait disabled:opacity-60">{pending ? "Enviando..." : label}</button>;
+}
+
+export function PublicBookingForm({ slug, procedimentos, profissionais, query, timeZone = "America/Bahia", terminology = {}, primaryColor = "#6f5434", accentColor = "#d9ad4e", returnTo = "", firstDate = "", lastDate = "", previewMode = false }) {
+  const formId = useId();
+  const formRef = useRef(null);
+  const [review, setReview] = useState(null);
+  const closeReview = useCallback(() => setReview(null), []);
   const serviceSingular = terminology.procedimento || "Procedimento";
   const servicePlural = terminology.procedimentos || "Procedimentos";
   const professionalSingular = terminology.profissional || "Profissional";
   const dialogAccent = readableDialogAccent(primaryColor, accentColor);
   const dialogAccentText = contrastRatio(dialogAccent, "#15120f") >= 4.5 ? "#15120f" : "#ffffff";
   const today = clinicDateKey(timeZone);
-  const initialDate = addDaysToDateKey(today, 1);
+  const initialDate = firstDate || addDaysToDateKey(today, 1);
   const [procedimentoIds, setProcedimentoIds] = useState([]);
   const [profissionalId, setProfissionalId] = useState("");
   const [proceduresOpen, setProceduresOpen] = useState(false);
@@ -106,13 +122,17 @@ export function PublicBookingForm({ slug, procedimentos, profissionais, query, t
   const calendarDays = useMemo(() => buildCalendarMonth(visibleMonth), [visibleMonth]);
   const availableDateSet = useMemo(() => new Set(availableDates), [availableDates]);
   const firstBookableMonth = monthKeyFromDateKey(initialDate);
+  const lastBookableMonth = lastDate ? monthKeyFromDateKey(lastDate) : "";
+  const performsSelection = (professional, ids) => !professional?.procedimentos?.length || ids.every((id) => professional.procedimentos.includes(id));
+  const availableProfessionals = profissionais.filter((item) => performsSelection(item, procedimentoIds));
 
   useEffect(() => {
-    if (!proceduresOpen && !calendarOpen) return undefined;
+    if (!proceduresOpen && !calendarOpen && !review) return undefined;
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
         setProceduresOpen(false);
         setCalendarOpen(false);
+        setReview(null);
       }
     };
     const previousOverflow = document.body.style.overflow;
@@ -122,7 +142,7 @@ export function PublicBookingForm({ slug, procedimentos, profissionais, query, t
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [calendarOpen, proceduresOpen]);
+  }, [calendarOpen, proceduresOpen, review]);
 
   useEffect(() => {
     if (!calendarOpen || !slug || !procedimentoIds.length || !visibleMonth) return undefined;
@@ -144,7 +164,7 @@ export function PublicBookingForm({ slug, procedimentos, profissionais, query, t
         if (!response.ok) throw new Error(payload?.message || "Não foi possível consultar os dias disponíveis.");
         const nextDates = Array.isArray(payload.available_dates) ? payload.available_dates : [];
         setAvailableDates(nextDates);
-        setDatesMessage(nextDates.length ? "" : "Nenhuma data disponível neste mês.");
+        setDatesMessage(nextDates.length ? "" : payload.message || "Nenhuma data disponível neste mês.");
       } catch (error) {
         if (error?.name === "AbortError") return;
         setAvailableDates([]);
@@ -209,10 +229,9 @@ export function PublicBookingForm({ slug, procedimentos, profissionais, query, t
   }, [date, procedimentoIds, profissionalId, slug]);
 
   function toggleProcedure(id) {
-    setProcedimentoIds((current) => {
-      if (current.includes(id)) return current.filter((item) => item !== id);
-      return [...current, id];
-    });
+    const next = procedimentoIds.includes(id) ? procedimentoIds.filter((item) => item !== id) : [...procedimentoIds, id];
+    setProcedimentoIds(next);
+    if (profissionalId && !performsSelection(profissionais.find((item) => item.id === profissionalId), next)) setProfissionalId("");
     setDate("");
     setSelectedSlot("");
     setSelectedSlotProfessional("");
@@ -231,8 +250,22 @@ export function PublicBookingForm({ slug, procedimentos, profissionais, query, t
     setCalendarOpen(false);
   }
 
+  function openReview() {
+    const form = formRef.current;
+    if (!form?.reportValidity() || !selectedSlot) return;
+    const data = new FormData(form);
+    const slot = slots.find((item) => item.value === selectedSlot);
+    setReview({
+      professional: slot?.profissional_nome || profissionais.find((item) => item.id === profissionalId)?.nome || "",
+      time: slot?.label || selectedSlot.slice(11),
+      name: String(data.get("nome") || "").trim(),
+      phone: String(data.get("telefone") || "").trim(),
+      email: String(data.get("email") || "").trim(),
+    });
+  }
+
   return (
-    <form action={createPublicBookingAction} className="rounded-[1.75rem] border border-white/70 bg-[#15120f] p-4 text-white shadow-[0_32px_90px_rgba(20,18,15,0.26)] sm:p-7">
+    <form id={formId} ref={formRef} action={createPublicBookingAction} className="rounded-[1.75rem] border border-white/70 bg-[#15120f] p-4 text-white shadow-[0_32px_90px_rgba(20,18,15,0.26)] sm:p-7">
       <input type="hidden" name="slug" value={slug} />
       <PublicFormGuard requestField="booking_request_id" />
       {returnTo ? <input type="hidden" name="return_to" value={returnTo} /> : null}
@@ -271,7 +304,7 @@ export function PublicBookingForm({ slug, procedimentos, profissionais, query, t
           <span className="text-sm font-semibold text-white/75">{professionalSingular}</span>
           <select name="profissional_id" value={profissionalId} onChange={(event) => { setProfissionalId(event.target.value); setDate(""); }} className="mt-2 h-12 w-full rounded-2xl border border-white/10 bg-white/10 px-4 text-sm text-white outline-none">
             <option value="" className="text-neutral-950">Primeiro disponível</option>
-            {profissionais.map((item) => <option key={item.id} value={item.id} className="text-neutral-950">{item.nome}</option>)}
+            {availableProfessionals.map((item) => <option key={item.id} value={item.id} className="text-neutral-950">{item.nome}</option>)}
           </select>
         </label>
 
@@ -410,7 +443,7 @@ export function PublicBookingForm({ slug, procedimentos, profissionais, query, t
                 <ChevronLeft size={20} aria-hidden="true" />
               </button>
               <strong className="min-w-0 text-center text-sm sm:text-base">{formatCalendarMonth(visibleMonth)}</strong>
-              <button type="button" title="Próximo mês" aria-label="Exibir próximo mês" onClick={() => setVisibleMonth((current) => shiftMonthKey(current, 1))} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/10 bg-white/10 text-white transition hover:bg-white/15">
+              <button type="button" title="Próximo mês" aria-label="Exibir próximo mês" disabled={Boolean(lastBookableMonth) && visibleMonth >= lastBookableMonth} onClick={() => setVisibleMonth((current) => shiftMonthKey(current, 1))} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/10 bg-white/10 text-white transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-30">
                 <ChevronRight size={20} aria-hidden="true" />
               </button>
             </div>
@@ -457,6 +490,45 @@ export function PublicBookingForm({ slug, procedimentos, profissionais, query, t
         </div>
       ), document.body) : null}
 
+      {review ? createPortal((
+        <div
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/65 p-0 text-white backdrop-blur-sm sm:items-center sm:p-5"
+          style={{ "--clinic-primary": primaryColor, "--clinic-accent": accentColor, "--dialog-accent": dialogAccent, "--dialog-accent-text": dialogAccentText }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="review-dialog-title"
+        >
+          <div className="flex max-h-[92dvh] w-full flex-col rounded-t-2xl border border-white/15 bg-[#211b18] shadow-[0_28px_90px_rgba(0,0,0,0.55)] sm:max-w-lg sm:rounded-2xl">
+            <div className="border-b border-white/10 px-4 py-4 sm:px-6">
+              <h3 id="review-dialog-title" className="text-lg font-bold">Revise seu agendamento</h3>
+              <p className="mt-1 text-xs text-white/75">Confira os dados antes de enviar. Nada foi reservado ainda.</p>
+            </div>
+            <dl className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm sm:px-6">
+              {[
+                [selectedProcedures.length === 1 ? serviceSingular : servicePlural, selectedProcedures.map((item) => item.nome).join(", ")],
+                [professionalSingular, review.professional],
+                ["Data e horário", `${formatBrazilianDate(date)}, às ${review.time}`],
+                ["Duração", `${totals.duration} min`],
+                ["Valor total", money(totals.price)],
+                totals.deposit > 0 ? ["Sinal a pagar agora", money(totals.deposit)] : null,
+                ["Nome", review.name],
+                ["WhatsApp", review.phone],
+                ["E-mail", review.email],
+              ].filter(Boolean).map(([label, value]) => (
+                <div key={label} className="flex items-start justify-between gap-4 border-b border-white/10 pb-3 last:border-0">
+                  <dt className="shrink-0 text-white/70">{label}</dt>
+                  <dd className="min-w-0 break-words text-right font-bold text-white">{value || "-"}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="flex flex-col gap-3 border-t border-white/10 bg-[#1a1613] px-4 py-4 sm:flex-row-reverse sm:px-6">
+              <ReviewConfirmButton formId={formId} label={totals.deposit > 0 ? "Confirmar e pagar sinal" : "Confirmar agendamento"} onFinished={closeReview} />
+              <button type="button" autoFocus onClick={closeReview} className="h-12 shrink-0 rounded-full border border-white/20 sm:flex-1 px-5 text-sm font-bold text-white transition hover:bg-white/10">Voltar e corrigir</button>
+            </div>
+          </div>
+        </div>
+      ), document.body) : null}
+
       <label className="mt-5 flex items-start gap-3 text-sm text-white/70">
         <input type="checkbox" name="consentimento_lgpd" required className="mt-1" />
         Aceito que meus dados sejam usados para contato, agendamento e atendimento, conforme política de privacidade da clínica.
@@ -465,8 +537,8 @@ export function PublicBookingForm({ slug, procedimentos, profissionais, query, t
         <input type="checkbox" name="whatsapp_transactional_opt_in" className="mt-1" />
         Quero receber pelo WhatsApp atualizações transacionais deste agendamento, como reserva, pagamento, lembretes e alterações. Posso cancelar quando quiser.
       </label>
-      <button type="submit" disabled={!selectedSlot || loadingSlots} className="mt-6 w-full rounded-full bg-[var(--clinic-accent)] px-6 py-4 text-sm font-bold text-[#15120f] shadow-[0_18px_44px_color-mix(in_srgb,var(--clinic-accent)_26%,transparent)] disabled:cursor-not-allowed disabled:opacity-60">
-        {totals.deposit > 0 ? "Confirmar e seguir para pagamento" : "Confirmar agendamento"}
+      <button type="button" onClick={openReview} disabled={previewMode || !selectedSlot || loadingSlots} className="mt-6 w-full rounded-full bg-[var(--clinic-accent)] px-6 py-4 text-sm font-bold text-[#15120f] shadow-[0_18px_44px_color-mix(in_srgb,var(--clinic-accent)_26%,transparent)] disabled:cursor-not-allowed disabled:opacity-60">
+        {previewMode ? "Disponível após publicar" : "Revisar agendamento"}
       </button>
     </form>
   );

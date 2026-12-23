@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Download, Filter, RotateCcw } from "lucide-react";
 import { BIDashboard } from "@/components/bi/bi-dashboard";
+import { GoalCard } from "@/components/bi/goal-card";
 import { EmptyClinicState, Notice, PageHeader } from "@/components/app-shell/ui";
 import { requireClinicSection } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { resolveBIPeriod } from "@/lib/bi/periods";
-import { getBIData, getBIFilterOptions, getWhatsAppBI } from "@/lib/bi/service";
+import { getBIData, getBIFilterOptions, getBIGoalsProgress, getWhatsAppBI } from "@/lib/bi/service";
 import { getClinicTerminology } from "@/lib/segments/service";
 import { createBIGoalAction, deleteBIGoalAction } from "./actions";
 import { getCurrentMembership } from "@/lib/auth/permissions";
@@ -26,10 +27,6 @@ function value(params, key) {
 
 function Select({ label, name, defaultValue, children }) {
   return <label className="block min-w-0"><span className="text-xs font-bold uppercase tracking-[0.12em] text-neutral-500">{label}</span><select name={name} defaultValue={defaultValue} className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none focus:border-[var(--clinic-primary)]">{children}</select></label>;
-}
-
-function goalCurrentValue(goal, current) {
-  return ({ receita: current.recebido, atendimentos: current.atendimentos, conversao: current.taxa_conversao, ticket_medio: current.ticket_medio, ocupacao: current.taxa_ocupacao, no_show: current.taxa_no_show })[goal.tipo] || 0;
 }
 
 export default async function BIPage({ searchParams }) {
@@ -55,6 +52,9 @@ export default async function BIPage({ searchParams }) {
     getClinicTerminology(activeClinic.id, supabase),
     getWhatsAppBI({ supabase, clinicId: activeClinic.id, period }),
   ]);
+
+  const goals = await getBIGoalsProgress({ supabase, clinic: activeClinic, goals: biResult.data?.metas || [] });
+  const professionalNames = new Map(options.professionals.map((item) => [item.id, item.nome]));
 
   const exportParams = new URLSearchParams();
   for (const [key, entry] of Object.entries(params || {})) if (typeof entry === "string" && entry) exportParams.set(key, entry);
@@ -85,15 +85,11 @@ export default async function BIPage({ searchParams }) {
         </form>
 
         {biResult.error ? <div className="mt-6"><Notice type="warning" title="BI aguardando ativação"><p>Não foi possível carregar as agregações. Aplique as migrations <strong>20260825100000</strong> e <strong>20260825103000</strong> no Supabase. Detalhe técnico: {biResult.error.message}</p></Notice></div> : <>
-          <BIDashboard data={biResult.data} terminology={terminology} />
+          <BIDashboard data={biResult.data} terminology={terminology} filterQuery={exportParams.toString()} />
           {whatsappBI.data ? <section className="premium-panel mt-6 rounded-lg p-5"><div><h2 className="text-lg font-black">WhatsApp transacional</h2><p className="mt-1 text-sm text-neutral-500">Entrega oficial e interações no período selecionado.</p></div><div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-6">{[["Enviadas",whatsappBI.data.enviadas],["Entregues",whatsappBI.data.entregues],["Lidas",whatsappBI.data.lidas],["Falhas",whatsappBI.data.falhas],["Recebidas",whatsappBI.data.recebidas],["Cliques em pagamento",whatsappBI.data.cliques_pagamento]].map(([label,total]) => <div key={label} className="rounded-lg border border-neutral-200 bg-white p-4"><p className="text-xs font-bold text-neutral-500">{label}</p><p className="mt-2 text-2xl font-black">{total}</p></div>)}</div></section> : null}
           <section className="premium-panel mt-6 rounded-lg p-5">
-            <div><h2 className="text-lg font-black">Metas da clínica</h2><p className="mt-1 text-sm text-neutral-500">Defina objetivos por período. A meta fica isolada por clínica e pode ser associada a um profissional.</p></div>
-            <div className="mt-5 grid gap-3 lg:grid-cols-2">{(biResult.data.metas || []).map((goal) => {
-              const currentValue = goalCurrentValue(goal, biResult.data.atual || {});
-              const progress = Number(goal.valor_meta) > 0 ? Math.min(100, (currentValue / Number(goal.valor_meta)) * 100) : 0;
-              return <div key={goal.id} className="rounded-lg border border-neutral-200 bg-white p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-black capitalize">{goal.tipo.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-neutral-500">{goal.periodo_inicio.split("-").reverse().join("/")} a {goal.periodo_fim.split("-").reverse().join("/")}</p></div>{canManageGoals ? <form action={deleteBIGoalAction}><input type="hidden" name="id" value={goal.id} /><button className="text-xs font-bold text-rose-700">Excluir</button></form> : null}</div><div className="mt-4 h-2 overflow-hidden rounded-full bg-neutral-100"><div className="h-full rounded-full bg-[var(--clinic-primary)]" style={{ width: `${progress}%` }} /></div><p className="mt-2 text-xs text-neutral-500">{progress.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% atingido</p></div>;
-            })}</div>
+            <div><h2 className="text-lg font-black">Metas da clínica</h2><p className="mt-1 text-sm text-neutral-500">Defina objetivos por período. Cada meta é medida nas próprias datas e no profissional escolhido, sem mudar com os filtros acima.</p></div>
+            <div className="mt-5 grid gap-3 lg:grid-cols-2">{goals.map((goal) => <GoalCard key={goal.id} goal={goal} professionalName={professionalNames.get(goal.profissional_id)} action={canManageGoals ? <form action={deleteBIGoalAction}><input type="hidden" name="id" value={goal.id} /><button className="text-xs font-bold text-rose-700">Excluir</button></form> : null} />)}</div>
             {canManageGoals ? <form action={createBIGoalAction} className="mt-5 grid gap-3 rounded-lg bg-neutral-50 p-4 sm:grid-cols-2 xl:grid-cols-6 xl:items-end">
               <Select label="Indicador" name="tipo" defaultValue="receita"><option value="receita">Receita recebida</option><option value="atendimentos">Atendimentos</option><option value="conversao">Conversão (%)</option><option value="ticket_medio">Ticket médio</option><option value="ocupacao">Ocupação (%)</option><option value="no_show">No-show máximo (%)</option></Select>
               <label className="text-xs font-bold uppercase tracking-[0.12em] text-neutral-500">Valor<input name="valor_meta" type="number" min="0" step="0.01" required className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm" /></label>

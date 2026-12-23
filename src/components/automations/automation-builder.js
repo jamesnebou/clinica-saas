@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Beaker, Clock3, Copy, GitBranch, Plus, ShieldQuestion, Trash2, Zap } from "lucide-react";
 import { dryRunAutomation } from "@/lib/automations/compiler.mjs";
+import { buildSampleContext } from "@/lib/automations/samples.mjs";
 import { actionOptionLabel, riskLabel } from "@/lib/automations/labels.mjs";
 import { ACTION_REGISTRY } from "@/lib/automations/registry/actions.mjs";
 import { EVENT_REGISTRY } from "@/lib/automations/registry/events.mjs";
@@ -172,11 +173,24 @@ function StepCard({ step, index, total, event, onChange, onMove, onDuplicate, on
   </div>;
 }
 
-export function AutomationBuilder({ automation, saveAction }) {
+export function AutomationBuilder({ automation, saveAction, loadSamplesAction = null }) {
   const [definition, setDefinition] = useState(automation.draft_definition || {});
   const [timeline, setTimeline] = useState([]);
   const event = EVENT_REGISTRY[definition.trigger?.type] || Object.values(EVENT_REGISTRY)[0];
   const steps = definition.steps || [];
+  const triggerType = event?.type || "";
+  const [samples, setSamples] = useState({ type: "", items: [] });
+  const [sampleId, setSampleId] = useState("");
+  const [testedWith, setTestedWith] = useState("");
+  const availableSamples = samples.type === triggerType ? samples.items : [];
+  const sample = availableSamples.find((item) => item.id === sampleId) || null;
+
+  useEffect(() => {
+    if (!loadSamplesAction || !triggerType) return undefined;
+    let active = true;
+    loadSamplesAction(triggerType).catch(() => []).then((items) => { if (active) setSamples({ type: triggerType, items: items || [] }); });
+    return () => { active = false; };
+  }, [loadSamplesAction, triggerType]);
 
   function update(patch) {
     setDefinition((current) => ({ ...current, ...patch }));
@@ -195,8 +209,9 @@ export function AutomationBuilder({ automation, saveAction }) {
   }
 
   function testDefinition() {
+    setTestedWith(sample?.label || "");
     try {
-      setTimeline(dryRunAutomation(definition, { event: { payload: {} }, opportunity: {}, booking: {}, receivable: {} }).timeline);
+      setTimeline(dryRunAutomation(definition, buildSampleContext(triggerType, sample?.row, sample?.payload)).timeline);
     } catch (error) {
       setTimeline([{ status: "failed", message: error.details?.join(" ") || error.message }]);
     }
@@ -248,6 +263,12 @@ export function AutomationBuilder({ automation, saveAction }) {
       </section>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:flex-wrap sm:justify-end">
+        {loadSamplesAction ? <label className="block w-full text-xs font-bold text-neutral-600 sm:w-80">Registro de exemplo para o teste
+          <Select value={sample ? sampleId : ""} onChange={(changeEvent) => setSampleId(changeEvent.target.value)} className="mt-1 w-full">
+            <option value="">{samples.type !== triggerType ? "Carregando registros..." : availableSamples.length ? "Sem registro (dados vazios)" : "Nenhum registro disponível"}</option>
+            {availableSamples.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </Select>
+        </label> : null}
         <button type="button" onClick={testDefinition} className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-neutral-300 bg-white px-5 py-3 font-bold sm:w-auto"><Beaker size={18} /> Testar sem executar</button>
         <button type="submit" className="w-full rounded-lg bg-neutral-950 px-6 py-3 font-bold text-white sm:w-auto">Salvar rascunho</button>
       </div>
@@ -255,6 +276,7 @@ export function AutomationBuilder({ automation, saveAction }) {
 
     {timeline.length ? <section className="premium-panel rounded-lg p-5">
       <h2 className="text-lg font-black">Resultado do teste</h2>
+      <p className="mt-1 text-sm text-neutral-500">{testedWith ? `Simulado com: ${testedWith}. Nada foi enviado ou alterado.` : "Simulado sem registro: condições que dependem de dados podem não ser atendidas."}</p>
       <div className="mt-4 space-y-2">{timeline.map((item, index) => <div key={`${item.stepId || item.type}-${index}`} className="rounded-lg border border-neutral-200 bg-white/75 p-3 text-sm">
         <strong className={item.status === "failed" ? "text-red-700" : "text-neutral-900"}>{item.status === "failed" ? "Falha" : item.status === "skipped" ? "Simulação" : "OK"}</strong>
         <span className="ml-2 text-neutral-600">{item.message}</span>

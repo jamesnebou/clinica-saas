@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import * as guards from "../src/lib/security/public-antiabuse-core.mjs";
 import * as runtime from "../src/lib/security/public-antiabuse-runtime.mjs";
 import * as schedule from "../src/lib/clinic/schedule.js";
+import * as bookingRules from "../src/lib/clinic/booking-rules.js";
 import { totalAppointmentMinutes } from "../src/lib/domain/schedule-core.mjs";
 import { getStoreConfig } from "../src/lib/store/config.js";
 import { canAcceptPublicOperation } from "../src/lib/saas/public-access.mjs";
@@ -33,7 +34,7 @@ function form(extra = {}) {
 }
 function harness(options = {}) {
   const state = { bookings: 0, orders: 0, charges: 0, notifications: 0, reads: 0, rpc: [], operations: new Map(), orderRows: new Map(), publicRow: null };
-  const clinic = { id: id(1), nome: "Fixture", slug: "fixture", status: "ativa", assinatura_status: "ativa", metadata: { site_publico: {} } };
+  const clinic = { id: id(1), nome: "Fixture", slug: "fixture", status: "ativa", assinatura_status: "ativa", metadata: { site_publico: {}, ...(options.metadata || {}) } };
   const product = { id: id(3), nome: "Fixture", preco: 100, duracao_minutos: 60, sinal_valor: 50, crm_booking_behavior: "none" };
   const supabase = {
     from(table) {
@@ -100,7 +101,7 @@ function harness(options = {}) {
     return { id: "fake-payment", invoiceUrl: "https://payment.example.test/fixture", link: "https://payment.example.test/fixture" };
   };
   const deps = {
-    ...guards, ...runtime, ...schedule, totalAppointmentMinutes, getStoreConfig, canAcceptPublicOperation,
+    ...guards, ...runtime, ...schedule, ...bookingRules, totalAppointmentMinutes, getStoreConfig, canAcceptPublicOperation,
     supabaseAdmin: supabase, redirect, revalidatePath() {}, headers: async () => new Headers(),
     consumePublicRateLimit: async () => ({ allowed: !options.limited }),
     createAsaasCustomerForPatient: async () => ({ id: "fake-customer" }),
@@ -263,3 +264,22 @@ test("POST ingress rejects giant action body before Supabase/session refresh", a
   assert.equal((await proxy(request)).status, 413);
 });
 
+test("booking real action: professional rules and booking window are enforced on the server", async () => {
+  const blocked = [
+    { site_publico: { profissionais_ocultos: [id(2)] } },
+    { profissionais_config: { [id(2)]: { ausencias: [{ inicio: "2030-01-08", fim: "2030-01-12", motivo: "Motivo reservado" }] } } },
+    { profissionais_config: { [id(2)]: { procedimentos: [id(77)] } } },
+    { profissionais_config: { [id(2)]: { expediente_proprio: true, dias_config: { 4: { ativo: true, periodos: [{ inicio: "13:00", fim: "18:00" }] } } } } },
+    { agenda_online: { limite_dias: 30 } },
+  ];
+  for (const metadata of blocked) {
+    const h = harness({ metadata });
+    const url = decodeURIComponent(await run(h.booking, form()));
+    assert.match(url, /erro=agenda/);
+    assert.doesNotMatch(url, /reservado/);
+    assert.equal(h.state.bookings, 0); assert.equal(h.state.charges, 0);
+  }
+  const h = harness({ metadata: { profissionais_config: { [id(2)]: { procedimentos: [id(3)], expediente_proprio: true, dias_config: { 4: { ativo: true, periodos: [{ inicio: "08:00", fim: "12:00" }] } } } } } });
+  await run(h.booking, form());
+  assert.equal(h.state.bookings, 1);
+});

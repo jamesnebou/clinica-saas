@@ -3,79 +3,13 @@ import { consumePublicRateLimit, noStoreJson, publicRateLimitResponse } from "@/
 import { isUuid, isValidPublicSlug } from "@/lib/security/public-antiabuse-core.mjs";
 import {
   clinicTimeZone,
-  dateFromClinicLocal,
   dateKeyInTimeZone,
-  getWorkingPeriods,
-  inactiveDateFor,
-  localTimeFromDate,
   utcRangeForClinicDate,
-  weekdayFromDateKey,
 } from "@/lib/clinic/schedule";
-import { intervalsOverlap, totalAppointmentMinutes } from "@/lib/domain/schedule-core.mjs";
+import { canPerformProcedures, onlineBookingWindow, onlineProfessionals, professionalConfig, slotsForDate } from "@/lib/clinic/booking-rules";
+import { totalAppointmentMinutes } from "@/lib/domain/schedule-core.mjs";
 import { buildCalendarMonth, shiftMonthKey } from "@/lib/public-booking/calendar-core.mjs";
 import { canAcceptPublicOperation } from "@/lib/saas/public-access.mjs";
-
-function pad(value) {
-  return String(value).padStart(2, "0");
-}
-
-function localDateTime(date, minutes) {
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  return `${date}T${pad(hours)}:${pad(mins)}`;
-}
-
-function overlaps(startMinutes, endMinutes, booking, date, timeZone) {
-  const start = new Date(booking.inicio);
-  const end = new Date(booking.fim);
-  if (dateKeyInTimeZone(start, timeZone) !== date) return false;
-  const bookingStart = localTimeFromDate(start, timeZone);
-  const bookingEnd = dateKeyInTimeZone(end, timeZone) === date
-    ? localTimeFromDate(end, timeZone)
-    : 24 * 60;
-  return intervalsOverlap(startMinutes, endMinutes, bookingStart, bookingEnd);
-}
-
-function slotsForDate({ date, schedule, timeZone, duration, profissionais, bookings, now }) {
-  const inactiveDate = inactiveDateFor(schedule, date, timeZone);
-  if (inactiveDate) return { slots: [], message: inactiveDate.motivo || "Clínica sem atendimento nesta data." };
-
-  const periods = getWorkingPeriods(schedule, weekdayFromDateKey(date));
-  if (!periods.length) return { slots: [], message: "A clínica não atende nesta data." };
-  if (!periods.some((period) => period.end >= period.start + duration)) {
-    return { slots: [], message: "Expediente insuficiente para os procedimentos selecionados." };
-  }
-
-  const bookingsByProfessional = new Map();
-  bookings.forEach((booking) => {
-    const current = bookingsByProfessional.get(booking.profissional_id) || [];
-    current.push(booking);
-    bookingsByProfessional.set(booking.profissional_id, current);
-  });
-
-  const slots = [];
-  for (const period of periods) {
-    for (let minutes = period.start; minutes + duration <= period.end; minutes += 30) {
-      const value = localDateTime(date, minutes);
-      const slotDate = dateFromClinicLocal(value, timeZone);
-      if (!slotDate || slotDate <= now) continue;
-
-      const availableProfessional = profissionais.find((professional) => (
-        !(bookingsByProfessional.get(professional.id) || []).some((booking) => overlaps(minutes, minutes + duration, booking, date, timeZone))
-      ));
-      if (!availableProfessional) continue;
-
-      slots.push({
-        value,
-        label: `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`,
-        profissional_id: availableProfessional.id,
-        profissional_nome: availableProfessional.nome,
-      });
-    }
-  }
-
-  return { slots, message: slots.length ? "" : "Nenhum horário disponível para esta data." };
-}
 
 export async function GET(request) {
   if (request.url.length > 8192) return noStoreJson({ slots: [], message: "Parametros invalidos." }, { status: 414 });
@@ -133,11 +67,22 @@ export async function GET(request) {
 
   if (profissionalId) profissionaisQuery = profissionaisQuery.eq("id", profissionalId);
 
-  const { data: profissionais = [], error: profissionaisError } = await profissionaisQuery;
+  const { data: equipe, error: profissionaisError } = await profissionaisQuery;
   if (profissionaisError) throw profissionaisError;
-  if (!profissionais.length) return noStoreJson({ slots: [], message: "Nenhum profissional disponivel." });
+  const metadata = clinic.metadata || {};
+  const visiveis = onlineProfessionals(metadata, equipe);
+  if (!visiveis.length) return noStoreJson({ slots: [], message: "Nenhum profissional disponível." });
+  const profissionais = visiveis.filter((item) => canPerformProcedures(professionalConfig(metadata, item.id), procedimentoIds));
+  if (!profissionais.length) {
+    return noStoreJson({
+      slots: [],
+      available_dates: [],
+      message: procedimentoIds.length > 1
+        ? "Nenhum profissional realiza todos os itens escolhidos. Faça um agendamento para cada um."
+        : "Nenhum profissional disponível para este item.",
+    });
+  }
 
-  const schedule = clinic.metadata?.horario_funcionamento || {};
   const timeZone = clinicTimeZone(clinic);
   const duration = totalAppointmentMinutes(procedimentos, { defaultDuration: 60, includeIntervals: true });
   const dates = validMonth
@@ -162,7 +107,7 @@ export async function GET(request) {
 
   if (bookingsError) throw bookingsError;
 
-  const now = new Date();
+  const { minStart, lastDate } = onlineBookingWindow({ metadata, timeZone });
   if (validMonth) {
     const bookingsByDate = new Map();
     bookings.forEach((booking) => {
@@ -173,15 +118,16 @@ export async function GET(request) {
     });
     const availableDates = dates.filter((item) => slotsForDate({
       date: item,
-      schedule,
+      metadata,
       timeZone,
       duration,
       profissionais,
       bookings: bookingsByDate.get(item) || [],
-      now,
+      minStart,
+      lastDate,
     }).slots.length > 0);
     return noStoreJson({ available_dates: availableDates });
   }
 
-  return noStoreJson(slotsForDate({ date, schedule, timeZone, duration, profissionais, bookings, now }));
+  return noStoreJson(slotsForDate({ date, metadata, timeZone, duration, profissionais, bookings, minStart, lastDate }));
 }

@@ -9,6 +9,7 @@ import { createInfinitePayCheckout } from "@/lib/infinitepay/client";
 import { resolveClinicPaymentProvider } from "@/lib/payments/provider";
 import { notifyClinicPublicBooking } from "@/lib/notifications/booking";
 import { clinicTimeZone, dateFromClinicLocal, isWithinWorkingPeriods, getWorkingPeriods, weekdayFromDateKey, localTimeFromDate, dateKeyInTimeZone } from "@/lib/clinic/schedule";
+import { canPerformProcedures, isProfessionalOnline, isProfessionalWorking, onlineBookingWindow, professionalConfig } from "@/lib/clinic/booking-rules";
 import { totalAppointmentMinutes } from "@/lib/domain/schedule-core.mjs";
 import { decryptClinicSecrets } from "@/lib/security/clinic-secrets";
 import { emitDomainEvent, upsertTransactionalConsent } from "@/lib/whatsapp/events";
@@ -16,6 +17,7 @@ import { getTrustedAppOrigin } from "@/lib/security/app-origin";
 import { consumePublicRateLimit, hashPublicRateLimitValue } from "@/lib/security/public-antiabuse";
 import { isUuid, isValidPublicSlug, looksLikeAutomatedForm, validPublicForm } from "@/lib/security/public-antiabuse-core.mjs";
 import { canAcceptPublicOperation } from "@/lib/saas/public-access.mjs";
+import { syncOpportunityStatusWithStage } from "@/lib/crm/stage-status";
 
 function text(formData, key, max = 500) {
   return String(formData.get(key) || "").trim().slice(0, max);
@@ -68,7 +70,7 @@ async function createCrm2Opportunity({ payload, attribution, semanticKey = "new"
   if (ensured.error) return { data: null, error: ensured.error };
   const { data: stage, error: stageError } = await supabaseAdmin.from("crm_pipeline_stages").select("id").eq("clinica_id", payload.clinica_id).eq("pipeline_id", ensured.data).eq("semantic_key", semanticKey).eq("ativo", true).maybeSingle();
   if (stageError) return { data: null, error: stageError };
-  return supabaseAdmin.rpc("crm_create_opportunity", {
+  const created = await supabaseAdmin.rpc("crm_create_opportunity", {
     p_clinica_id: payload.clinica_id,
     p_cliente_id: payload.cliente_id || null,
     p_nome: payload.nome,
@@ -87,6 +89,11 @@ async function createCrm2Opportunity({ payload, attribution, semanticKey = "new"
     p_attribution: attribution,
     p_identificador_externo: payload.identificador_externo || null,
   });
+  if (!created.error) {
+    const statusError = await syncOpportunityStatusWithStage(supabaseAdmin, payload.clinica_id, created.data);
+    if (statusError) console.error("crm_stage_status_failed", { clinicId: payload.clinica_id, code: statusError.code || "unknown" });
+  }
+  return created;
 }
 
 async function recordPublicEvent({ clinicId, clienteId = null, eventName, attribution, metadata = {} }) {
@@ -252,6 +259,16 @@ export async function createPublicBookingAction(formData) {
 
   if (!profissionalId) {
     publicRedirect(slug, { erro: "agenda", mensagem: "Escolha um horário disponível para concluir o agendamento." }, returnTo);
+  }
+
+  const bookingWindow = onlineBookingWindow({ metadata: clinic.metadata, timeZone });
+  if (start < bookingWindow.minStart || (bookingWindow.lastDate && dateKeyInTimeZone(start, timeZone) > bookingWindow.lastDate)) {
+    publicRedirect(slug, { erro: "agenda", mensagem: "Este horário está fora do prazo de agendamento online da clínica." }, returnTo);
+  }
+  if (!isProfessionalOnline(clinic.metadata, profissionalId)
+    || !canPerformProcedures(professionalConfig(clinic.metadata, profissionalId), selectedIds)
+    || !isProfessionalWorking({ metadata: clinic.metadata, professionalId: profissionalId, startDate: start, endDate: end, timeZone })) {
+    publicRedirect(slug, { erro: "agenda", mensagem: "Este profissional não está disponível para a escolha feita. Selecione outro horário." }, returnTo);
   }
 
   const requestedOperationKey = text(formData, "booking_request_id", 80);
