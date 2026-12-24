@@ -16,6 +16,7 @@ import { DashboardThemeToggle } from "@/components/app-shell/dashboard-theme-tog
 import { canUseClinicAi } from "@/lib/ai/access.mjs";
 import { getPendingSystemAnnouncements } from "@/lib/announcements/service";
 import { SystemAnnouncementBanner } from "@/components/app-shell/system-announcement-banner";
+import { HolidayPopup } from "@/components/app-shell/holiday-popup";
 
 
 export async function generateMetadata() {
@@ -229,6 +230,7 @@ export default async function DashboardLayout({ children }) {
         </form>
       </aside>
       <section className="min-w-0">
+        <HolidayPopup userId={user.id} isDemo={isDemo} />
         <SystemAnnouncementBanner key={`${user.id}:${activeClinic.id}:${systemAnnouncements.map((item) => item.id).join(",")}`} announcements={systemAnnouncements} hasClinicSwitcher={clinicOptions.length > 1} />
         {isDemo ? (
           <div className="border-b border-orange-400/25 bg-[#1c1c1c] px-5 py-3 text-sm text-orange-100 shadow-sm backdrop-blur sm:px-8 lg:px-10">
