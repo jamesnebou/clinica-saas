@@ -17,7 +17,7 @@ function query(searchParams, key) {
 export async function GET(request) {
   const context = await getUserClinics();
   if (!context.user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
-  if (!context.activeClinic) return NextResponse.json({ error: "Clínica não encontrada." }, { status: 404 });
+  if (!context.activeClinic) return NextResponse.json({ error: "Negócio não encontrado." }, { status: 404 });
   const membership = getCurrentMembership(context.memberships, context.activeClinic.id);
   if (!canAccessSection(membership?.papel, "bi", membership)) return NextResponse.json({ error: "Acesso negado." }, { status: 403 });
 
@@ -36,7 +36,7 @@ export async function GET(request) {
   const sections = serializeBIExport(result.data);
   const rows = [
     ["NexaWi Clínicas - Exportação de BI"],
-    ["Clínica", context.activeClinic.nome],
+    ["Negócio", context.activeClinic.nome],
     ["Período", `${period.current.startKey} a ${period.current.endKey}`],
     ["Fuso horário", period.timeZone],
     [],

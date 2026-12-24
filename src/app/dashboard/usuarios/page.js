@@ -6,7 +6,7 @@ import { getClinicPlan, getClinicUsage } from "@/lib/saas/plans";
 import { inviteClinicUserAction, updateClinicUserAction } from "../actions";
 import { ACCESS_SECTION_LABELS, ROLE_ACCESS } from "@/lib/auth/permissions";
 
-export const metadata = { title: "Usuários | Clínica SaaS" };
+export const metadata = { title: "Usuários | NexaWi Clínicas" };
 
 const roles = [
   ["owner", "Owner"],
@@ -48,7 +48,7 @@ export default async function UsuariosPage({ searchParams }) {
   return (
     <main className="min-w-0 w-full px-4 py-8 sm:px-6 lg:px-8">
   <section className="w-full min-w-0 max-w-[1480px] mx-auto">
-        <PageHeader eyebrow="Acesso" title="Usuários da clínica" description="Convide pessoas da equipe, defina papéis e controle usuários ativos dentro do limite do plano." />
+        <PageHeader eyebrow="Acesso" title="Usuários do negócio" description="Convide pessoas da equipe, defina papéis e controle usuários ativos dentro do limite do plano." />
 
         <div className="mt-6 space-y-3">
           {params?.ok === "convite" ? <Notice type="success">Convite enviado. O acesso será ativado após o aceite pelo próprio funcionário.</Notice> : null}
@@ -74,7 +74,7 @@ export default async function UsuariosPage({ searchParams }) {
             <SectionTitle icon={UsersRound} title="Equipe com acesso" />
             <div className="mt-4 space-y-3">
               {usuarios.length === 0 ? (
-                <EmptyState title="Nenhum usuário cadastrado" description="Convide os usuários que vão operar agenda, financeiro e cadastros da clínica." />
+                <EmptyState title="Nenhum usuário cadastrado" description="Convide os usuários que vão operar agenda, financeiro e cadastros do negócio." />
               ) : usuarios.map((usuario) => (
                 <form key={usuario.id} action={updateClinicUserAction} className="rounded-lg border border-neutral-200 p-4">
                   <input type="hidden" name="id" value={usuario.id} />

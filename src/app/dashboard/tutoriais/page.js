@@ -18,7 +18,7 @@ export default async function ClinicTutorialsPage() {
   if (error) throw error;
 
   const metadata = activeClinic?.metadata || {};
-  const brandName = metadata.brand_name || activeClinic?.nome || "sua clínica";
+  const brandName = metadata.brand_name || activeClinic?.nome || "seu negócio";
 
   return (
     <div className="px-5 py-7 sm:px-8 sm:py-9 lg:px-10">

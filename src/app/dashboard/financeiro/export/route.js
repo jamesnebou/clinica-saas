@@ -22,7 +22,7 @@ function csvCell(value) {
 export async function GET(request) {
   const context = await getUserClinics();
   if (!context.user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
-  if (!context.activeClinic) return NextResponse.json({ error: "Clínica não encontrada." }, { status: 404 });
+  if (!context.activeClinic) return NextResponse.json({ error: "Negócio não encontrado." }, { status: 404 });
 
   const membership = getCurrentMembership(context.memberships, context.activeClinic.id);
   if (!canAccessSection(membership?.papel, "financeiro", membership)) return NextResponse.json({ error: "Acesso negado." }, { status: 403 });
@@ -51,7 +51,7 @@ export async function GET(request) {
 
   const rows = [
     ["NexaWi Clínicas - Financeiro 2.0"],
-    ["Clínica", context.activeClinic.nome],
+    ["Negócio", context.activeClinic.nome],
     ["Relatório", reportName],
     ["Período", `${period.start} a ${period.end}`],
     [],

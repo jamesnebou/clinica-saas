@@ -163,7 +163,7 @@ function StepCard({ step, index, total, event, onChange, onMove, onDuplicate, on
           <option value="minutes">Minutos</option><option value="hours">Horas</option><option value="days">Dias</option>
         </Select>
       </>}
-      <p className="text-xs text-neutral-500 sm:col-span-3">Datas e horários usam o fuso configurado na clínica.</p>
+      <p className="text-xs text-neutral-500 sm:col-span-3">Datas e horários usam o fuso configurado no negócio.</p>
     </div> : null}
     {step.type === "condition" ? <div className="mt-3 rounded-lg bg-neutral-50 p-3">
       <ConditionGroupEditor compact group={step.conditions} event={event} onChange={(conditions) => onChange({ conditions })} />

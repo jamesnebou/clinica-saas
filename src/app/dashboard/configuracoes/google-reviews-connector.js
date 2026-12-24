@@ -61,7 +61,7 @@ export function GoogleReviewsConnector({ connected, details, unavailable, canMan
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-neutral-950">Avaliações do Google</h3>
-          <p className="mt-1 text-sm text-neutral-600">Encontre a clínica e confirme o estabelecimento correto.</p>
+          <p className="mt-1 text-sm text-neutral-600">Encontre o seu negócio e confirme o estabelecimento correto.</p>
         </div>
         {linked ? <span className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700"><CheckCircle2 size={16} /> Google conectado</span> : null}
       </div>
@@ -89,7 +89,7 @@ export function GoogleReviewsConnector({ connected, details, unavailable, canMan
 
       {editing && canManage ? (
         <div className="mt-4">
-          <label htmlFor="google-place-search" className="text-sm font-semibold text-neutral-800">Pesquise sua clínica no Google</label>
+          <label htmlFor="google-place-search" className="text-sm font-semibold text-neutral-800">Pesquise seu negócio no Google</label>
           <div className="relative mt-2">
             <Search size={17} className="pointer-events-none absolute left-3 top-3 text-neutral-500" />
             <input id="google-place-search" type="search" value={query} onChange={(event) => { setQuery(event.target.value); setResults([]); setError(""); }} placeholder="Nome, cidade ou endereço" maxLength={120} autoComplete="off" className="h-11 w-full rounded-md border border-neutral-300 bg-white pl-10 pr-3 text-sm outline-none focus:border-[var(--clinic-primary)]" />
@@ -105,7 +105,7 @@ export function GoogleReviewsConnector({ connected, details, unavailable, canMan
                 <span translate="no" className="text-xs font-normal text-[#5e5e5e]">Google Maps</span>
                 {place.attributions?.map((item) => <span key={item.provider} className="ml-2 text-xs text-neutral-500">{item.provider}</span>)}
               </div>
-              <button type="button" disabled={saving} onClick={() => changeLink("POST", place.id)} className="rounded-md bg-[var(--clinic-primary)] px-3 py-2 text-xs font-bold text-white hover:brightness-95 disabled:opacity-50">Esta é minha clínica</button>
+              <button type="button" disabled={saving} onClick={() => changeLink("POST", place.id)} className="rounded-md bg-[var(--clinic-primary)] px-3 py-2 text-xs font-bold text-white hover:brightness-95 disabled:opacity-50">Este é o meu negócio</button>
             </li>)}
           </ul> : null}
         </div>

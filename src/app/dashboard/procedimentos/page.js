@@ -7,7 +7,7 @@ import { createProcedimentoAction, toggleProcedimentoAction, updateProcedimentoA
 import { DeleteProcedimentoButton, EditProcedimentoButton } from "./procedimento-buttons";
 import { getPrimaryClinicSegment } from "@/lib/segments/service";
 
-export const metadata = { title: "Procedimentos | Clínica SaaS" };
+export const metadata = { title: "Procedimentos | NexaWi Clínicas" };
 
 export default async function ProcedimentosPage({ searchParams }) {
   const params = await searchParams;

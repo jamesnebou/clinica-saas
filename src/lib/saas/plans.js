@@ -125,7 +125,7 @@ export async function getClinicUsage(clinicaId) {
 export function getClinicBillingState(clinic) {
   if (isFullAccessClinic(clinic)) {
     if (["inativa", "cancelada", "bloqueada"].includes(clinic.status)) {
-      return { blocked: true, level: "danger", title: "Clínica bloqueada", message: clinic.bloqueio_motivo || "A clínica está inativa ou bloqueada." };
+      return { blocked: true, level: "danger", title: "Negócio bloqueado", message: clinic.bloqueio_motivo || "O negócio está inativo ou bloqueado." };
     }
     return { blocked: false, level: "ok", title: "Acesso integral", message: "Acesso sem prazo de expiração." };
   }
@@ -135,14 +135,14 @@ export function getClinicBillingState(clinic) {
   const trialExpired = status === "trial" && (!trialEndsAt || !Number.isFinite(trialEndsAt.getTime()) || trialEndsAt <= new Date());
 
   if (status === "cancelada" || status === "bloqueada") {
-    return { blocked: true, level: "danger", title: "Clínica bloqueada", message: clinic?.bloqueio_motivo || "A assinatura desta clínica está cancelada ou bloqueada." };
+    return { blocked: true, level: "danger", title: "Negócio bloqueado", message: clinic?.bloqueio_motivo || "A assinatura deste negócio está cancelada ou bloqueada." };
   }
   if (status === "inativa") {
-    return { blocked: true, level: "warning", title: "Clínica inativa", message: clinic?.bloqueio_motivo || "Esta clínica está inativa." };
+    return { blocked: true, level: "warning", title: "Negócio inativo", message: clinic?.bloqueio_motivo || "Este negócio está inativo." };
   }
 
   if (assinaturaStatus === "isenta") {
-    return { blocked: false, level: "ok", title: "Assinatura isenta", message: "Esta clínica está liberada por isenção comercial." };
+    return { blocked: false, level: "ok", title: "Assinatura isenta", message: "Este negócio está liberado por isenção comercial." };
   }
 
   if (status === "pendente" || (assinaturaStatus === "pendente" && status !== "trial")) {
@@ -162,7 +162,7 @@ export function getClinicBillingState(clinic) {
   }
 
   if (status === "trial") {
-    return { blocked: false, level: "info", title: "Clínica em trial", message: assinaturaStatus === "pendente"
+    return { blocked: false, level: "info", title: "Negócio em trial", message: assinaturaStatus === "pendente"
       ? `Assinatura aguardando pagamento. O teste continua válido até ${trialEndsAt.toLocaleDateString("pt-BR", { timeZone: "America/Bahia" })}.`
       : `Teste válido até ${trialEndsAt.toLocaleDateString("pt-BR", { timeZone: "America/Bahia" })}.` };
   }

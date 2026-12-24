@@ -113,6 +113,8 @@ export async function createClinicAction(_prevState, formData) {
         signup_source: user.user_metadata?.signup_source || "onboarding",
         primary_segment: primarySegment,
         segments: selectedSlugs,
+        // Salão, manicure e maquiadora também entram em Estética, por isso o site novo nasce com uma frase neutra.
+        ...(primarySegment === "estetica" ? { site_publico: { eyebrow: "Atendimento com hora marcada" } } : {}),
       },
     })
     .select("id")
@@ -136,7 +138,7 @@ export async function createClinicAction(_prevState, formData) {
 
   if (membershipError) {
     await supabaseAdmin.from("clinicas").delete().eq("id", clinica.id);
-    return { ok: false, message: membershipError.message || "Clínica criada, mas não foi possível vincular usuário." };
+    return { ok: false, message: membershipError.message || "Negócio criado, mas não foi possível vincular usuário." };
   }
 
   const { data: segmentRows, error: segmentQueryError } = await supabaseAdmin
@@ -156,7 +158,7 @@ export async function createClinicAction(_prevState, formData) {
   );
   if (segmentInsertError) {
     await supabaseAdmin.from("clinicas").delete().eq("id", clinica.id);
-    return { ok: false, message: "Não foi possível salvar os segmentos da clínica." };
+    return { ok: false, message: "Não foi possível salvar os segmentos do negócio." };
   }
 
 

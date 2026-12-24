@@ -245,10 +245,10 @@ test("persistent limiter fails closed and no retry occurs", async () => {
 });
 
 test("basic questions are answered from the clinic itself without spending a generation", async () => {
-  for (const question of ["Qual o nome da clinica?", "Qual é o nome da minha clínica?", "Como minha clínica se chama?"]) {
+  for (const question of ["Qual o nome da clinica?", "Qual é o nome da minha clínica?", "Como minha clínica se chama?", "Qual o nome do meu negócio?", "Como meu salão se chama?"]) {
     reset();
     const response = await post({ question, days: 30 });
-    assert.deepEqual([response.body.type, response.body.message], ["local", "O nome da sua clínica é Clínica Bela."], question);
+    assert.deepEqual([response.body.type, response.body.message], ["local", "O nome do seu negócio é Clínica Bela."], question);
     assert.equal(state.limitCalls.length + state.generationCalls.length + state.snapshotCalls.length, 0);
   }
   reset({ selected: B });

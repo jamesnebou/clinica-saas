@@ -48,7 +48,7 @@ async function getScopedSupabase() {
   const clinicaId = activeClinic?.id;
 
   if (!clinicaId) {
-    throw new Error("Nenhuma clinica vinculada ao usuario logado.");
+    throw new Error("Nenhum negócio vinculado a este usuário.");
   }
 
   assertClinicOperational(activeClinic);
@@ -63,7 +63,7 @@ async function getScopedSectionSupabase(section, capability = null) {
   const clinicaId = activeClinic?.id;
 
   if (!clinicaId) {
-    throw new Error("Nenhuma clinica vinculada ao usuario logado.");
+    throw new Error("Nenhum negócio vinculado a este usuário.");
   }
 
   assertClinicOperational(activeClinic);
@@ -207,7 +207,7 @@ async function requireScopedClient(supabase, clinicaId, clienteId, redirectTo) {
     .maybeSingle();
 
   if (error) throw error;
-  if (!data?.id) redirectWithMessage(redirectTo, "cliente", "Cliente não encontrado nesta clínica.");
+  if (!data?.id) redirectWithMessage(redirectTo, "cliente", "Cliente não encontrado neste negócio.");
 }
 
 function normalizeEmail(value) {
@@ -247,7 +247,7 @@ function assertWithinWorkingHours({ clinic, inicioRaw, fimRaw, inicio, fim, form
   const schedule = clinic?.metadata?.horario_funcionamento || {};
 
   if (!isWithinWorkingPeriods({ schedule, startDate: inicio, endDate: fim, timeZone }) || fimRaw.slice(0, 10) !== inicioRaw.slice(0, 10)) {
-    redirectAgendaError(formData, "Este horário está fora do expediente configurado da clínica.", inicioRaw.slice(0, 10));
+    redirectAgendaError(formData, "Este horário está fora do expediente configurado do negócio.", inicioRaw.slice(0, 10));
   }
 }
 
@@ -775,7 +775,7 @@ async function authorizedBookingOpportunity({ supabase, clinicaId, clienteId, fo
   const opportunityId = text(formData, "crm_oportunidade_id");
   if (!opportunityId) return null;
   const crm = await requireClinicSection("crm");
-  if (crm.activeClinic?.id !== clinicaId) throw new Error("Clínica inválida.");
+  if (crm.activeClinic?.id !== clinicaId) throw new Error("Negócio inválido.");
 
   const { data: opportunity, error: opportunityError } = await supabase
     .from("crm_oportunidades")
@@ -1084,7 +1084,7 @@ export async function deleteClienteFotoAction(formData) {
   const { data: photo, error: lookupError } = await supabase.from("cliente_fotos")
     .select("id, storage_path").eq("id", id).eq("clinica_id", clinicaId).eq("cliente_id", clienteId).maybeSingle();
   if (lookupError) throw lookupError;
-  if (!photo) throw new Error("Foto não encontrada nesta clínica e cliente.");
+  if (!photo) throw new Error("Foto não encontrada neste negócio e cliente.");
   if (photo.storage_path) {
     await removeClientPhotoObject({ clinicaId, clienteId, storagePath: photo.storage_path });
   }
@@ -1194,7 +1194,7 @@ export async function updateAgendamentoFinanceiroAction(formData) {
     .eq("clinica_id", clinicaId)
     .maybeSingle();
   if (agendamentoError) throw agendamentoError;
-  if (!agendamento) throw new Error("Agendamento não encontrado nesta clínica.");
+  if (!agendamento) throw new Error("Agendamento não encontrado neste negócio.");
 
   const valor = numberValue(formData, "valor", 0);
   const valorPagoInformado = numberValue(formData, "valor_pago", 0);
@@ -1218,7 +1218,7 @@ export async function updateAgendamentoFinanceiroAction(formData) {
     await cancelCanonicalAppointmentPayment({
       clinicId: clinicaId,
       appointmentId: agendamentoId,
-      reason: "Pagamento do agendamento cancelado pela clínica",
+      reason: "Pagamento do agendamento cancelado pela equipe",
     });
   } else {
     await setCanonicalAppointmentPayment({
@@ -1321,7 +1321,7 @@ export async function inviteClinicUserAction(formData) {
     .maybeSingle();
   if (lookupError) throw lookupError;
   if (existingMembership?.ativo || existingMembership?.accepted_at) {
-    redirectWithMessage(redirectTo, "convite", "Este e-mail já possui vínculo com a clínica. Edite o usuário existente.");
+    redirectWithMessage(redirectTo, "convite", "Este e-mail já possui vínculo com o negócio. Edite o usuário existente.");
   }
 
   const existingAuthUser = await findAuthUserByEmail(email);
@@ -1395,7 +1395,7 @@ export async function updateClinicUserAction(formData) {
     .maybeSingle();
 
   if (existingError) throw existingError;
-  if (!existing) redirectWithMessage("/dashboard/usuarios", "usuario", "Usuário não encontrado nesta clínica.");
+  if (!existing) redirectWithMessage("/dashboard/usuarios", "usuario", "Usuário não encontrado neste negócio.");
   if (ativo && !existing.accepted_at) {
     redirectWithMessage(redirectTo, "convite", "O funcionário precisa aceitar o convite antes de receber acesso.");
   }
@@ -1416,7 +1416,7 @@ export async function updateClinicUserAction(formData) {
 
     if (error) throw error;
     if ((count || 0) === 0) {
-      redirectWithMessage("/dashboard/usuarios", "owner", "Mantenha pelo menos um owner ativo na clinica.");
+      redirectWithMessage("/dashboard/usuarios", "owner", "Mantenha pelo menos um administrador ativo.");
     }
   }
 
@@ -1615,7 +1615,7 @@ export async function updateClinicAccountAction(formData) {
     .eq("user_id", user.id);
 
   if (membershipError) {
-    redirectWithMessage("/dashboard/configuracoes", "conta", membershipError.message || "Não foi possível atualizar o usuário da clínica.");
+    redirectWithMessage("/dashboard/configuracoes", "conta", membershipError.message || "Não foi possível atualizar o usuário do negócio.");
   }
 
   revalidatePath("/dashboard");
@@ -1639,7 +1639,7 @@ export async function syncClinicDomainAction(formData) {
   if (existingDomainError) throw existingDomainError;
 
   if (!existingDomain || existingDomain.clinica_id !== clinicaId) {
-    redirectWithMessage("/dashboard/configuracoes", "dominio", "Domínio não encontrado nesta clínica.");
+    redirectWithMessage("/dashboard/configuracoes", "dominio", "Domínio não encontrado neste negócio.");
   }
 
   const vercelDomain = await getVercelProjectDomain(domain);
@@ -1672,10 +1672,10 @@ export async function removeClinicDomainAction(formData) {
     redirectWithMessage("/dashboard/configuracoes", "dominio", "Não foi possível verificar ou remover o domínio. Tente novamente.");
   }
   if (result.status === "not_found") {
-    redirectWithMessage("/dashboard/configuracoes", "dominio", "Domínio não encontrado nesta clínica.");
+    redirectWithMessage("/dashboard/configuracoes", "dominio", "Domínio não encontrado neste negócio.");
   }
   if (result.status === "remote_failed") {
-    redirectWithMessage("/dashboard/configuracoes", "dominio", "Não foi possível remover o domínio na Vercel. O vínculo da clínica foi preservado.");
+    redirectWithMessage("/dashboard/configuracoes", "dominio", "Não foi possível remover o domínio na Vercel. O vínculo do negócio foi preservado.");
   }
   if (result.status !== "removed") {
     redirectWithMessage("/dashboard/configuracoes", "dominio", "Não foi possível concluir a remoção do domínio. Tente novamente.");
@@ -1780,7 +1780,7 @@ export async function updateClinicSettingsAction(formData) {
     } }),
     primary_segment: primarySegment,
     segments: [...new Set([primarySegment, ...(Array.isArray(metadata.segments) ? metadata.segments.filter((slug) => validSegments.has(slug)) : [])])],
-    brand_name: nullableText(formData, "brand_name") || requireValue(text(formData, "nome"), "Informe o nome da clínica."),
+    brand_name: nullableText(formData, "brand_name") || requireValue(text(formData, "nome"), "Informe o nome do negócio."),
     logo_url: uploadedLogo?.publicUrl || metadata.logo_url || "",
     logo_storage_path: uploadedLogo?.path || metadata.logo_storage_path || null,
     logo_mime_type: uploadedLogo?.mimeType || metadata.logo_mime_type || null,
@@ -1847,7 +1847,7 @@ export async function updateClinicSettingsAction(formData) {
   const { data: updatedClinic, error } = await supabaseAdmin
     .from("clinicas")
     .update({
-      nome: requireValue(text(formData, "nome"), "Informe o nome da clínica."),
+      nome: requireValue(text(formData, "nome"), "Informe o nome do negócio."),
       documento: nullableText(formData, "documento"),
       telefone: nullableText(formData, "telefone"),
       email: nullableText(formData, "email"),
@@ -1908,7 +1908,7 @@ export async function updateClinicSettingsAction(formData) {
     if (existingDomainError) throw existingDomainError;
 
     if (existingDomain?.clinica_id && existingDomain.clinica_id !== clinicaId) {
-      redirectWithMessage("/dashboard/configuracoes", "dominio", "Este domínio já está vinculado a outra clínica.");
+      redirectWithMessage("/dashboard/configuracoes", "dominio", "Este domínio já está vinculado a outro negócio.");
     }
 
     let vercelDomain;
@@ -1961,7 +1961,7 @@ export async function connectClinicAsaasAction(formData) {
 
   const currentSecrets = decryptClinicSecrets(current?.asaas_segredos_criptografados);
   const apiKey = text(formData, "asaas_api_key") || currentSecrets.apiKey || current?.asaas_api_key;
-  if (!apiKey) redirectWithMessage("/dashboard/configuracoes", "asaas", "Cole a API Key da conta Asaas da clínica.");
+  if (!apiKey) redirectWithMessage("/dashboard/configuracoes", "asaas", "Cole a API Key da conta Asaas do negócio.");
   const ambiente = text(formData, "asaas_ambiente") === "producao" ? "producao" : "sandbox";
   const baseUrl = getAsaasBaseUrl(ambiente);
   const integration = { clinica_id: clinicaId, asaas_ativo: true, ambiente, baseUrl, apiKey };
@@ -1976,7 +1976,7 @@ export async function connectClinicAsaasAction(formData) {
   try {
     await validateAsaasConnection(integration);
     if (canPublishWebhook) {
-      if (!notificationEmail) throw new Error("Cadastre o e-mail da clínica antes de conectar o webhook Asaas.");
+      if (!notificationEmail) throw new Error("Cadastre o e-mail do negócio antes de conectar o webhook Asaas.");
       webhook = await upsertAsaasWebhook({ integration, webhookUrl, authToken: webhookToken, email: notificationEmail });
     }
   } catch (error) {

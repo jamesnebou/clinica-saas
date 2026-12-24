@@ -21,7 +21,7 @@ function back(code, message) {
 async function requireProfessional(clinicId, id) {
   const { data, error } = await supabaseAdmin.from("profissionais").select("id, nome").eq("clinica_id", clinicId).eq("id", id).maybeSingle();
   if (error) throw error;
-  if (!data?.id) back("erro", "Profissional não encontrado nesta clínica.");
+  if (!data?.id) back("erro", "Profissional não encontrado neste negócio.");
   return data;
 }
 
@@ -42,7 +42,7 @@ async function countAppointmentsDuring({ clinicId, professionalId, absences, tim
 
 export async function saveProfessionalScheduleAction(formData) {
   const { activeClinic } = await requireClinicSection("profissionais");
-  if (!activeClinic?.id) back("erro", "Nenhuma clínica vinculada ao usuário.");
+  if (!activeClinic?.id) back("erro", "Nenhum negócio vinculado ao usuário.");
   assertClinicOperational(activeClinic);
   const clinicId = activeClinic.id;
   const professional = await requireProfessional(clinicId, text(formData, "id"));

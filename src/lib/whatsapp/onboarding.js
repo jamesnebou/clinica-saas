@@ -156,7 +156,7 @@ async function consumeSession({ state, clinicId, userId }) {
   const now = new Date().toISOString(); const hash = hashOpaqueToken(state);
   const { data: existing, error: readError } = await supabaseAdmin.from("whatsapp_onboarding_sessions").select("id,status,expires_at,metadata").eq("state_hash", hash).eq("clinica_id", clinicId).eq("user_id", userId).maybeSingle();
   if (readError) throw readError;
-  if (!existing) throw new Error("Sessão de conexão expirada ou pertencente a outra clínica.");
+  if (!existing) throw new Error("Sessão de conexão expirada ou pertencente a outro negócio.");
   if (existing.status === "completed" && existing.metadata?.connection_id) return { ...existing, replay: true };
   if (existing.status !== "pending") throw new Error("Sessão de conexão expirada ou já utilizada.");
   if (Date.parse(existing.expires_at) <= Date.now()) {
@@ -183,7 +183,7 @@ async function validateTenantOwnership(clinicId, { wabaId, phoneNumberId }) {
   if (phoneError) throw phoneError;
   if (wabaError) throw wabaError;
   if ([phoneOwner, wabaOwner].some((owner) => owner && owner.clinica_id !== clinicId)) {
-    throw new Error("Esta WABA ou número já está conectado a outra clínica.");
+    throw new Error("Esta WABA ou número já está conectado a outro negócio.");
   }
 }
 

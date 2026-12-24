@@ -6,7 +6,7 @@ import { clinicHasEntitlement, entitlementUpgradeMessage } from "@/lib/saas/plan
 import { getFinanceBudgetComparison, getFinanceSummary, monthPeriod, money } from "@/lib/finance/service";
 import { FinancePage, FinanceTable, Metric, SchemaNotice } from "./shared";
 
-export const metadata = { title: "Financeiro 2.0 | Clínica SaaS" };
+export const metadata = { title: "Financeiro 2.0 | NexaWi Clínicas" };
 
 export default async function FinanceiroPage({ searchParams }) {
   const context = await requireClinicSection("financeiro");
@@ -28,7 +28,7 @@ export default async function FinanceiroPage({ searchParams }) {
   </FinancePage>;
   const budget = await getFinanceBudgetComparison(activeClinic.id, period);
   return <FinancePage>
-    <PageHeader eyebrow="Financeiro 2.0" title="Controle financeiro da clínica" description="Obrigações, caixa, competência, comissões e conciliação em uma fonte única e auditável." />
+    <PageHeader eyebrow="Financeiro 2.0" title="Controle financeiro do negócio" description="Obrigações, caixa, competência, comissões e conciliação em uma fonte única e auditável." />
     <form className="mt-6 flex max-w-sm gap-3" action="/dashboard/financeiro"><input aria-label="Mês" name="month" type="month" defaultValue={period.month} className="dashboard-field h-11 min-w-0 flex-1 rounded-lg border border-neutral-200 bg-white px-3"/><button className="rounded-lg bg-neutral-950 px-4 text-sm font-bold text-white">Filtrar</button></form>
     {!summary.available ? <div className="mt-6"><SchemaNotice /></div> : <>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -69,6 +69,6 @@ export async function resolveClinicReturnOrigin({ clinicId, requestOrigin }) {
     .in("status", ["ativo", "verificado"])
     .limit(1);
   if (error) throw error;
-  if (!data?.length) throw new Error("Este domínio não pertence à clínica autenticada.");
+  if (!data?.length) throw new Error("Este domínio não pertence ao negócio autenticado.");
   return origin;
 }

@@ -26,7 +26,7 @@ export async function generateMetadata() {
     const { activeClinic } = await requireClinic();
     const metadata = activeClinic?.metadata || {};
     const site = metadata.site_publico || {};
-    const brandName = metadata.brand_name || activeClinic?.nome || "Cl\u00ednica SaaS";
+    const brandName = metadata.brand_name || activeClinic?.nome || "NexaWi Clínicas";
     const faviconUrl = site.favicon_url || metadata.logo_url || "";
 
     return {
@@ -130,7 +130,7 @@ export default async function DashboardLayout({ children }) {
   const metadata = activeClinic.metadata || {};
   const primaryColor = safeColor(metadata.primary_color, "#047857");
   const accentColor = safeColor(metadata.accent_color, "#10b981");
-  const brandName = metadata.brand_name || activeClinic.nome || "Cl\u00ednica SaaS";
+  const brandName = metadata.brand_name || activeClinic.nome || "NexaWi Clínicas";
   const logoUrl = metadata.logo_url || "";
   const billingState = getClinicBillingState(activeClinic);
   const membership = getCurrentMembership(context.memberships, activeClinic.id);
@@ -159,7 +159,7 @@ export default async function DashboardLayout({ children }) {
     .map((item) => item.section === "notificacoes" && notificationCount > 0 ? { ...item, badge: notificationCount } : item);
   const clinicOptions = context.memberships
     .filter((item) => item.clinicas?.id)
-    .map((item) => ({ id: item.clinicas.id, name: item.clinicas.nome || "Clínica" }));
+    .map((item) => ({ id: item.clinicas.id, name: item.clinicas.nome || "Negócio" }));
   const aiScopeKey = createHash("sha256").update("clinic-ai\0").update(user.id).update("\0").update(activeClinic.id).digest("hex");
 
   return (
@@ -180,7 +180,7 @@ export default async function DashboardLayout({ children }) {
       <MobileSidebarMenu items={allowedNavItems} brandName={brandName} logoUrl={logoUrl} forceDocumentNavigation={isDemo} />
       {clinicOptions.length > 1 ? (
         <form action={switchActiveClinicAction} className="sticky top-[65px] z-30 flex items-center gap-2 border-b border-neutral-200 bg-white/95 px-4 py-2 shadow-[0_2px_8px_rgba(0,0,0,0.06)] backdrop-blur md:hidden">
-          <select name="clinic_id" defaultValue={activeClinic.id} aria-label="Clínica ativa" className="h-10 min-w-0 flex-1 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-semibold">
+          <select name="clinic_id" defaultValue={activeClinic.id} aria-label="Negócio ativo" className="h-10 min-w-0 flex-1 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-semibold">
             {clinicOptions.map((clinic) => <option key={clinic.id} value={clinic.id}>{clinic.name}</option>)}
           </select>
           <ActionButton type="submit" className="h-10 rounded-lg bg-neutral-950 px-3 text-sm font-bold text-white">Trocar</ActionButton>
@@ -216,11 +216,11 @@ export default async function DashboardLayout({ children }) {
 
         {clinicOptions.length > 1 ? (
           <form action={switchActiveClinicAction} className="relative mt-4 grid gap-2">
-            <label htmlFor="desktop-active-clinic" className="text-xs font-bold uppercase text-neutral-500">Clínica ativa</label>
+            <label htmlFor="desktop-active-clinic" className="text-xs font-bold uppercase text-neutral-500">Negócio ativo</label>
             <select id="desktop-active-clinic" name="clinic_id" defaultValue={activeClinic.id} className="h-10 min-w-0 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-semibold">
               {clinicOptions.map((clinic) => <option key={clinic.id} value={clinic.id}>{clinic.name}</option>)}
             </select>
-            <ActionButton type="submit" className="h-9 rounded-lg border border-neutral-200 bg-white text-sm font-bold text-neutral-700 hover:border-[var(--clinic-primary)] hover:text-[var(--clinic-primary)]">Trocar clínica</ActionButton>
+            <ActionButton type="submit" className="h-9 rounded-lg border border-neutral-200 bg-white text-sm font-bold text-neutral-700 hover:border-[var(--clinic-primary)] hover:text-[var(--clinic-primary)]">Trocar negócio</ActionButton>
           </form>
         ) : null}
 

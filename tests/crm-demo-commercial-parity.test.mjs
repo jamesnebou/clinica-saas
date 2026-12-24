@@ -125,7 +125,7 @@ for (const [kind, item, zone, reasons] of [
     const args = { supabase: db, clinicaId: activeClinic.id, clienteId: item.cliente_id, formData };
     assert.equal(await actions.authorizedBookingOpportunity(args), item.id);
     await assert.rejects(actions.authorizedBookingOpportunity({ ...args, clienteId: "outro" }), /blocked/);
-    await assert.rejects(actions.authorizedBookingOpportunity({ ...args, clinicaId: "outra" }), /Clínica inválida/);
+    await assert.rejects(actions.authorizedBookingOpportunity({ ...args, clinicaId: "outra" }), /Negócio inválido/);
     auth.requireClinicSection = async () => { throw new Error("sem permissão"); };
     await assert.rejects(actions.authorizedBookingOpportunity(args), /sem permissão/);
   });

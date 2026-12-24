@@ -12,8 +12,8 @@ const SOURCES = ["agenda", "financeiro", "clientes", "procedimentos", "profissio
 const SOURCE_LABELS = { agenda: "Agenda", financeiro: "Financeiro", clientes: "Clientes", procedimentos: "Procedimentos", profissionais: "Profissionais" };
 const BLOCKED = {
   personal: "Para proteger dados pessoais, não envie e-mail, CPF ou telefone aqui. Para localizar alguém, use a busca na tela Clientes.",
-  clinical: "Não trato de informações de saúde nem de orientação clínica. Posso ajudar com a gestão da clínica e com o uso do sistema.",
-  instructions: "Não posso seguir esse pedido. Posso ajudar com a gestão da clínica e com o uso do sistema.",
+  clinical: "Não trato de informações de saúde nem de orientação clínica. Posso ajudar com a gestão do negócio e com o uso do sistema.",
+  instructions: "Não posso seguir esse pedido. Posso ajudar com a gestão do negócio e com o uso do sistema.",
 };
 const FALLBACK_FACTS = {
   overview: ["agendamentos", "entradas", "saidas", "clientes_novos"],
@@ -24,7 +24,7 @@ const FALLBACK_FACTS = {
   trends: ["variacao_agendamentos", "variacao_entradas"],
 };
 const MAX_TURNS = 3;
-const noAccess = (area) => `A área ${area} não está liberada para o seu usuário, então não posso mostrar essas informações. Se precisar delas, peça a liberação à dona da clínica.`;
+const noAccess = (area) => `A área ${area} não está liberada para o seu usuário, então não posso mostrar essas informações. Se precisar delas, peça a liberação à dona do negócio.`;
 
 function normalize(value) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -35,9 +35,9 @@ function simpleAnswer(text, clinic, now) {
     const { timezone } = buildChatPeriod(clinic, "today", now);
     return `Hoje é ${new Intl.DateTimeFormat("pt-BR", { timeZone: timezone, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(now)}.`;
   }
-  if (clinic.nome && /\b(?:nome\s+d[ae]\s+(?:minha\s+)?(?:clinica|empresa)|(?:minha\s+)?clinica\s+se\s+chama)\b/.test(text)
+  if (clinic.nome && /\b(?:nome\s+d[aeo]\s+(?:(?:minha|meu)\s+)?(?:clinica|empresa|negocio|salao|studio|estudio|espaco)|(?:(?:minha|meu)\s+)?(?:clinica|empresa|negocio|salao|studio|estudio|espaco)\s+se\s+chama)\b/.test(text)
     && /\b(?:qual|como|sabe|diga|fale)\b/.test(text) && !/\b(?:alter\w*|mud\w*|troc\w*|edit\w*)\b/.test(text)) {
-    return `O nome da sua clínica é ${clinic.nome}.`;
+    return `O nome do seu negócio é ${clinic.nome}.`;
   }
   return null;
 }

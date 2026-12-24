@@ -128,7 +128,7 @@ function TutorialModal({ tutorial, completed, nextTutorial, onClose, onNext, onT
             <div>
               <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-white/58"><span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1.5"><Clock3 size={13} /> {tutorial.duracao_minutos} minutos</span>{completed ? <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1.5 text-emerald-300"><CheckCircle2 size={13} /> Concluído</span> : null}</div>
               <h3 className="mt-5 text-2xl font-black tracking-tight">O que você vai aprender</h3>
-              <p className="mt-3 whitespace-pre-line text-sm leading-7 text-white/68">{tutorial.descricao || tutorial.descricao_curta || "Acompanhe o vídeo e aplique o conteúdo diretamente na rotina da clínica."}</p>
+              <p className="mt-3 whitespace-pre-line text-sm leading-7 text-white/68">{tutorial.descricao || tutorial.descricao_curta || "Acompanhe o vídeo e aplique o conteúdo diretamente na rotina do negócio."}</p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <button type="button" onClick={() => onToggleComplete(tutorial.id)} className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-black transition ${completed ? "border border-emerald-400/35 bg-emerald-400/12 text-emerald-300" : "bg-[var(--clinic-primary)] text-white shadow-[0_18px_40px_color-mix(in_srgb,var(--clinic-primary)_32%,transparent)] hover:brightness-110"}`}><CheckCircle2 size={18} /> {completed ? "Marcar como não concluído" : "Marcar como concluído"}</button>
                 {nextTutorial ? <button type="button" onClick={onNext} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.08] px-5 text-sm font-black text-white transition hover:border-[var(--clinic-accent)] hover:bg-white/[0.14]"><Play size={17} /> Assistir próximo <ArrowRight size={17} /></button> : null}
@@ -195,7 +195,7 @@ export function TutorialHub({ tutorials, brandName }) {
         <div className="relative grid gap-8 lg:grid-cols-[1fr_0.46fr] lg:items-end">
           <div className="max-w-3xl">
             <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.28em] text-[var(--clinic-accent)]"><GraduationCap size={17} /> Academia NexaWi</p>
-            <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">Domine o sistema. Eleve a experiência da sua clínica.</h1>
+            <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">Domine o sistema. Eleve a experiência do seu negócio.</h1>
             <p className="mt-5 max-w-2xl text-sm leading-7 text-white/68 sm:text-base">Tutoriais rápidos e práticos para organizar {brandName}, atender melhor as pacientes e aproveitar cada recurso sem complicação.</p>
           </div>
           <div className="rounded-[1.5rem] border border-white/12 bg-white/[0.07] p-5 backdrop-blur-xl">

@@ -14,7 +14,7 @@ const suggestions = [
   "Quem eu atendo hoje?",
   "Quanto entrou e saiu neste período?",
   "Como cadastro um novo cliente?",
-  "O que posso melhorar na minha clínica?",
+  "O que posso melhorar no meu negócio?",
 ];
 const errors = {
   AI_FORBIDDEN: "Sua sessão ou permissão mudou. Entre novamente para continuar.",
@@ -374,7 +374,7 @@ export function ClinicChatPanel({ scopeKey }) {
       <div role="log" aria-label="Conversa com NexaWi IA" aria-live="polite" className="max-h-[52vh] min-h-[280px] space-y-6 overflow-y-auto py-6 pr-1 sm:min-h-[360px]">
         {privacyLocked ? <p className="text-sm text-neutral-600">Verificando sua sessão...</p> : visibleMessages.length === 0 ? <div className="max-w-2xl py-4">
           <h2 className="text-lg font-bold text-neutral-950">Como posso ajudar hoje?</h2>
-          <p className="mt-2 text-sm leading-6 text-neutral-600">Pergunte sobre a sua clínica ou sobre como usar o sistema. Para sua segurança, não escreva CPF, telefone ou informações de saúde de clientes.</p>
+          <p className="mt-2 text-sm leading-6 text-neutral-600">Pergunte sobre o seu negócio ou sobre como usar o sistema. Para sua segurança, não escreva CPF, telefone ou informações de saúde de clientes.</p>
           <div className="mt-6 flex flex-wrap gap-2">{suggestions.map((suggestion) => <button key={suggestion} type="button" disabled={busy} onClick={() => submit(suggestion)}
             className="rounded-md border border-neutral-300 bg-white px-3 py-2 text-left text-xs font-medium text-neutral-700 hover:border-[var(--clinic-primary)] hover:text-neutral-950 disabled:opacity-60">{suggestion}</button>)}</div>
         </div> : visibleMessages.map((message, index) => <ChatMessage key={message.id} message={message}
@@ -391,7 +391,7 @@ export function ClinicChatPanel({ scopeKey }) {
             className={`h-9 min-w-18 px-3 text-xs font-semibold disabled:opacity-60 ${days === value ? "bg-[var(--clinic-primary)] text-white" : "bg-white text-neutral-700 hover:bg-neutral-50"}`}>{value} dias</button>)}
         </div>
         <div className="flex items-end gap-2 rounded-md border border-neutral-300 bg-white p-2 focus-within:border-[var(--clinic-primary)]">
-          <textarea aria-label="Pergunta para NexaWi IA" placeholder="Pergunte sobre a clínica ou sobre o sistema..." value={draft} maxLength={400} disabled={busy}
+          <textarea aria-label="Pergunta para NexaWi IA" placeholder="Pergunte sobre o negócio ou sobre o sistema..." value={draft} maxLength={400} disabled={busy}
             onChange={(event) => setDraft(event.target.value.slice(0, 400))}
             onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); submit(); } }}
             rows={2} className="min-h-16 min-w-0 flex-1 resize-y bg-transparent px-2 py-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 disabled:opacity-60" />

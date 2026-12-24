@@ -44,7 +44,7 @@ export function GoalCard({ goal, professionalName, action }) {
       <p className="mt-4 text-sm text-neutral-600"><strong className="text-lg font-black text-neutral-950">{result.state === "unavailable" ? "–" : format(goal.valor_atual, definition.unit)}</strong> {isLimit ? "de no máximo" : "de"} {format(goal.valor_meta, definition.unit)}</p>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-neutral-100"><div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${result.bar}%` }} /></div>
       <p className={`mt-2 text-xs font-semibold ${tone.text}`}>{resultText(goal, result)}</p>
-      {clinicOnly ? <p className="mt-1 text-xs text-neutral-500">A conversão considera a clínica inteira, pois o CRM não separa por profissional.</p> : null}
+      {clinicOnly ? <p className="mt-1 text-xs text-neutral-500">A conversão considera o negócio inteiro, pois o CRM não separa por profissional.</p> : null}
     </div>
   );
 }

@@ -31,7 +31,7 @@ function normalize(value) {
 function ambiguousPhysicalMovement(question) {
   const text = normalize(question);
   return /\b(?:entrou|entraram|saiu|sairam)\b/.test(text)
-    && /\b(?:clientes?|pessoas?|profissiona\w*|produtos?|agenda|agend\w*|clinica)\b/.test(text)
+    && /\b(?:clientes?|pessoas?|profissiona\w*|produtos?|agenda|agend\w*|clinica|negocio|salao)\b/.test(text)
     && !/\b(?:dinheiro|valor|receita\w*|despesa\w*|financeir\w*)\b/.test(text);
 }
 
@@ -81,7 +81,7 @@ export function classifyManagementQuestion(question, lastIntent = null) {
     ["agenda", /\b(?:agenda|agend\w*|atendimento\w*|horario\w*)\b/],
     ["customers", /\b(?:cliente\w*|crescimento\s+de\s+cliente\w*|novos\s+clientes)\b/],
     ["trends", /\b(?:tendencia\w*|compar\w*|evolu\w*|crescimento|queda\w*)\b/],
-    ["overview", /\b(?:geral|desempenho|resultado\w*|resumo|visao|clinica)\b/],
+    ["overview", /\b(?:geral|desempenho|resultado\w*|resumo|visao|clinica|negocio|salao)\b/],
   ];
   const intent = movement.entries || movement.exits ? "finance" : rules.find(([, pattern]) => pattern.test(text))?.[0] || null;
   if (followUpRequested && !intent && !lastIntent) return { intent: null, followUp: false, message: "Escolha primeiro um assunto de gestão. " + AVAILABLE };

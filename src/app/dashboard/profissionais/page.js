@@ -16,7 +16,7 @@ import { createProfissionalAction, toggleProfissionalAction, updateProfissionalA
 import { DeleteProfissionalButton } from "./delete-profissional-button";
 import { getPrimaryClinicSegment } from "@/lib/segments/service";
 
-export const metadata = { title: "Profissionais | Clínica SaaS" };
+export const metadata = { title: "Profissionais | NexaWi Clínicas" };
 
 function money(value) {
   return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -178,7 +178,7 @@ export default async function ProfissionaisPage({ searchParams }) {
                       <h3 className="font-semibold">{item.nome}</h3>
                       <p className="mt-1 text-sm text-neutral-600">{item.especialidade || "Sem especialidade"}</p>
                       <p className="mt-1 text-xs text-neutral-500">{item.telefone || "Sem telefone"} - Comissão: {commissionLabel}</p>
-                        <p className="mt-1 text-xs text-neutral-500">{config.procedimentos.length ? `Realiza ${config.procedimentos.length} de ${(procedimentosAtivos || []).length} ${terminology.procedimentos.toLocaleLowerCase("pt-BR")}` : `Realiza todos os ${terminology.procedimentos.toLocaleLowerCase("pt-BR")}`} - {config.expediente_proprio ? "Horário próprio" : "Expediente da clínica"}{currentAbsence ? ` - ${currentAbsence.inicio === currentAbsence.fim ? `Ausência em ${brazilianDate(currentAbsence.inicio)}` : `Ausência de ${brazilianDate(currentAbsence.inicio)} a ${brazilianDate(currentAbsence.fim)}`}` : ""}</p>
+                        <p className="mt-1 text-xs text-neutral-500">{config.procedimentos.length ? `Realiza ${config.procedimentos.length} de ${(procedimentosAtivos || []).length} ${terminology.procedimentos.toLocaleLowerCase("pt-BR")}` : `Realiza todos os ${terminology.procedimentos.toLocaleLowerCase("pt-BR")}`} - {config.expediente_proprio ? "Horário próprio" : "Expediente do negócio"}{currentAbsence ? ` - ${currentAbsence.inicio === currentAbsence.fim ? `Ausência em ${brazilianDate(currentAbsence.inicio)}` : `Ausência de ${brazilianDate(currentAbsence.inicio)} a ${brazilianDate(currentAbsence.fim)}`}` : ""}</p>
                         <p className="mt-2 text-xs font-bold text-[var(--clinic-primary)]">Clique para ver {canSeeFinance ? "faturamento, " : ""}comissão e atendimentos do mês.</p>
                       </div>
                       <span className="inline-flex h-9 items-center rounded-lg border border-neutral-200 px-3 text-xs font-bold text-neutral-600">Ver detalhes</span>

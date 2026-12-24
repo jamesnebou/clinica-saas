@@ -29,7 +29,7 @@ export function ProfessionalScheduleForm({ professional, config, procedures, pro
       <label className="mt-2 flex items-center gap-2 text-sm font-semibold text-neutral-800">
         <input type="checkbox" name="expediente_proprio" defaultChecked={config.expediente_proprio} /> Usar horário próprio
       </label>
-      <p className="mt-1 text-xs leading-5 text-neutral-500">Desligado, vale o expediente da clínica. Ligado, vale a tabela abaixo, sempre dentro do expediente da clínica.</p>
+      <p className="mt-1 text-xs leading-5 text-neutral-500">Desligado, vale o expediente do negócio. Ligado, vale a tabela abaixo, sempre dentro do expediente do negócio.</p>
       <div className="mt-3 grid gap-2">
         {WEEK_DAYS.map(([value, label]) => {
           const day = base.dias_config[value];

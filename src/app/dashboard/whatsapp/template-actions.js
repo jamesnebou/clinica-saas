@@ -31,7 +31,7 @@ export function WhatsAppTemplateActions() {
 
   function execute(action, type) {
     if (isPending) return;
-    if (type === "submit" && !window.confirm("Preparar e atualizar os modelos desta clínica? Alterações podem passar por nova análise da Meta e pausar os envios até a aprovação.")) return;
+    if (type === "submit" && !window.confirm("Preparar e atualizar os modelos deste negócio? Alterações podem passar por nova análise da Meta e pausar os envios até a aprovação.")) return;
 
     setFeedback({
       type: "loading",

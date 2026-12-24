@@ -39,7 +39,7 @@ export default async function ConfigPage() {
 
   return (
     <FinancePage>
-      <PageHeader eyebrow="Financeiro" title="Configurações financeiras" description="Estruture contas, classificação gerencial, fornecedores, comissões e lançamentos recorrentes da clínica." />
+      <PageHeader eyebrow="Financeiro" title="Configurações financeiras" description="Estruture contas, classificação gerencial, fornecedores, comissões e lançamentos recorrentes do negócio." />
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <Panel title="Política financeira" description="Define a leitura gerencial padrão sem alterar os registros históricos.">
@@ -72,7 +72,7 @@ export default async function ConfigPage() {
           </form>
         </Panel>
 
-        <Panel title="Centro de custo" description="Separe o resultado por unidade, operação ou área da clínica.">
+        <Panel title="Centro de custo" description="Separe o resultado por unidade, operação ou área do negócio.">
           <form action={createCostCenterAction} className="grid gap-4 sm:grid-cols-2">
             <Field label="Nome" name="nome" required />
             <Field label="Código interno" name="codigo" placeholder="Ex.: UNIDADE_CENTRO" />

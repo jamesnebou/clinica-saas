@@ -59,7 +59,7 @@ export async function createInfinitePayCheckout({
     description: String(item.description || "Pagamento").slice(0, 120),
   })).filter((item) => item.price > 0);
 
-  if (!normalizedHandle) throw new Error("Informe a InfiniteTag da clínica.");
+  if (!normalizedHandle) throw new Error("Informe a InfiniteTag do negócio.");
   if (!orderNsu) throw new Error("Não foi possível identificar o pedido.");
   if (!normalizedItems.length) throw new Error("O checkout precisa ter ao menos um item com valor.");
 

@@ -119,7 +119,7 @@ export default async function ProdutosPage({ searchParams }) {
                 ))}
               </div>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <label className="block"><span className="text-sm font-medium text-neutral-200">Responsável pela entrega</span><select name="entrega_modo" defaultValue={storeConfig.entregaModo} className="dashboard-field mt-2 h-11 w-full rounded-lg px-3 text-sm"><option value="propria">Equipe da clínica</option><option value="motoboy">Motoboy contratado</option></select></label>
+                <label className="block"><span className="text-sm font-medium text-neutral-200">Responsável pela entrega</span><select name="entrega_modo" defaultValue={storeConfig.entregaModo} className="dashboard-field mt-2 h-11 w-full rounded-lg px-3 text-sm"><option value="propria">Equipe do negócio</option><option value="motoboy">Motoboy contratado</option></select></label>
                 <Field label="Taxa de entrega" name="taxa_entrega" type="number" step="0.01" defaultValue={String(storeConfig.taxaEntrega)} />
                 <Field label="Frete grátis acima de" name="frete_gratis_acima" type="number" step="0.01" defaultValue={String(storeConfig.freteGratisAcima)} />
                 <Field label="Pedido mínimo" name="pedido_minimo" type="number" step="0.01" defaultValue={String(storeConfig.pedidoMinimo)} />
@@ -130,7 +130,7 @@ export default async function ProdutosPage({ searchParams }) {
               </div>
               <TextArea label="Bairros atendidos" name="bairros_entrega" defaultValue={storeConfig.bairrosEntrega.join("\n")} placeholder="Um bairro por linha. Deixe vazio para aceitar toda a cidade informada." />
               <TextArea label="Orientação de entrega" name="mensagem_entrega" defaultValue={storeConfig.mensagemEntrega} placeholder="Ex.: O motoboy confirmará o horário pelo WhatsApp." />
-              <p className="text-xs leading-5 text-neutral-400">A entrega é operacional: o sistema cobra a taxa e registra o endereço, mas a clínica chama e acompanha o motoboy por conta própria.</p>
+              <p className="text-xs leading-5 text-neutral-400">A entrega é operacional: o sistema cobra a taxa e registra o endereço, mas o negócio chama e acompanha o motoboy por conta própria.</p>
               <div><SubmitButton>Salvar operação da lojinha</SubmitButton></div>
             </form>
           </details>

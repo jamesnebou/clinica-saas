@@ -46,7 +46,7 @@ export default async function AutomacoesPage() {
 
   return <main className="min-w-0 w-full overflow-x-hidden px-4 py-8 sm:px-6 lg:px-8 xl:px-10">
     <section className="mx-auto w-full min-w-0 max-w-[1680px]">
-    <PageHeader eyebrow="Motor 2.0" title="Automações da clínica" description="Detecte eventos, avalie regras e orquestre CRM, Agenda, Financeiro e comunicações com histórico auditável." action={<a href="#nova" className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-neutral-950 px-4 py-3 text-sm font-bold text-white"><Plus size={17}/> Nova automação</a>} />
+    <PageHeader eyebrow="Motor 2.0" title="Automações do negócio" description="Detecte eventos, avalie regras e orquestre CRM, Agenda, Financeiro e comunicações com histórico auditável." action={<a href="#nova" className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-neutral-950 px-4 py-3 text-sm font-bold text-white"><Plus size={17}/> Nova automação</a>} />
     {!dashboard.available ? <section className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-950">
       <p className="font-black">Schema do Motor 2.0 incompleto</p>
       <p className="mt-1">{missingBase ? "As tabelas centrais ainda não estão disponíveis. Aplique primeiro a migration `20260830100000_automation_engine_v2.sql` e, em seguida, reaplique `20260830110000_automation_engine_v2_hardening.sql`." : "A tabela de tarefas ainda não está disponível. Reaplique a migration `20260830110000_automation_engine_v2_hardening.sql`."}</p>

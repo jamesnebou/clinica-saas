@@ -19,7 +19,7 @@ import { clinicDateTimeValue, clinicTimeZone, dateKeyInTimeZone } from "@/lib/cl
 import { getPrimaryClinicSegment } from "@/lib/segments/service";
 import { canAccessProntuario } from "@/lib/auth/permissions";
 
-export const metadata = { title: "Ficha do cliente | Clínica SaaS" };
+export const metadata = { title: "Ficha do cliente | NexaWi Clínicas" };
 
 function formatDate(value) {
   if (!value) return "-";
@@ -40,11 +40,11 @@ function onlyDigits(value = "") {
   return String(value || "").replace(/\D/g, "");
 }
 
-function whatsappUrl(phone, name) {
+function whatsappUrl(phone, name, businessName) {
   const digits = onlyDigits(phone);
   if (!digits) return "";
   const number = digits.startsWith("55") ? digits : `55${digits}`;
-  return `https://wa.me/${number}?text=${encodeURIComponent(`Olá, ${name || "tudo bem"}! Aqui é da clínica.`)}`;
+  return `https://wa.me/${number}?text=${encodeURIComponent(`Olá, ${name || "tudo bem"}!${businessName ? ` Aqui é da equipe ${businessName}.` : ""}`)}`;
 }
 
 function CheckboxField({ name, label, defaultChecked = false }) {
@@ -136,7 +136,7 @@ export default async function ClienteDetalhePage({ params, searchParams }) {
     displayUrl: foto.storage_path ? await createSignedPhotoUrl(foto.storage_path, { clinicaId: activeClinic.id, clienteId: id }) : foto.url,
   })));
   const anamnese = cliente.anamnese || {};
-  const whats = whatsappUrl(cliente.telefone, cliente.nome);
+  const whats = whatsappUrl(cliente.telefone, cliente.nome, activeClinic.nome);
   const proximoRetorno = cliente.retorno_recomendado_em ? new Date(`${cliente.retorno_recomendado_em}T12:00:00`) : null;
   const retornoAtrasado = proximoRetorno ? proximoRetorno < new Date() : false;
   return (
@@ -259,7 +259,7 @@ export default async function ClienteDetalhePage({ params, searchParams }) {
                 </SelectField>
                 <SelectField label="Visibilidade" name="visibilidade" defaultValue="restrito">
                   <option value="restrito">Restrito ao prontuário</option>
-                  <option value="interno">Uso interno da clínica</option>
+                  <option value="interno">Uso interno do negócio</option>
                   <option value="marketing">Marketing autorizado</option>
                 </SelectField>
                 <SelectField label="Termo vinculado" name="consentimento_id" defaultValue="">
@@ -292,7 +292,7 @@ export default async function ClienteDetalhePage({ params, searchParams }) {
                   </SelectField>
                   <SelectField label="Visibilidade" name="visibilidade" defaultValue="restrito">
                     <option value="restrito">Restrito ao prontuário</option>
-                    <option value="interno">Uso interno da clínica</option>
+                    <option value="interno">Uso interno do negócio</option>
                     <option value="marketing">Marketing autorizado</option>
                   </SelectField>
                   <SelectField label="Termo vinculado" name="consentimento_id" defaultValue="">

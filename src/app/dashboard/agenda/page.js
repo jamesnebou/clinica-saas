@@ -19,7 +19,7 @@ import { getPrimaryClinicSegment } from "@/lib/segments/service";
 import { professionalConfig } from "@/lib/clinic/booking-rules";
 import { AgendaScheduleFields } from "./schedule-fields";
 
-export const metadata = { title: "Agenda | Clínica SaaS" };
+export const metadata = { title: "Agenda | NexaWi Clínicas" };
 
 const statusConfig = {
   agendado: { label: "Agendado", className: "border-blue-200 bg-blue-50 text-blue-700", icon: Clock },
@@ -87,7 +87,7 @@ function formatClinicDateTime(value, timeZone, options = {}) {
 }
 
 function fillWhatsAppTemplate(template, { cliente, data, procedimento }) {
-  return String(template || "Olá, {cliente}. Passando para confirmar seu horário na clínica em {data}.")
+  return String(template || "Olá, {cliente}. Passando para confirmar seu horário em {data}.")
     .replaceAll("{cliente}", cliente || "tudo bem")
     .replaceAll("{data}", data || "")
     .replaceAll("{procedimento}", procedimento || "procedimento");

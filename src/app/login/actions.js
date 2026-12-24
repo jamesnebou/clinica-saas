@@ -145,7 +145,7 @@ export async function requestClientPasswordResetAction(_prevState, formData) {
 
   if (!email) return { ok: false, message: "Informe seu e-mail." };
 
-  const genericSuccess = { ok: true, message: "Se este e-mail possuir uma conta de clínica, enviaremos um link para redefinir a senha." };
+  const genericSuccess = { ok: true, message: "Se este e-mail tiver uma conta, enviaremos um link para redefinir a senha." };
   if (looksLikeAutomatedForm(formData)) return genericSuccess;
   const rateLimit = await consumePublicRateLimit({ scope: "password_recovery", headers: await headers(), target: email });
   if (!rateLimit.allowed) return { ok: false, message: "Muitas tentativas. Aguarde alguns instantes e tente novamente." };

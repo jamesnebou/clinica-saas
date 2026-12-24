@@ -20,7 +20,7 @@ import { SEGMENT_OPTIONS } from "@/lib/segments/registry";
 import { getPrimaryClinicSegment } from "@/lib/segments/service";
 import { simpleGoogleLinks } from "@/lib/google/simple-review-links.mjs";
 
-export const metadata = { title: "Configurações | Clínica SaaS" };
+export const metadata = { title: "Configurações | NexaWi Clínicas" };
 export const dynamic = "force-dynamic";
 
 const weekDays = [
@@ -99,7 +99,7 @@ function DomainStatusCard({ domain, canSync, canRemove }) {
         </span>
       </div>
       <p className="mt-2 text-xs leading-5 text-neutral-600">
-        {ready ? "Domínio pronto para abrir o site público da clínica." : notes?.message || "Aguardando verificação do domínio na Vercel."}
+        {ready ? "Domínio pronto para abrir o site público do negócio." : notes?.message || "Aguardando verificação do domínio na Vercel."}
       </p>
       {!ready ? <ol className="mt-2 list-decimal space-y-1 rounded-md bg-white py-2 pl-8 pr-3 text-xs leading-5 text-neutral-600">
         <li>Entre no site onde o domínio foi registrado e abra a área de DNS.</li>
@@ -201,24 +201,24 @@ export default async function ConfiguracoesPage({ searchParams }) {
   return (
     <main className="min-w-0 w-full px-4 py-8 sm:px-6 lg:px-8">
   <section className="w-full min-w-0 max-w-[1480px] mx-auto">
-        <PageHeader eyebrow="Clínica" title="Configurações da clínica" description="Ajuste dados comerciais, identidade visual, expediente, política de cancelamento e WhatsApp padrão." />
+        <PageHeader eyebrow="Negócio" title="Configurações do negócio" description="Ajuste dados comerciais, identidade visual, expediente, política de cancelamento e WhatsApp padrão." />
 
         {params?.ok === "configuracoes" ? <Notice>Configurações atualizadas com sucesso.</Notice> : null}
-        {params?.ok === "email" ? <Notice>E-mail de teste enviado para a clínica.</Notice> : null}
+        {params?.ok === "email" ? <Notice>E-mail de teste enviado para o negócio.</Notice> : null}
         {params?.ok === "whatsapp" ? <Notice>Mensagem de teste enviada pelo WhatsApp.</Notice> : null}
-        {params?.ok === "infinitepay" ? <Notice>InfinitePay conectada e definida como gateway principal da clínica.</Notice> : null}
-        {params?.ok === "infinitepay_desconectado" ? <Notice>InfinitePay desconectada desta clínica.</Notice> : null}
+        {params?.ok === "infinitepay" ? <Notice>InfinitePay conectada e definida como gateway principal do negócio.</Notice> : null}
+        {params?.ok === "infinitepay_desconectado" ? <Notice>InfinitePay desconectada deste negócio.</Notice> : null}
         {params?.ok === "asaas" ? <Notice>Conta Asaas validada e conectada com segurança.</Notice> : null}
-        {params?.ok === "asaas_desconectado" ? <Notice>Conta Asaas desconectada desta clínica.</Notice> : null}
+        {params?.ok === "asaas_desconectado" ? <Notice>Conta Asaas desconectada deste negócio.</Notice> : null}
         {params?.ok === "conta" ? <Notice>Dados de acesso atualizados com sucesso.</Notice> : null}
         {params?.erro ? <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{params?.mensagem || "Não foi possível atualizar as configurações."}</div> : null}
 
         <form action={updateClinicSettingsAction} className="mt-8 space-y-6">
           <ConfigTabs>
           <section className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center gap-2"><Settings size={20} className="text-[var(--clinic-primary)]" /><h2 className="text-lg font-semibold">Dados da clínica</h2></div>
+            <div className="flex items-center gap-2"><Settings size={20} className="text-[var(--clinic-primary)]" /><h2 className="text-lg font-semibold">Dados do negócio</h2></div>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
-              <Field label="Nome da clínica" name="nome" defaultValue={activeClinic.nome || ""} required />
+              <Field label="Nome do negócio" name="nome" defaultValue={activeClinic.nome || ""} required />
               <Field label="CNPJ/CPF" name="documento" defaultValue={activeClinic.documento || ""} />
               <Field label="Telefone" name="telefone" defaultValue={activeClinic.telefone || ""} />
               <Field label="E-mail" name="email" type="email" defaultValue={activeClinic.email || ""} />
@@ -237,7 +237,7 @@ export default async function ConfiguracoesPage({ searchParams }) {
             </div>
             <div className="mt-6 rounded-lg border border-[color-mix(in_srgb,var(--clinic-primary)_20%,#e5e5e5)] bg-[color-mix(in_srgb,var(--clinic-accent)_7%,white)] p-4">
               <h3 className="text-base font-black tracking-tight text-neutral-950">Dados de acesso do usuário logado</h3>
-              <p className="mt-2 text-sm leading-6 text-neutral-600">Altere o nome, e-mail de login ou senha da sua própria conta. Estes dados ficam salvos no Supabase Auth e no vínculo de usuários da clínica.</p>
+              <p className="mt-2 text-sm leading-6 text-neutral-600">Altere o nome, e-mail de login ou senha da sua própria conta. Estes dados ficam salvos no Supabase Auth e no vínculo de usuários do negócio.</p>
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 <Field label="Nome do usuário" name="usuario_nome" defaultValue={membership?.nome || context.user?.user_metadata?.nome || ""} />
                 <Field label="E-mail de login" name="usuario_email" type="email" defaultValue={context.user?.email || membership?.email || ""} />
@@ -262,7 +262,7 @@ export default async function ConfiguracoesPage({ searchParams }) {
               <div className="grid gap-4 md:grid-cols-2">
                 <Field label="Nome da marca" name="brand_name" defaultValue={meta.brand_name || activeClinic.nome || ""} />
                 <label className="block">
-                  <span className="text-sm font-medium text-neutral-700">Logo da clínica</span>
+                  <span className="text-sm font-medium text-neutral-700">Logo do negócio</span>
                   <input name="logo_file" type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="mt-2 block w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-[var(--clinic-primary)] file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white focus:border-[var(--clinic-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--clinic-primary)_18%,transparent)]" />
                   <span className="mt-2 block text-xs leading-5 text-neutral-500">PNG, JPG, WEBP ou SVG. Limite de 30 MB. Ao enviar, a logo atual será substituída.</span>
                 </label>
@@ -316,7 +316,7 @@ export default async function ConfiguracoesPage({ searchParams }) {
               <Field label="Texto pequeno acima do título" name="site_eyebrow" defaultValue={site.eyebrow || ""} placeholder="Estética premium e atendimento personalizado" />
               <Field label="Título principal" name="site_titulo_hero" defaultValue={site.titulo_hero || ""} placeholder="Realce sua beleza com naturalidade" />
               <div className="lg:col-span-2">
-                <TextArea label="Subtítulo da página" name="site_subtitulo_hero" defaultValue={site.subtitulo_hero || ""} placeholder="Apresente a clínica, diferenciais e convite para agendamento." />
+                <TextArea label="Subtítulo da página" name="site_subtitulo_hero" defaultValue={site.subtitulo_hero || ""} placeholder="Apresente o negócio, diferenciais e convite para agendamento." />
               </div>
               <Field label="Nome da profissional em destaque" name="site_nome_profissional" defaultValue={site.nome_profissional || ""} />
               <Field label="Credencial 1" name="site_credencial_1" defaultValue={site.credencial_1 || ""} placeholder="Protocolos personalizados" />
@@ -341,19 +341,19 @@ export default async function ConfiguracoesPage({ searchParams }) {
                 {site.profissional_image_url ? <span className="mt-2 block text-xs font-semibold text-[var(--clinic-primary)]">Imagem salva.</span> : null}
               </label>
               <label className="block">
-                <span className="text-sm font-medium text-neutral-700">Foto da clínica 1</span>
+                <span className="text-sm font-medium text-neutral-700">Foto do espaço 1</span>
                 <input name="site_clinica_foto_1_file" type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="mt-2 block w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-[var(--clinic-primary)] file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white" />
                 <span className="mt-2 block text-xs leading-5 text-neutral-500">Galeria principal. Recomendado: 1600x1000 px, horizontal. Limite 50 MB.</span>
                 {site.clinica_foto_1 ? <span className="mt-2 block text-xs font-semibold text-[var(--clinic-primary)]">Imagem salva.</span> : null}
               </label>
               <label className="block">
-                <span className="text-sm font-medium text-neutral-700">Foto da clínica 2</span>
+                <span className="text-sm font-medium text-neutral-700">Foto do espaço 2</span>
                 <input name="site_clinica_foto_2_file" type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="mt-2 block w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-[var(--clinic-primary)] file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white" />
                 <span className="mt-2 block text-xs leading-5 text-neutral-500">Galeria lateral. Recomendado: 1200x800 px. Limite 50 MB.</span>
                 {site.clinica_foto_2 ? <span className="mt-2 block text-xs font-semibold text-[var(--clinic-primary)]">Imagem salva.</span> : null}
               </label>
               <label className="block">
-                <span className="text-sm font-medium text-neutral-700">Foto da clínica 3</span>
+                <span className="text-sm font-medium text-neutral-700">Foto do espaço 3</span>
                 <input name="site_clinica_foto_3_file" type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="mt-2 block w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-[var(--clinic-primary)] file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white" />
                 <span className="mt-2 block text-xs leading-5 text-neutral-500">Detalhe/ambiente. Recomendado: 1200x800 px. Limite 50 MB.</span>
                 {site.clinica_foto_3 ? <span className="mt-2 block text-xs font-semibold text-[var(--clinic-primary)]">Imagem salva.</span> : null}
@@ -420,22 +420,22 @@ export default async function ConfiguracoesPage({ searchParams }) {
 
           <section className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
             <div className="flex items-center gap-2"><Mail size={20} className="text-[var(--clinic-primary)]" /><h2 className="text-lg font-semibold">Depoimentos do site</h2></div>
-            <p className="mt-2 text-sm text-neutral-600">Os depoimentos cadastrados pela clínica continuam disponíveis mesmo sem avaliações do Google.</p>
+            <p className="mt-2 text-sm text-neutral-600">Os depoimentos cadastrados pelo negócio continuam disponíveis mesmo sem avaliações do Google.</p>
             <div className="mt-5 border-t border-neutral-200 pt-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-bold text-neutral-950">Avaliações do Google</h3>
-                  <p className="mt-1 text-sm text-neutral-600">Adicione os links públicos da sua clínica no Google para facilitar avaliações e permitir que seus pacientes consultem sua reputação.</p>
+                  <p className="mt-1 text-sm text-neutral-600">Adicione os links públicos do seu negócio no Google para facilitar avaliações e permitir que seus pacientes consultem sua reputação.</p>
                 </div>
                 {googleLinks.writeUrl || googleLinks.viewUrl ? <span className="text-sm font-semibold text-emerald-700">Links do Google configurados</span> : null}
               </div>
               <div className="mt-4 grid gap-4 lg:grid-cols-2">
                 <div>
-                  <Field label="Link para avaliar sua clínica" name="site_google_review_write_url" type="url" defaultValue={site.google_review_write_url || ""} placeholder="https://..." />
+                  <Field label="Link para avaliar seu negócio" name="site_google_review_write_url" type="url" defaultValue={site.google_review_write_url || ""} placeholder="https://..." />
                   <p className="mt-1 text-xs text-neutral-500">Use o link &quot;Pedir avaliações&quot; do seu Perfil da Empresa no Google.</p>
                 </div>
                 <div>
-                  <Field label="Link das avaliações da clínica" name="site_google_reviews_view_url" type="url" defaultValue={site.google_reviews_view_url || ""} placeholder="https://maps.google.com/..." />
+                  <Field label="Link das avaliações do negócio" name="site_google_reviews_view_url" type="url" defaultValue={site.google_reviews_view_url || ""} placeholder="https://maps.google.com/..." />
                   <p className="mt-1 text-xs text-neutral-500">Use o link público da sua empresa no Google Maps.</p>
                 </div>
               </div>
@@ -468,7 +468,7 @@ export default async function ConfiguracoesPage({ searchParams }) {
                 <div className="mt-4 grid gap-4 lg:grid-cols-2">
                   <Field label="Título da campanha" name="site_campanha_titulo" defaultValue={site.campanha_titulo || ""} placeholder="Protocolo premium em destaque" />
                   <Field label="Subtítulo da campanha" name="site_campanha_subtitulo" defaultValue={site.campanha_subtitulo || ""} placeholder="Oferta, lançamento ou protocolo principal" />
-                  <div className="lg:col-span-2"><TextArea label="Texto da campanha" name="site_campanha_texto" defaultValue={site.campanha_texto || ""} placeholder="Explique o produto ou serviço que a clínica quer vender mais." /></div>
+                  <div className="lg:col-span-2"><TextArea label="Texto da campanha" name="site_campanha_texto" defaultValue={site.campanha_texto || ""} placeholder="Explique o produto ou serviço que o negócio quer vender mais." /></div>
                   <Field label="Texto do botão" name="site_campanha_cta_label" defaultValue={site.campanha_cta_label || ""} placeholder="Quero saber mais" />
                   <Field label="Link do botão" name="site_campanha_cta_url" defaultValue={site.campanha_cta_url || ""} placeholder="#agendar ou https://..." />
                   <Field label="URL de vídeo ou mídia" name="site_campanha_media_url" defaultValue={site.campanha_media_url || ""} placeholder="YouTube, Vimeo, Instagram ou arquivo externo" />
@@ -478,7 +478,7 @@ export default async function ConfiguracoesPage({ searchParams }) {
               <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                 <label className="inline-flex items-center gap-2 text-sm font-bold text-neutral-800"><input type="checkbox" name="site_video_ativo" defaultChecked={Boolean(site.video_ativo)} />Mostrar seção de vídeo institucional</label>
                 <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                  <Field label="Título do vídeo" name="site_video_titulo" defaultValue={site.video_titulo || ""} placeholder="Conheça a clínica por dentro" />
+                  <Field label="Título do vídeo" name="site_video_titulo" defaultValue={site.video_titulo || ""} placeholder="Conheça o nosso espaço por dentro" />
                   <Field label="Subtítulo do vídeo" name="site_video_subtitulo" defaultValue={site.video_subtitulo || ""} placeholder="Uma mensagem da profissional para novos pacientes" />
                   <Field label="URL do vídeo" name="site_video_url" defaultValue={site.video_url || ""} placeholder="https://www.youtube.com/embed/..." />
                   <Field label="Texto do CTA" name="site_video_cta_label" defaultValue={site.video_cta_label || ""} placeholder="Agendar avaliação" />
@@ -490,7 +490,7 @@ export default async function ConfiguracoesPage({ searchParams }) {
 
           <section className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
             <div className="flex items-center gap-2"><Clock size={20} className="text-[var(--clinic-primary)]" /><h2 className="text-lg font-semibold">Horário de funcionamento</h2></div>
-            <p className="mt-2 text-sm leading-6 text-neutral-600">Configure cada dia separadamente. Use o segundo período apenas quando a clínica realmente fechar no meio do dia.</p>
+            <p className="mt-2 text-sm leading-6 text-neutral-600">Configure cada dia separadamente. Use o segundo período apenas quando o negócio realmente fechar no meio do dia.</p>
             <div className="mt-5 grid gap-3">
               {weekDays.map(([value, label]) => {
                 const day = schedule.dias_config?.[value] || { ativo: false, periodos: [] };
@@ -519,7 +519,7 @@ export default async function ConfiguracoesPage({ searchParams }) {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 className="text-base font-black text-neutral-950">Datas sem atendimento</h3>
-                  <p className="mt-1 text-sm leading-6 text-neutral-600">Bloqueie feriados, folgas, eventos ou qualquer data em que a clínica não atenderá. Para remover uma data, apague o campo e salve.</p>
+                  <p className="mt-1 text-sm leading-6 text-neutral-600">Bloqueie feriados, folgas, eventos ou qualquer data em que o negócio não atenderá. Para remover uma data, apague o campo e salve.</p>
                 </div>
                 <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-neutral-500 shadow-sm">Até 12 datas</span>
               </div>
@@ -543,8 +543,8 @@ export default async function ConfiguracoesPage({ searchParams }) {
           </section>
 
           <section className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center gap-2"><CreditCard size={20} className="text-[var(--clinic-primary)]" /><h2 className="text-lg font-semibold">Integrações da clínica</h2></div>
-            <p className="mt-2 text-sm text-neutral-600">Estas credenciais pertencem somente a esta clínica. Deixe campos sensíveis em branco para manter o valor já salvo.</p>
+            <div className="flex items-center gap-2"><CreditCard size={20} className="text-[var(--clinic-primary)]" /><h2 className="text-lg font-semibold">Integrações do negócio</h2></div>
+            <p className="mt-2 text-sm text-neutral-600">Estas credenciais pertencem somente a este negócio. Deixe campos sensíveis em branco para manter o valor já salvo.</p>
             <div className="mt-5 grid gap-5">
               <div className="grid gap-4 lg:grid-cols-2">
                 <div className={`rounded-lg border p-4 ${paymentGateway === "infinitepay" ? "border-[var(--clinic-primary)] bg-[color-mix(in_srgb,var(--clinic-accent)_8%,white)]" : "border-neutral-200 bg-white"}`}>
@@ -555,7 +555,7 @@ export default async function ConfiguracoesPage({ searchParams }) {
                     </div>
                     {paymentGateway === "infinitepay" ? <span className="rounded-full bg-[var(--clinic-primary)] px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-white">Principal</span> : null}
                   </div>
-                  <p className="mt-3 text-xs leading-5 text-neutral-500">Boa escolha para clínicas que já recebem pela InfinitePay e querem ativação rápida.</p>
+                  <p className="mt-3 text-xs leading-5 text-neutral-500">Boa escolha para negócios que já recebem pela InfinitePay e querem ativação rápida.</p>
                 </div>
                 <div className={`rounded-lg border p-4 ${paymentGateway === "asaas" ? "border-[var(--clinic-primary)] bg-[color-mix(in_srgb,var(--clinic-accent)_8%,white)]" : "border-neutral-200 bg-white"}`}>
                   <div className="flex items-start justify-between gap-3">
@@ -565,7 +565,7 @@ export default async function ConfiguracoesPage({ searchParams }) {
                     </div>
                     {paymentGateway === "asaas" ? <span className="rounded-full bg-[var(--clinic-primary)] px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-white">Principal</span> : null}
                   </div>
-                  <p className="mt-3 text-xs leading-5 text-neutral-500">Indicada para clínicas que já usam o Asaas ou precisam de boleto e automações financeiras.</p>
+                  <p className="mt-3 text-xs leading-5 text-neutral-500">Indicada para negócios que já usam o Asaas ou precisam de boleto e automações financeiras.</p>
                 </div>
               </div>
 
@@ -573,12 +573,12 @@ export default async function ConfiguracoesPage({ searchParams }) {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2"><CreditCard size={18} className="text-[var(--clinic-primary)]" /><strong>Recebimentos com InfinitePay</strong></div>
-                    <p className="mt-2 text-sm leading-6 text-neutral-600">Informe apenas a InfiniteTag da conta da clínica. Os dados de cartão nunca passam pelo sistema.</p>
+                    <p className="mt-2 text-sm leading-6 text-neutral-600">Informe apenas a InfiniteTag da conta do negócio. Os dados de cartão nunca passam pelo sistema.</p>
                   </div>
                   <span className={`rounded-full px-3 py-1 text-xs font-black uppercase tracking-[0.12em] ${infinitePayConnected ? "bg-emerald-100 text-emerald-800" : "bg-neutral-200 text-neutral-600"}`}>{paymentGateway === "infinitepay" ? "Principal" : infinitePayConnected ? "Conectado" : "Desconectado"}</span>
                 </div>
                 <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                  <Field label="InfiniteTag da clínica" name="infinitepay_handle" defaultValue={integration?.infinitepay_handle || ""} placeholder="Ex.: minha_clinica" />
+                  <Field label="InfiniteTag do negócio" name="infinitepay_handle" defaultValue={integration?.infinitepay_handle || ""} placeholder="Ex.: minha_clinica" />
                   <div className="rounded-lg border border-neutral-200 bg-white px-4 py-3 text-xs leading-5 text-neutral-600">
                     Ative o Checkout Integrado no aplicativo InfinitePay. O webhook é validado automaticamente antes de marcar qualquer pagamento como recebido.
                   </div>
@@ -592,14 +592,14 @@ export default async function ConfiguracoesPage({ searchParams }) {
               </div>
               <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div><div className="flex items-center gap-2"><CreditCard size={18} className="text-[var(--clinic-primary)]" /><strong>Recebimentos com Asaas</strong></div><p className="mt-2 text-sm leading-6 text-neutral-600">A clínica conecta a própria conta. A chave fica criptografada e os dados do cartão são digitados somente no checkout hospedado pelo Asaas.</p></div>
+                  <div><div className="flex items-center gap-2"><CreditCard size={18} className="text-[var(--clinic-primary)]" /><strong>Recebimentos com Asaas</strong></div><p className="mt-2 text-sm leading-6 text-neutral-600">O negócio conecta a própria conta. A chave fica criptografada e os dados do cartão são digitados somente no checkout hospedado pelo Asaas.</p></div>
                   <span className={`rounded-full px-3 py-1 text-xs font-black uppercase tracking-[0.12em] ${asaasConnected ? "bg-emerald-100 text-emerald-800" : "bg-neutral-200 text-neutral-600"}`}>{paymentGateway === "asaas" ? "Principal" : asaasConnected ? "Conectado" : "Desconectado"}</span>
                 </div>
                 <div className="mt-4 grid gap-4 lg:grid-cols-2">
                   <label className="block"><span className="text-sm font-medium text-neutral-700">Ambiente</span><select name="asaas_ambiente" defaultValue={integration?.asaas_ambiente || "sandbox"} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none focus:border-[var(--clinic-primary)]"><option value="sandbox">Sandbox (testes)</option><option value="producao">Produção (vendas reais)</option></select></label>
                   <Field label="API Key da conta Asaas" name="asaas_api_key" type="password" placeholder={asaasConnected ? `Chave salva ••••${asaasConfig.key_last_four || ""}` : "Cole a API Key gerada no Asaas"} />
                 </div>
-                <div className="mt-4 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-xs leading-5 text-neutral-600">{asaasConfig.webhook_status === "active" ? <>Webhook automático ativo em <strong>{integration?.asaas_webhook_url}</strong>.</> : asaasConnected ? <>A chave está validada. Em localhost o webhook fica pendente; após publicar, clique novamente em conectar para ativá-lo automaticamente.</> : <>Gere uma API Key na conta Asaas da clínica. Não informe senha, login ou chave de outra empresa.</>}</div>
+                <div className="mt-4 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-xs leading-5 text-neutral-600">{asaasConfig.webhook_status === "active" ? <>Webhook automático ativo em <strong>{integration?.asaas_webhook_url}</strong>.</> : asaasConnected ? <>A chave está validada. Em localhost o webhook fica pendente; após publicar, clique novamente em conectar para ativá-lo automaticamente.</> : <>Gere uma API Key na conta Asaas do negócio. Não informe senha, login ou chave de outra empresa.</>}</div>
                 <div className="mt-4 flex flex-wrap gap-3"><ActionButton type="submit" formAction={connectClinicAsaasAction} formNoValidate className="h-10 rounded-lg bg-[var(--clinic-primary)] px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-105">{asaasConnected ? paymentGateway === "asaas" ? "Validar e reconectar" : "Usar Asaas como principal" : "Conectar conta Asaas"}</ActionButton>{asaasConnected ? <ActionButton type="submit" formAction={disconnectClinicAsaasAction} formNoValidate className="h-10 rounded-lg border border-red-200 bg-white px-4 text-sm font-bold text-red-700 hover:bg-red-50">Desconectar</ActionButton> : null}</div>
               </div>
 
@@ -607,16 +607,16 @@ export default async function ConfiguracoesPage({ searchParams }) {
                 <div className="flex items-center gap-2"><Mail size={18} className="text-[var(--clinic-primary)]" /><strong>Notificação por e-mail</strong></div>
                 <label className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-neutral-800">
                   <input type="checkbox" name="email_ativo" defaultChecked={Boolean(integration?.email_ativo)} />
-                  Enviar e-mails para a clínica e para o cliente da reserva
+                  Enviar e-mails para o negócio e para o cliente da reserva
                 </label>
                 <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                  <Field label="E-mail operacional da clínica" name="email_destino" type="email" defaultValue={integration?.email_destino || activeClinic.email || ""} />
+                  <Field label="E-mail operacional do negócio" name="email_destino" type="email" defaultValue={integration?.email_destino || activeClinic.email || ""} />
                   <div>
                     <p className="text-sm font-medium text-neutral-700">Remetente verificado da NexaWi</p>
                     <p className="mt-2 min-h-11 break-all rounded-lg border border-neutral-200 bg-white px-3 py-3 text-sm text-neutral-600">{transactionalSender}</p>
                   </div>
                 </div>
-                <p className="mt-3 text-xs leading-5 text-neutral-500">As respostas do cliente serão direcionadas ao e-mail operacional da clínica. A chave Resend permanece protegida na NexaWi.</p>
+                <p className="mt-3 text-xs leading-5 text-neutral-500">As respostas do cliente serão direcionadas ao e-mail operacional do negócio. A chave Resend permanece protegida na NexaWi.</p>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <ActionButton
                     type="submit"
@@ -662,13 +662,13 @@ export default async function ConfiguracoesPage({ searchParams }) {
               <h2 className="text-lg font-semibold">Gestão de acessos</h2>
             </div>
             <p className="mt-2 text-sm leading-6 text-neutral-600">
-              Defina a função de cada usuário e quais abas ele pode acessar dentro da dashboard da clínica.
+              Defina a função de cada usuário e quais abas ele pode acessar dentro da dashboard do negócio.
             </p>
 
             <div className="mt-5 space-y-4">
               {usuarios.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-4 py-6 text-sm text-neutral-600">
-                  Nenhum usuário cadastrado para esta clínica.
+                  Nenhum usuário cadastrado para este negócio.
                 </div>
               ) : usuarios.map((usuario) => {
                 const formId = `access-user-${usuario.id}`;

@@ -496,7 +496,7 @@ test("callback deriva o tenant da sessao e ignora tenant e return_url do navegad
   assert.doesNotMatch(callback, /body\?\.(?:clinic|clinica|tenant|return)/i);
   assert.match(callback, /completeEmbeddedSignupFromBroker/);
   assert.match(onboarding, /clinicId: session\.clinica_id, userId: session\.user_id/);
-  assert.match(onboarding, /outra clínica/);
+  assert.match(onboarding, /outro negócio/);
 });
 
 test("nenhum cliente recebe credenciais server-side", async () => {

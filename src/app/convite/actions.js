@@ -78,7 +78,7 @@ export async function acceptStaffInvitationAction(_state, formData) {
   if (passwordError) return { ok: false, message: "Não foi possível definir a senha. Tente novamente." };
   const activation = await activateMembership(membership, auth.user);
   if (activation !== "accepted") return { ok: false, message: activation === "limit"
-    ? "O limite de usuários ou o acesso da clínica impede este convite. Peça ao gestor para regularizar e tente novamente."
+    ? "O limite de usuários ou o acesso do negócio impede este convite. Peça ao gestor para regularizar e tente novamente."
     : "Convite expirado ou já utilizado." };
   redirect("/dashboard");
 }

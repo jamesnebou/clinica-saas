@@ -14,7 +14,7 @@ export default async function VerifyInvitationPage({ searchParams }) {
       <Link href="/" className="text-sm font-bold text-[#ed7009]">NexaWi Clínicas</Link>
       <h1 className="mt-5 text-2xl font-bold">Convite para a equipe</h1>
       {valid ? <form action={verifyStaffInvitationAction} className="mt-5 space-y-4">
-        <p className="text-sm text-neutral-600">Confirme seu acesso à clínica. O link pode ser usado uma única vez.</p>
+        <p className="text-sm text-neutral-600">Confirme seu acesso ao negócio. O link pode ser usado uma única vez.</p>
         <input type="hidden" name="id" value={params.id} />
         <input type="hidden" name="type" value={params.type} />
         <input type="hidden" name="token_hash" value={params.token_hash} />

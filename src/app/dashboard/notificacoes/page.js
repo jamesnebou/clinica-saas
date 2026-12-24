@@ -7,7 +7,7 @@ import { Card, EmptyClinicState, EmptyState, PageHeader } from "@/components/app
 import { markAllNotificationsViewedAction, markNotificationViewedAction } from "./actions";
 import { clinicTimeZone } from "@/lib/clinic/schedule";
 
-export const metadata = { title: "Notificações | Clínica SaaS" };
+export const metadata = { title: "Notificações | NexaWi Clínicas" };
 
 function formatMoney(value) {
   return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

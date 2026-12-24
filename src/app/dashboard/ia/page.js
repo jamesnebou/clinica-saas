@@ -19,7 +19,7 @@ export default async function ClinicAiPage() {
   return (
     <main className="min-w-0 px-4 py-8 sm:px-6 lg:px-10">
       <div className="mx-auto max-w-5xl">
-        <PageHeader eyebrow="NexaWi IA" title="Sua assistente de gestão" description="Converse sobre a sua clínica e tire dúvidas sobre o sistema." />
+        <PageHeader eyebrow="NexaWi IA" title="Sua assistente de gestão" description="Converse sobre o seu negócio e tire dúvidas sobre o sistema." />
         <AiWorkspace key={scopeKey} scopeKey={scopeKey} />
       </div>
     </main>

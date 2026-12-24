@@ -12,7 +12,7 @@ function csvCell(value) {
 export async function GET(request) {
   const context = await getUserClinics();
   if (!context.user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
-  if (!context.activeClinic) return NextResponse.json({ error: "Clínica não encontrada." }, { status: 404 });
+  if (!context.activeClinic) return NextResponse.json({ error: "Negócio não encontrado." }, { status: 404 });
   const membership = getCurrentMembership(context.memberships, context.activeClinic.id);
   if (!canAccessSection(membership?.papel, "crm", membership)) return NextResponse.json({ error: "Acesso negado." }, { status: 403 });
 
@@ -49,7 +49,7 @@ export async function GET(request) {
     item.origem,item.source,item.medium,item.campaign,item.valor_estimado,item.valor_fechado,item.temperatura,item.score,item.created_at,
     item.last_activity_at,item.next_activity_at,item.won_at,item.lost_at,
   ]);
-  const csvRows = [["NexaWi Clínicas - CRM 2.0"],["Clínica",context.activeClinic.nome],["Exportado em",formatClinicMoment(new Date(),clinicTimeZone(context.activeClinic))],[],columns,...rows];
+  const csvRows = [["NexaWi Clínicas - CRM 2.0"],["Negócio",context.activeClinic.nome],["Exportado em",formatClinicMoment(new Date(),clinicTimeZone(context.activeClinic))],[],columns,...rows];
 
   const { error: auditError } = await supabase.from("auditoria_clinica").insert({
     clinica_id: context.activeClinic.id,

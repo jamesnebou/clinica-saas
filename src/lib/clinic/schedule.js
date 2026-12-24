@@ -143,7 +143,7 @@ export function clinicDateTimeValue(date, timeZone = DEFAULT_CLINIC_TIME_ZONE) {
 export function optionalClinicDeadline(raw, timeZone) {
   if (!raw) return null;
   const due = dateFromClinicLocal(raw, timeZone);
-  if (!due || clinicDateTimeValue(due, timeZone) !== raw) throw new Error("Prazo inválido no fuso da clínica.");
+  if (!due || clinicDateTimeValue(due, timeZone) !== raw) throw new Error("Prazo inválido no fuso do negócio.");
   return due.toISOString();
 }
 

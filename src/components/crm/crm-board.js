@@ -32,7 +32,7 @@ function whatsappUrl(phone, name) {
   const digits = String(phone || "").replace(/\D/g, "");
   if (!digits) return null;
   const number = digits.startsWith("55") ? digits : `55${digits}`;
-  return `https://wa.me/${number}?text=${encodeURIComponent(`Olá, ${name}. Tudo bem? Estou entrando em contato pela clínica.`)}`;
+  return `https://wa.me/${number}?text=${encodeURIComponent(`Olá, ${name}. Tudo bem? Vi o seu interesse e quero te ajudar a marcar um horário.`)}`;
 }
 
 function Metric({ label, value, detail, icon: Icon }) {

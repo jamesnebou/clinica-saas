@@ -53,3 +53,15 @@ test("site público recebe a mesma terminologia escolhida no onboarding", async 
   assert.match(booking, /servicePlural = terminology\.procedimentos/);
   assert.match(services, /serviceSingular = terminology\.procedimento/);
 });
+
+test("painel usa palavra neutra para salão, manicure e clínica", async () => {
+  const { readdirSync, readFileSync: load } = await import("node:fs");
+  const root = new URL("../src/app/dashboard/", import.meta.url);
+  const pages = readdirSync(root, { recursive: true }).filter((file) => /\.js$/.test(file) && !file.includes("consentimento-form"));
+  for (const file of pages) {
+    const source = load(new URL(file.replaceAll("\\", "/").replaceAll("[", "%5B").replaceAll("]", "%5D"), root), "utf8").replace(/^\s*\/\/.*$/gm, "");
+    assert.doesNotMatch(source, /\b(?:da|na|sua|minha|esta|desta|nesta) clínica\b/, file);
+  }
+  const onboarding = load(new URL("../src/app/onboarding/actions.js", import.meta.url), "utf8");
+  assert.match(onboarding, /primarySegment === "estetica" \? \{ site_publico: \{ eyebrow: "Atendimento com hora marcada" \} \}/);
+});

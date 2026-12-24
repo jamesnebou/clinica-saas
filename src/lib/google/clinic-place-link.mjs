@@ -1,9 +1,9 @@
 export async function updateClinicPlaceLink({ database, clinicId, placeId = null, verifyPlace }) {
-  if (!clinicId) throw new Error("Clínica não identificada.");
+  if (!clinicId) throw new Error("Negócio não identificado.");
   const { data: clinic, error: readError } = await database.from("clinicas")
     .select("id, slug, metadata").eq("id", clinicId).maybeSingle();
   if (readError) throw readError;
-  if (!clinic || clinic.id !== clinicId) throw new Error("Clínica não encontrada.");
+  if (!clinic || clinic.id !== clinicId) throw new Error("Negócio não encontrado.");
 
   if (placeId) await verifyPlace(placeId);
   const metadata = clinic.metadata || {};

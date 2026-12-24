@@ -11,7 +11,7 @@ import { readAllRows } from "@/lib/supabase/all-rows.mjs";
 import { getPrimaryClinicSegment } from "@/lib/segments/service";
 import { canAccessProntuario } from "@/lib/auth/permissions";
 
-export const metadata = { title: "Clientes | Clínica SaaS" };
+export const metadata = { title: "Clientes | NexaWi Clínicas" };
 
 export default async function ClientesPage({ searchParams }) {
   const params = await searchParams;
@@ -60,7 +60,7 @@ export default async function ClientesPage({ searchParams }) {
               <TextArea label="Observações" name="observacoes" />
               <label className="flex items-start gap-3 rounded-lg bg-neutral-50 p-3 text-sm text-neutral-700">
                 <input className="mt-1" name="consentimento_lgpd" type="checkbox" />
-                {terminology.cliente} autorizou o cadastro e tratamento dos dados pela clínica.
+                {terminology.cliente} autorizou o cadastro e tratamento dos dados pelo negócio.
               </label>
             </div>
           </NewClientForm>

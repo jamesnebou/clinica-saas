@@ -11,7 +11,7 @@ function text(formData, key) { return String(formData.get(key) || "").trim(); }
 
 export async function createBIGoalAction(formData) {
   const { activeClinic, memberships, user } = await requireClinicSection("bi");
-  if (!activeClinic) throw new Error("Clínica não encontrada.");
+  if (!activeClinic) throw new Error("Negócio não encontrado.");
   const membership = getCurrentMembership(memberships, activeClinic.id);
   if (!["owner", "admin"].includes(membership?.papel)) throw new Error("Somente owner ou admin pode gerenciar metas.");
   const tipo = text(formData, "tipo");

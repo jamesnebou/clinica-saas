@@ -102,7 +102,7 @@ async function executeActionEffect(actionType, params, context, run, idempotency
     if (connectionError) throw connectionError;
     if (templateError) throw templateError;
     if (!connection || connection.onboarding_status !== "ready" || connection.connection_status !== "connected") {
-      return resultError("A clínica não possui WhatsApp Oficial pronto para envio.", "WHATSAPP_CONFIGURATION_REQUIRED", "unavailable");
+      return resultError("O negócio não possui WhatsApp Oficial pronto para envio.", "WHATSAPP_CONFIGURATION_REQUIRED", "unavailable");
     }
     if (!template) return resultError("O template oficial informado não está aprovado.", "WHATSAPP_TEMPLATE_CONFIGURATION_REQUIRED", "unavailable");
     const scheduledAt = run.created_at || run.started_at || new Date().toISOString();

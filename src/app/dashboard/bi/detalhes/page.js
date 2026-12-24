@@ -46,7 +46,7 @@ export default async function BIDetailPage({ searchParams }) {
     <main className="min-w-0 overflow-x-hidden px-4 py-8 sm:px-6 lg:px-8 xl:px-10">
       <section className="mx-auto max-w-[1480px]">
         <PageHeader eyebrow="Drill-down de BI" title={definition.title} description={`${definition.description} Período: ${period.current.startKey.split("-").reverse().join("/")} a ${period.current.endKey.split("-").reverse().join("/")}.`} action={<Link href={`/dashboard/bi?${backQuery}`} className="inline-flex h-10 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-bold"><ArrowLeft size={17} /> Voltar ao BI</Link>} />
-        {!error && otherFilters.length ? <div className="mt-6"><Notice title="Lista da clínica inteira">Esta lista usa apenas o período. Os outros filtros do BI, como profissional e procedimento, não são aplicados aqui, por isso o total pode ser maior que o do painel.</Notice></div> : null}
+        {!error && otherFilters.length ? <div className="mt-6"><Notice title="Lista do negócio inteiro">Esta lista usa apenas o período. Os outros filtros do BI, como profissional e procedimento, não são aplicados aqui, por isso o total pode ser maior que o do painel.</Notice></div> : null}
         {error ? <div className="mt-6"><Notice type="warning" title="Detalhamento indisponível">{error.message}</Notice></div> : (
           <section className="premium-panel mt-6 overflow-hidden rounded-lg">
             <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4"><h2 className="font-black">{total.toLocaleString("pt-BR")} registro(s)</h2><span className="text-xs text-neutral-500">Página {page}</span></div>

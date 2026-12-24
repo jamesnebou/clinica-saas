@@ -52,7 +52,7 @@ export function SiteFaqEditor({ defaultItems = [] }) {
             <HelpCircle size={19} className="text-[var(--clinic-primary)]" />
             <h3 className="font-bold text-neutral-900">Perguntas frequentes</h3>
           </div>
-          <p className="mt-1 text-sm leading-6 text-neutral-600">Organize as principais dúvidas que serão exibidas no site da clínica.</p>
+          <p className="mt-1 text-sm leading-6 text-neutral-600">Organize as principais dúvidas que serão exibidas no site do negócio.</p>
         </div>
         <button
           type="button"

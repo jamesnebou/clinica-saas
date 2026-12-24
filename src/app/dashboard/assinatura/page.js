@@ -9,7 +9,7 @@ import { entitlementUpgradeMessage, isFullAccessClinic, REGISTERED_CAPABILITIES 
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { cancelSubscriptionAction, pauseSubscriptionAction, startSubscriptionAction, updateBillingEmailAction } from "./actions";
 
-export const metadata = { title: "Assinatura | Clínica SaaS" };
+export const metadata = { title: "Assinatura | NexaWi Clínicas" };
 
 function formatMoney(value) {
   return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -106,7 +106,7 @@ export default async function AssinaturaPage({ searchParams }) {
         <PageHeader
           eyebrow="Assinatura"
           title="Plano, limites e cobrança"
-          description="Acompanhe o status comercial da clínica, consumo do plano e ativação de assinatura."
+          description="Acompanhe o status comercial do negócio, consumo do plano e ativação de assinatura."
         />
 
         {REGISTERED_CAPABILITIES.includes(params?.recurso) ? <Notice>{entitlementUpgradeMessage(params.recurso)} Compare os planos abaixo.</Notice> : null}
@@ -119,8 +119,8 @@ export default async function AssinaturaPage({ searchParams }) {
         {params?.ok === "cancelada" ? <Notice type="success">A assinatura foi cancelada definitivamente no Asaas.</Notice> : null}
         {params?.ok === "email" ? <Notice type="success">E-mail de cobrança atualizado.</Notice> : null}
         {params?.erro === "asaas" ? <Notice>O Asaas ainda não está configurado. Defina `ASAAS_API_KEY` e `ASAAS_BASE_URL` na Vercel para ativar planos automaticamente.</Notice> : null}
-        {params?.erro === "asaas_api" ? <Notice>{params?.mensagem || "Não foi possível alterar a assinatura no Asaas agora. Confira a chave, ambiente e dados da clínica."}</Notice> : null}
-        {params?.erro === "permissao" ? <Notice>{params?.mensagem || "Seu usuário não tem permissão para alterar a assinatura da clínica."}</Notice> : null}
+        {params?.erro === "asaas_api" ? <Notice>{params?.mensagem || "Não foi possível alterar a assinatura no Asaas agora. Confira a chave, ambiente e dados do negócio."}</Notice> : null}
+        {params?.erro === "permissao" ? <Notice>{params?.mensagem || "Seu usuário não tem permissão para alterar a assinatura do negócio."}</Notice> : null}
         {["operacao", "duplicadas", "confirmacao"].includes(params?.erro) ? <Notice>{params?.mensagem || "Não foi possível concluir a operação de assinatura."}</Notice> : null}
         {params?.erro === "upgrade" || params?.erro === "clinica" || params?.erro === "email" ? <Notice>{params?.mensagem || "Não foi possível processar esta alteração agora."}</Notice> : null}
         {params?.erro === "plano" ? <Notice>Plano não encontrado ou inativo. Revise os planos no painel interno.</Notice> : null}

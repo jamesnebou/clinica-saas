@@ -6,7 +6,7 @@ import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo/demo-account";
 import LoginForm from "@/app/login/login-form";
 
 export const metadata = {
-  title: "Login da clínica | NexaWi Clínicas",
+  title: "Entrar | NexaWi Clínicas",
 };
 
 // O login da conta demo restaura o ambiente antes de entrar.
@@ -29,10 +29,10 @@ export default async function LoginClientePage({ searchParams }) {
         </Link>
 
         <div className="max-w-xl">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#ed7009]">Área da clínica</p>
-          <h1 className="mt-4 text-5xl font-black tracking-tight">Entre para operar sua clínica.</h1>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#ed7009]">Acesso ao sistema</p>
+          <h1 className="mt-4 text-5xl font-black tracking-tight">Entre para operar seu negócio.</h1>
           <p className="mt-5 text-sm leading-7 text-neutral-600">
-            Acesso para recepção, gestores, profissionais e financeiro visualizarem a operação da clínica com identidade própria.
+            Acesso para recepção, gestores, profissionais e financeiro visualizarem a operação do negócio com identidade própria.
           </p>
           <div className="mt-8 grid gap-3">
             <div className="rounded-lg border border-neutral-200 p-4">
@@ -44,7 +44,7 @@ export default async function LoginClientePage({ searchParams }) {
             <div className="rounded-lg border border-neutral-200 p-4">
               <Palette className="text-[#ed7009]" size={22} />
               <p className="mt-3 text-sm leading-6 text-neutral-600">
-                Quando a clínica tiver logo e cores no cadastro, o dashboard assume essa identidade visual.
+                Quando o negócio tiver logo e cores no cadastro, o dashboard assume essa identidade visual.
               </p>
             </div>
           </div>
@@ -68,9 +68,9 @@ export default async function LoginClientePage({ searchParams }) {
             <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-orange-50 text-[#ed7009]">
               <LockKeyhole size={21} />
             </div>
-            <p className="mt-5 text-xs font-bold uppercase tracking-[0.22em] text-[#ed7009]">Área da clínica</p>
+            <p className="mt-5 text-xs font-bold uppercase tracking-[0.22em] text-[#ed7009]">Acesso ao sistema</p>
             <h2 className="mt-2 text-2xl font-black tracking-tight">Entrar no dashboard</h2>
-            <p className="mt-3 text-sm leading-6 text-neutral-600">Use o e-mail cadastrado na equipe da sua clínica.</p>
+            <p className="mt-3 text-sm leading-6 text-neutral-600">Use o e-mail cadastrado na equipe do seu negócio.</p>
 
             {params?.senha === "alterada" ? <p className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">Senha alterada. Entre novamente com a nova senha.</p> : null}
             {params?.erro === "link" ? <p className="mt-5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">O link é inválido ou expirou. Solicite uma nova recuperação de senha.</p> : null}
@@ -90,7 +90,7 @@ export default async function LoginClientePage({ searchParams }) {
 
             <LoginForm mode="cliente" next="/dashboard" emailPlaceholder="voce@clinica.com" submitLabel="Entrar no dashboard" />
             <div className="mt-5 border-t border-neutral-200 pt-5 text-center text-sm text-neutral-600">
-              Ainda não tem uma conta? <Link href="/cadastro" className="font-black text-[#ed7009]">Criar minha clínica</Link>
+              Ainda não tem uma conta? <Link href="/cadastro" className="font-black text-[#ed7009]">Criar minha conta</Link>
             </div>
           </div>
 

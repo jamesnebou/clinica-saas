@@ -79,7 +79,7 @@ function safeErrorMessage(error) {
   if (error?.code === "SUBSCRIPTION_MIGRATION_REQUIRED") return "A migration de segurança das assinaturas ainda não foi aplicada.";
   if (error?.code === "ASAAS_DUPLICATE_SUBSCRIPTIONS") return "Foram encontradas múltiplas assinaturas reutilizáveis no Asaas. Faça a conciliação antes de alterar a recorrência.";
   if (error?.code === "ASAAS_SUBSCRIPTION_NOT_FOUND") return "Nenhuma assinatura reutilizável foi encontrada no Asaas.";
-  if (error?.code === "DEMO_SUBSCRIPTION_FORBIDDEN") return "Esta clínica possui acesso integral ou isento e não pode alterar cobranças recorrentes.";
+  if (error?.code === "DEMO_SUBSCRIPTION_FORBIDDEN") return "Este negócio possui acesso integral ou isento e não pode alterar cobranças recorrentes.";
   return error?.message || "Não foi possível processar a assinatura agora.";
 }
 
@@ -93,14 +93,14 @@ function ensureCanManageSubscription(memberships, activeClinic) {
   const allowed = ["owner", "admin", "financeiro"];
 
   if (!allowed.includes(membership?.papel)) {
-    throw new Error("Seu usuário não tem permissão para alterar a assinatura da clínica.");
+    throw new Error("Seu usuário não tem permissão para alterar a assinatura do negócio.");
   }
 }
 
 async function ensureRealClinic(user, clinic) {
   const entitlementClinic = await resolveClinicPlanEntitlements({ activeClinic: clinic });
   if (isDemoLoginEmail(user?.email) || isDemoClinic(clinic) || clinic?.assinatura_status === "isenta" || isFullAccessClinic(entitlementClinic)) {
-    const error = new Error("Esta clínica possui acesso integral ou isento.");
+    const error = new Error("Este negócio possui acesso integral ou isento.");
     error.code = "DEMO_SUBSCRIPTION_FORBIDDEN";
     throw error;
   }

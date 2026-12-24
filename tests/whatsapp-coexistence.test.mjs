@@ -111,7 +111,7 @@ test("persistencia real do service respeita modo da sessao e replay", async () =
       const session = await createEmbeddedSignupSession({ clinicId: "clinic-a", userId: "owner-a", role: "owner", requestOrigin: "https://clinic.example.com", onboardingMode: mode });
       const client = graphMock(mode);
       const call = { state: session.state, code: "test-code", wabaId: "40004", phoneNumberId: mode === "coexistence" ? undefined : "50005", finishEvent: mode === "coexistence" ? COEXISTENCE_FINISH : "FINISH", clinicId: "clinic-a", userId: "owner-a", client };
-      await assert.rejects(completeEmbeddedSignup({ ...call, clinicId: "clinic-b" }), /outra clínica/);
+      await assert.rejects(completeEmbeddedSignup({ ...call, clinicId: "clinic-b" }), /outro negócio/);
       await completeEmbeddedSignup(call);
       const connection = db.tables.whatsapp_connections[0];
       assert.equal(connection.connection_mode, mode);

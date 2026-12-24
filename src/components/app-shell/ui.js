@@ -3,9 +3,9 @@ export { SubmitButton } from "./form-buttons";
 export function EmptyClinicState() {
   return (
     <div className="premium-panel rounded-lg p-5 text-amber-900">
-      <h2 className="text-lg font-semibold">Nenhuma clínica vinculada</h2>
+      <h2 className="text-lg font-semibold">Nenhum negócio vinculado</h2>
       <p className="mt-2 text-sm leading-6">
-        Sua conta ainda não está ligada a uma clínica. Peça o convite para quem administra a clínica ou fale com o suporte.
+        Sua conta ainda não está ligada a um negócio. Peça o convite para quem administra o negócio ou fale com o suporte.
       </p>
     </div>
   );

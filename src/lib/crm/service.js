@@ -20,7 +20,7 @@ export async function getCrmWorkspace(clinicId, filters = {}) {
   const selectedPipelineId = pipelines.some((pipeline) => pipeline.id === filters.pipelineId)
     ? filters.pipelineId
     : ensured.data || pipelines.find((pipeline) => pipeline.padrao)?.id || pipelines[0]?.id;
-  if (!selectedPipelineId) throw ensured.error || new Error("Nenhum pipeline ativo foi encontrado para esta clínica.");
+  if (!selectedPipelineId) throw ensured.error || new Error("Nenhum pipeline ativo foi encontrado para este negócio.");
   let opportunityQuery = supabase.from("crm_oportunidades")
     .select("id,clinica_id,cliente_id,nome,titulo,telefone,email,origem,status,valor_estimado,valor_fechado,pipeline_id,stage_id,procedimento_id,responsavel_id,temperatura,score,sort_order,observacoes,metadata,source,medium,campaign,content,term,referrer,landing_page,created_at,updated_at,won_at,lost_at,lost_reason_id,next_activity_at,first_response_at,last_activity_at")
     .eq("clinica_id", clinicId).eq("pipeline_id", selectedPipelineId).order("sort_order", { ascending: true });

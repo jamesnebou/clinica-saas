@@ -34,13 +34,13 @@ export function CoexistenceImportPanel({ authorizedAt, requestStatuses = [], imp
       {historyUnavailable ? <p>A Meta informou que o histórico não foi compartilhado. Mensagens novas continuam ativas.</p> : null}
     </div> : <form onSubmit={submit} className="mt-3 max-w-3xl space-y-4 text-sm">
       <p>Opcional e desativada por padrão. A conexão e as mensagens novas não dependem desta importação.</p>
-      <p>Você autoriza solicitar à Meta os nomes e números dos contatos e as mensagens históricas disponíveis para esta clínica. A Meta também precisa receber sua autorização no WhatsApp Business App. Contatos importados não viram pacientes automaticamente.</p>
-      <p>O histórico fica separado das mensagens novas e não dispara automações, IA, notificações ou respostas. O conteúdo textual respeita a configuração de privacidade da clínica; arquivos de mídia não são baixados.</p>
+      <p>Você autoriza solicitar à Meta os nomes e números dos contatos e as mensagens históricas disponíveis para este negócio. A Meta também precisa receber sua autorização no WhatsApp Business App. Contatos importados não viram pacientes automaticamente.</p>
+      <p>O histórico fica separado das mensagens novas e não dispara automações, IA, notificações ou respostas. O conteúdo textual respeita a configuração de privacidade do negócio; arquivos de mídia não são baixados.</p>
       <p>A Meta limita a solicitação às primeiras 24 horas após a conexão e pode não disponibilizar o histórico. A solicitação não será repetida automaticamente.</p>
       {!schemaReady ? <p role="status">Importação indisponível até a preparação do banco. A conexão permanece ativa.</p> : null}
       <label className="flex items-start gap-3">
         <input type="checkbox" checked={authorized} disabled={busy || submitted || !schemaReady} onChange={(event) => setAuthorized(event.target.checked)} className="mt-1 shrink-0"/>
-        <span>Como owner/admin, autorizo explicitamente a importação dos contatos e histórico disponíveis para esta clínica. Estou ciente do escopo acima e autorizado a tratar esses dados.</span>
+        <span>Como owner/admin, autorizo explicitamente a importação dos contatos e histórico disponíveis para este negócio. Estou ciente do escopo acima e autorizado a tratar esses dados.</span>
       </label>
       <button type="submit" disabled={!authorized || busy || submitted || !schemaReady} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-neutral-950 px-4 py-2 font-bold text-white disabled:opacity-50">
         {busy ? <LoaderCircle size={18} className="animate-spin"/> : <Download size={18}/>}
