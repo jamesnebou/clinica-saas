@@ -5,7 +5,7 @@ import { bahiaDateKey, DEFAULT_MONTHLY_GOAL, GROWTH_CONFIG_KEY, LEAD_STAGE_IDS, 
 
 const LEADS = "clinica_marketing_leads";
 const LEAD_FIELDS = "id, nome, whatsapp, email, clinica_nome, profissionais_qtd, plano_interesse, origem, status, observacoes, utm_source, utm_medium, utm_campaign, utm_content, segmento_interesse, registered_clinica_id, registered_at, proxima_acao, proxima_acao_em, primeiro_contato_em, ultimo_contato_em, convertido_em, motivo_perda, session_id, pagina, consent, created_at, updated_at";
-const CLINIC_FIELDS = "id, nome, slug, email, billing_email, telefone, cidade, estado, status, plano, assinatura_status, trial_ends_at, proxima_cobranca_em, bloqueio_motivo, asaas_customer_id, asaas_subscription_id, plan_entitlements_mode, created_at";
+const CLINIC_FIELDS = "id, nome, slug, email, billing_email, telefone, cidade, estado, status, plano, assinatura_status, trial_ends_at, proxima_cobranca_em, bloqueio_motivo, asaas_customer_id, asaas_subscription_id, plan_entitlements_mode, created_at, ai_disabled_at";
 
 function unwrap({ data, error, count }) {
   if (error) throw error;
@@ -29,6 +29,10 @@ export async function loadCampaigns({ from, to }) {
   const rows = unwrap(report) || [];
   const entries = unwrap(spends) || [];
   return { campaigns: mergeCampaigns(rows, entries), spends: entries };
+}
+
+export async function loadPageReport({ from, to }) {
+  return unwrap(await supabaseAdmin.rpc("admin_page_report", { p_from: from, p_to: to }));
 }
 
 export async function loadMonthlyGoal() {

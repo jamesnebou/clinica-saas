@@ -96,6 +96,9 @@ export function normalizeChannel(value) {
 }
 
 // Junta o que o site mediu com o que foi investido, por canal e campanha.
+const PAGE_LABELS = { "/": "Página inicial", "/teste-gratis": "Teste grátis", "/cadastro": "Criar conta", "/demo": "Demonstração", "/estetica": "Estética", "/odontologia": "Odontologia", "/medicina": "Medicina", "/psicologia": "Psicologia", "/nutricao": "Nutrição", "/fisioterapia": "Fisioterapia", "/pilates": "Pilates", "/multidisciplinar": "Multidisciplinar" };
+export const pageLabel = (path) => Object.hasOwn(PAGE_LABELS, path) ? PAGE_LABELS[path] : "Outra página";
+
 export function mergeCampaigns(rows = [], spends = []) {
   const map = new Map();
   const entry = (channel, campaign) => {

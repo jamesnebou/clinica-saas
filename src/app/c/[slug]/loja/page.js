@@ -5,6 +5,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { availableProductStock } from "@/lib/store/config";
 import { PlaceProvider } from "../place-context";
 import { PublicStorefront } from "../store-cart";
+import { PublicAnalyticsTracker } from "@/components/public-site/attribution-fields";
 import { isDemoClinic } from "@/lib/demo/config";
 import { DEMO_PRODUCT_IMAGES } from "@/lib/demo/site-content.mjs";
 
@@ -64,6 +65,7 @@ export default async function CompleteStorePage({ params, searchParams }) {
         </div>
       </header>
       <PlaceProvider segment={metadata.primary_segment}><PublicStorefront slug={slug} products={products} recoveryToken={query?.carrinho || ""} mode="full" /></PlaceProvider>
+      <PublicAnalyticsTracker slug={slug} />
     </main>
   );
 }

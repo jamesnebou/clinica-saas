@@ -140,6 +140,10 @@ test("liberação geral abre a IA só para dona e administrador, sem a demonstra
     assert.equal(canUseClinicAi(make()), true);
     assert.equal(canUseClinicAi(make("admin", "trial")), true);
     assert.equal(canUseClinicAi(make("recepcao")), false);
+    const off = make();
+    assert.equal(canUseClinicAi(off, { ...off.activeClinic, ai_disabled_at: "2026-12-31T12:00:00Z" }), false);
+    off.activeClinic.ai_disabled_at = "2026-12-31T12:00:00Z";
+    assert.equal(canUseClinicAi(off), false);
     assert.equal(canUseClinicAi(make("owner", "suspensa")), false);
     assert.equal(canUseClinicAi(make("owner", "ativa", "demo@nexawi.com.br")), false);
     assert.equal(canUseClinicAi({ ...make(), memberships: [] }), false);

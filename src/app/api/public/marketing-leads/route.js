@@ -7,7 +7,7 @@ import {
   publicRequestFingerprint,
   trustedPublicRequestIp,
 } from "@/lib/security/public-antiabuse";
-import { looksLikeAutomatedForm, readBoundedJson } from "@/lib/security/public-antiabuse-core.mjs";
+import { looksLikeAutomatedForm, readBoundedJson, safeAnalyticsPath } from "@/lib/security/public-antiabuse-core.mjs";
 import {
   allowsMarketing,
   cleanText,
@@ -133,7 +133,8 @@ export async function POST(request) {
       event_name: "lead_submit",
       session_id: cleanText(body.session_id, 100),
       lead_id: data.id,
-      pagina: attribution.first_page || "/",
+      // Página onde o formulário está. A página de chegada fica no contato.
+      pagina: safeAnalyticsPath(request.headers.get("referer")) || attribution.first_page || "/",
       referrer: attribution.first_referrer || null,
       utm_source: attribution.utm_source || null,
       utm_medium: attribution.utm_medium || null,

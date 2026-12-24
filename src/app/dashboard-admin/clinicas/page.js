@@ -7,6 +7,7 @@ import { AdminHeader, Banner, Empty, Pagination, ghostButton, inputClass, number
 export const metadata = { title: "Clínicas admin | NexaWi Clínicas" };
 
 const ERROR_MESSAGES = {
+  ia: "Não foi possível mudar a NexaWi IA. Nada foi alterado.",
   dados_invalidos: "Preencha a confirmação e escolha o tipo de exclusão.",
   clinica_nao_encontrada: "A clínica não foi encontrada.",
   demo_protegida: "A clínica demo oficial é protegida e não pode ser excluída.",

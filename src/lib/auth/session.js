@@ -63,7 +63,7 @@ export async function getUserClinics() {
   if (memberships.length) {
     const ids = [...new Set(memberships.map((item) => item.clinica_id).filter(Boolean))];
     const { data: entitlementRows, error: entitlementError } = await supabase.from("clinicas")
-      .select("id, plan_entitlements_mode, plan_entitlements_version")
+      .select("id, plan_entitlements_mode, plan_entitlements_version, ai_disabled_at")
       .in("id", ids);
     if (!entitlementError) {
       const entitlementById = new Map((entitlementRows || []).map((row) => [row.id, row]));
@@ -119,7 +119,7 @@ export async function resolveClinicPlanEntitlements(context) {
   if (!clinic?.id) return null;
   const supabase = context.supabase || await createClient();
   const { data, error } = await supabase.from("clinicas")
-    .select("id, plano, plan_entitlements_mode, plan_entitlements_version")
+    .select("id, plano, plan_entitlements_mode, plan_entitlements_version, ai_disabled_at")
     .eq("id", clinic.id)
     .maybeSingle();
   if (error || !data || data.id !== clinic.id) return null;

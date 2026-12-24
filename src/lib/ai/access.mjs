@@ -9,6 +9,8 @@ export function canUseClinicAi(context, clinic = context?.activeClinic) {
   const membership = getClinicAiMembership(context, clinic);
   if (!membership || !["owner", "admin"].includes(membership.papel)
     || !["ativa", "trial"].includes(context?.activeClinic?.status)) return false;
+  // Desligada pela NexaWi no painel administrativo: vale mais que qualquer liberação.
+  if (clinic.ai_disabled_at || context.activeClinic.ai_disabled_at) return false;
   if (process.env.VERCEL_ENV === "preview" || process.env.NODE_ENV !== "production" && !process.env.VERCEL_ENV) {
     return ["unlimited_lifetime", "internal_full_access"].includes(clinic.plan_entitlements_mode);
   }

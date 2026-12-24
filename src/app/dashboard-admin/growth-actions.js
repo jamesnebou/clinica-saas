@@ -18,6 +18,21 @@ function refresh(id) {
   if (id) revalidatePath(`/dashboard-admin/leads/${id}`);
 }
 
+export async function setClinicAiAction(formData) {
+  await requireInternalAdmin();
+  const id = text(formData, "clinica_id", 40);
+  const mode = text(formData, "ia", 10);
+  if (!UUID.test(id) || !["ligar", "desligar"].includes(mode)) redirect("/dashboard-admin/clinicas?erro=ia");
+  const { data, error } = await supabaseAdmin.from("clinicas")
+    .update({ ai_disabled_at: mode === "desligar" ? new Date().toISOString() : null })
+    .eq("id", id).select("id").maybeSingle();
+  if (error || !data) {
+    console.error("clinic_ai_switch_failed", { code: error?.code || "not_found" });
+    redirect("/dashboard-admin/clinicas?erro=ia");
+  }
+  refresh();
+}
+
 async function loadLeadForChange(id) {
   if (!UUID.test(String(id || ""))) throw new Error("Contato não encontrado.");
   const { data, error } = await supabaseAdmin.from(LEADS)

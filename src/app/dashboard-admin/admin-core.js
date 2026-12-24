@@ -1,5 +1,7 @@
 import { Field, SubmitButton, TextArea } from "@/components/app-shell/ui";
 import { createClinicWithOwnerAction, updateClinicCommercialAction, upsertSystemPlanAction } from "../admin/actions";
+import { ConfirmActionForm, ActionButton } from "@/components/app-shell/form-buttons";
+import { setClinicAiAction } from "./growth-actions";
 import { ClinicDeleteForm } from "./clinicas/clinic-delete-form";
 
 export function formatMoney(value) {
@@ -118,6 +120,21 @@ export function ClinicEditCard({ clinic, plans }) {
           <SubmitButton>Salvar clínica</SubmitButton>
         </div>
       </form>
+      <ConfirmActionForm
+        action={setClinicAiAction}
+        message={clinic.ai_disabled_at ? `Ligar a NexaWi IA para ${clinic.nome}?` : `Desligar a NexaWi IA para ${clinic.nome}? Ela some do menu e para de responder.`}
+        className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white p-4"
+      >
+        <input type="hidden" name="clinica_id" value={clinic.id} />
+        <input type="hidden" name="ia" value={clinic.ai_disabled_at ? "ligar" : "desligar"} />
+        <div className="min-w-0 flex-1 basis-56">
+          <h3 className="font-black text-neutral-950">NexaWi IA: {clinic.ai_disabled_at ? "desligada" : "permitida"}</h3>
+          <p className="mt-1 text-sm leading-6 text-neutral-600">{clinic.ai_disabled_at
+            ? `Desligada em ${new Date(clinic.ai_disabled_at).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" })}. As conversas antigas continuam no prazo de 30 dias.`
+            : "Aparece para donas e administradores quando a IA estiver liberada no sistema."}</p>
+        </div>
+        <ActionButton className={`min-h-11 rounded-lg px-4 text-sm font-bold ${clinic.ai_disabled_at ? "bg-neutral-900 text-white" : "border border-neutral-300 bg-white text-neutral-900"}`}>{clinic.ai_disabled_at ? "Ligar IA" : "Desligar IA"}</ActionButton>
+      </ConfirmActionForm>
       <ClinicDeleteForm
         clinicId={clinic.id}
         clinicName={clinic.nome}

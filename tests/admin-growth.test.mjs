@@ -82,6 +82,15 @@ test("migration do painel é aditiva e só o servidor acessa", () => {
   assert.equal(sql.match(/security definer set search_path = ''/g).length, 4);
 });
 
+test("relatório por página só o servidor lê e usa nomes conhecidos", () => {
+  const sql = read("supabase/migrations/20261226120000_admin_page_report.sql");
+  assert.match(sql, /revoke all on function public\.admin_page_report\(timestamptz, timestamptz\) from public, anon, authenticated/);
+  assert.doesNotMatch(sql, /telefone|email|ip_hash/);
+  assert.equal(core.pageLabel("/teste-gratis"), "Teste grátis");
+  assert.equal(core.pageLabel("constructor"), "Outra página");
+  assert.match(read("src/app/api/public/marketing-leads/route.js"), /pagina: safeAnalyticsPath\(request\.headers\.get\("referer"\)\)/);
+});
+
 test("eventos enviados pelo site são todos aceitos pela API", () => {
   const api = read("src/app/api/public/marketing-events/route.js");
   for (const name of ["lead_form_start", "faq_open", "pricing_view", "segment_landing_click", "hero_primary_cta_click", "video_play", "video_half", "video_complete"]) assert.ok(api.includes(`"${name}"`), name);
