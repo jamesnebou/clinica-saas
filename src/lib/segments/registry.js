@@ -8,8 +8,8 @@ const DEFAULT_TERMINOLOGY = Object.freeze({
   cliente: "Cliente", clientes: "Clientes", procedimento: "Procedimento",
   procedimentos: "Procedimentos", profissional: "Profissional", profissionais: "Profissionais",
   anamnese: "Anamnese estética",
-  categoriaExemplos: "Facial, corporal, injetável...",
-  especialidadeExemplos: "Esteticista, biomédica, fisioterapeuta...",
+  categoriaExemplos: "Facial, cabelo, unhas, maquiagem...",
+  especialidadeExemplos: "Esteticista, cabeleireira, manicure...",
 });
 
 /**
@@ -26,7 +26,7 @@ const DEFAULT_TERMINOLOGY = Object.freeze({
 /** @type {Readonly<Record<string, SegmentDefinition>>} */
 export const SEGMENT_REGISTRY = Object.freeze({
   estetica: Object.freeze({
-    slug: "estetica", name: "Estética", labels: DEFAULT_TERMINOLOGY,
+    slug: "estetica", name: "Estética", optionName: "Beleza e estética (salão, unhas, maquiagem, estética)", labels: DEFAULT_TERMINOLOGY,
     capabilities: Object.freeze([...CORE_CAPABILITIES, "fotos_antes_depois", "protocolos_esteticos"]),
     defaultModules: Object.freeze(["agenda", "clientes", "crm", "financeiro", "bi", "site"]),
     clinicalForms: Object.freeze(["anamnese_estetica", "consentimento", "evolucao_fotografica"]),
@@ -83,7 +83,7 @@ export const SEGMENT_REGISTRY = Object.freeze({
   }),
 });
 
-export const SEGMENT_OPTIONS = Object.freeze(Object.values(SEGMENT_REGISTRY).map(({ slug, name }) => ({ slug, name })));
+export const SEGMENT_OPTIONS = Object.freeze(Object.values(SEGMENT_REGISTRY).map(({ slug, name, optionName }) => ({ slug, name: optionName || name })));
 
 export function getSegmentDefinition(slug = "estetica") {
   return SEGMENT_REGISTRY[slug] || SEGMENT_REGISTRY.estetica;

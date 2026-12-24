@@ -4,11 +4,12 @@ import { bahiaDateKey, campaignAdvice, ratio, resolvePeriod } from "@/lib/admin/
 import { loadCampaigns, loadTrackingHealth } from "@/lib/admin/growth-service";
 import { deleteSpendAction, saveSpendAction } from "../growth-actions";
 import { AdminHeader, Banner, Empty, Metric, Panel, PeriodTabs, Pill, inputClass, money, number, percent, primaryButton, safely } from "../growth-ui";
+import { TRIAL_AUDIENCES } from "@/lib/marketing/trial-audiences.mjs";
 import { LinkBuilder } from "./link-builder";
 
 export const metadata = { title: "Campanhas | NexaWi Clínicas" };
 const SITE = "https://clinicas.nexawi.com.br";
-const PAGES = [{ label: "Teste grátis (anúncios)", url: `${SITE}/teste-gratis` }, { label: "Página inicial", url: `${SITE}/` }, { label: "Estética", url: `${SITE}/estetica` }, { label: "Odontologia", url: `${SITE}/odontologia` }];
+const PAGES = [{ label: "Teste grátis, todos os públicos", url: `${SITE}/teste-gratis` }, ...TRIAL_AUDIENCES.map((item) => ({ label: `Teste grátis, ${item.label}`, url: `${SITE}/teste-gratis?para=${item.id}` })), { label: "Página inicial", url: `${SITE}/` }, { label: "Estética", url: `${SITE}/estetica` }, { label: "Odontologia", url: `${SITE}/odontologia` }];
 const cost = (value) => value === null ? "–" : money(value);
 
 export default async function CampaignsPage({ searchParams }) {

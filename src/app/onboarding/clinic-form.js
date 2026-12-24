@@ -17,7 +17,7 @@ function SubmitButton() {
       type="submit"
       disabled={pending}
     >
-      {pending ? "Criando clínica..." : "Criar clínica"}
+      {pending ? "Criando..." : "Começar a usar"}
     </button>
   );
 }
@@ -33,14 +33,14 @@ export default function ClinicForm({ userEmail, userPhone = "", selectedPlan = "
         Intenção de plano registrada: <strong className="capitalize">{selectedPlan}</strong>. Nenhuma cobrança será criada nesta etapa.
       </div>
       <label className="block">
-        <span className="text-sm font-medium text-neutral-700">Nome da clínica</span>
-        <input className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm outline-none focus:border-emerald-600" name="nome" required placeholder="Ex: Clínica Bella Skin" />
+        <span className="text-sm font-medium text-neutral-700">Nome do negócio</span>
+        <input className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm outline-none focus:border-emerald-600" name="nome" required placeholder="Ex: Studio Bella" />
       </label>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
           <span className="text-sm font-medium text-neutral-700">Identificador</span>
-          <input className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm outline-none focus:border-emerald-600" name="slug" placeholder="clinica-bella-skin" />
+          <input className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm outline-none focus:border-emerald-600" name="slug" placeholder="studio-bella" />
         </label>
         <label className="block">
           <span className="text-sm font-medium text-neutral-700">CNPJ/CPF</span>
@@ -71,7 +71,7 @@ export default function ClinicForm({ userEmail, userPhone = "", selectedPlan = "
       </div>
 
       <fieldset className="rounded-lg border border-neutral-200 bg-neutral-50/70 p-4">
-        <legend className="px-1 text-sm font-semibold text-neutral-800">Segmentos da clínica</legend>
+        <legend className="px-1 text-sm font-semibold text-neutral-800">Área de atuação</legend>
         <label className="mt-2 block">
           <span className="text-sm font-medium text-neutral-700">Segmento principal</span>
           <select name="segmento_principal" defaultValue="estetica" className="mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none focus:border-emerald-600">

@@ -5,7 +5,7 @@ import ClinicForm from "./clinic-form";
 import { MarketingTracking } from "@/components/marketing/marketing-tracking";
 import { SignupCompletionTracker } from "@/components/marketing/signup-completion-tracker";
 
-export const metadata = { title: "Criar clínica | NexaWi Clínicas" };
+export const metadata = { title: "Seu negócio | NexaWi Clínicas" };
 
 export default async function OnboardingPage({ searchParams }) {
   const params = await searchParams;
@@ -22,10 +22,10 @@ export default async function OnboardingPage({ searchParams }) {
       <MarketingTracking segment="geral" pageType="onboarding" contentName="Onboarding NexaWi Clínicas" />
       <SignupCompletionTracker enabled={params?.signup === "completed"} plan={selectedPlan} />
       <section className="mx-auto max-w-3xl">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-700">Onboarding</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Crie a primeira clínica</h1>
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-700">Último passo</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Conte sobre o seu negócio</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-neutral-600">
-          Cadastre a operação, escolha o segmento principal e adicione especialidades complementares. O usuário logado será vinculado como owner da clínica.
+          Só o nome é obrigatório. O resto você completa depois, em Configurações.
         </p>
         <ClinicForm
           userEmail={user.email}

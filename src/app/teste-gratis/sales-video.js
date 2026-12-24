@@ -27,7 +27,7 @@ export function SalesVideo({ src, poster, duration }) {
   return (
     <div className="relative mx-auto aspect-[9/16] w-full max-w-[300px] overflow-hidden rounded-2xl bg-black shadow-[0_24px_50px_rgb(0_0_0/45%)]">
       <video
-        ref={video} src={src} poster={poster} preload="none" playsInline controls={started} aria-label="Vídeo: como a NexaWi Clínicas funciona" className="h-full w-full object-cover"
+        ref={video} src={src} poster={poster} preload="none" playsInline controls={started} aria-label="Vídeo: como a NexaWi funciona" className="h-full w-full object-cover"
         onPlay={() => once("video_play")}
         onTimeUpdate={({ currentTarget: { currentTime, duration: total } }) => { if (total && currentTime / total >= 0.5) once("video_half"); }}
         onEnded={() => once("video_complete")}

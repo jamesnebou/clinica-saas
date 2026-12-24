@@ -9,7 +9,7 @@ import CadastroForm from "./cadastro-form";
 
 export const metadata = {
   title: "Criar conta | NexaWi Clínicas",
-  description: "Crie sua conta NexaWi Clínicas e configure sua clínica em poucos minutos.",
+  description: "Crie sua conta NexaWi Clínicas e configure seu negócio em poucos minutos.",
 };
 
 export default async function CadastroPage({ searchParams }) {
@@ -33,14 +33,14 @@ export default async function CadastroPage({ searchParams }) {
         </Link>
         <div className="max-w-xl">
           <p className="text-xs font-black uppercase tracking-[0.22em] text-orange-300">14 dias grátis</p>
-          <h1 className="mt-4 text-5xl font-black leading-tight">Sua clínica organizada, da agenda ao caixa.</h1>
-          <p className="mt-5 text-base leading-8 text-white/68">Crie o seu acesso agora. Os dados da clínica ficam para a próxima etapa.</p>
+          <h1 className="mt-4 text-5xl font-black leading-tight">Seu negócio organizado, da agenda ao caixa.</h1>
+          <p className="mt-5 text-base leading-8 text-white/68">Crie o seu acesso agora. Os dados do seu negócio ficam para a próxima etapa.</p>
           <div className="mt-8 grid gap-3">
-            <div className="flex gap-3 rounded-lg border border-white/10 bg-white/[0.06] p-4"><CalendarCheck className="shrink-0 text-orange-300" size={22} /><p className="text-sm leading-6 text-white/72">Agenda, CRM, prontuário, financeiro e site integrados.</p></div>
+            <div className="flex gap-3 rounded-lg border border-white/10 bg-white/[0.06] p-4"><CalendarCheck className="shrink-0 text-orange-300" size={22} /><p className="text-sm leading-6 text-white/72">Agenda, clientes, financeiro e site integrados.</p></div>
             <div className="flex gap-3 rounded-lg border border-white/10 bg-white/[0.06] p-4"><ChartNoAxesCombined className="shrink-0 text-orange-300" size={22} /><p className="text-sm leading-6 text-white/72">O teste termina sozinho. Só há cobrança se você assinar.</p></div>
           </div>
         </div>
-        <p className="text-xs text-white/45">Seus dados de acesso não são compartilhados com outras clínicas.</p>
+        <p className="text-xs text-white/45">Seus dados de acesso não são compartilhados com outros negócios.</p>
       </section>
 
       <section className="flex min-h-screen items-center justify-center px-5 py-10 sm:px-8">

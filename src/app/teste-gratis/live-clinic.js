@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Pause, Play } from "lucide-react";
+import { useAudience } from "./audience";
 import styles from "./trial.module.css";
 
 // Uma marcação do começo ao fim. O último quadro é o que aparece sem JavaScript ou com movimento reduzido.
 const FRAMES = [
-  { wait: 1300, caption: "A cliente abre o site da clínica" },
+  { wait: 1300, caption: "A cliente abre o seu site" },
   { wait: 1100, caption: "Escolhe o horário livre" },
   { wait: 800, caption: "E marca sozinha" },
   { wait: 750, caption: "O horário vai para a sua agenda" },
@@ -15,7 +16,6 @@ const FRAMES = [
 ];
 const LAST = FRAMES.length - 1;
 const BEFORE = 1240;
-const PRICE = 180;
 const brl = (value) => `R$ ${Math.round(value).toLocaleString("pt-BR")}`;
 
 function useCount(target) {
@@ -42,7 +42,8 @@ export function LiveClinic() {
   const [playing, setPlaying] = useState(false);
   const [onScreen, setOnScreen] = useState(false);
   const stage = useRef(null);
-  const total = useCount(step === LAST ? BEFORE + PRICE : BEFORE);
+  const { services, price } = useAudience();
+  const total = useCount(step === LAST ? BEFORE + price : BEFORE);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -63,22 +64,22 @@ export function LiveClinic() {
   const paid = step === LAST;
   return (
     <div ref={stage}>
-      <p className="sr-only">Simulação: a cliente marca um horário pelo site, ele aparece na agenda da clínica e o pagamento entra no financeiro.</p>
+      <p className="sr-only">Simulação: a cliente marca um horário pelo site, ele aparece na sua agenda e o pagamento entra no financeiro.</p>
       <div className={styles.stage} data-step={step} aria-hidden="true">
         <div className={styles.agenda}>
           <p className={styles.agendaTitle}>Agenda de hoje</p>
-          <div className={styles.row}><b>13:00</b><span>Paula R.<small>Drenagem</small></span><i data-tone="paid">Pago</i></div>
+          <div className={styles.row}><b>13:00</b><span>Paula R.<small>{services[0]}</small></span><i data-tone="paid">Pago</i></div>
           <div className={`${styles.row} ${booked ? styles.rowBooked : styles.rowFree}`}>
             <b>14:00</b>
-            <span>{booked ? <>Marina C.<small>Limpeza de pele</small></> : "Livre"}</span>
+            <span>{booked ? <>Marina C.<small>{services[1]}</small></> : "Livre"}</span>
             {booked ? <i data-tone={paid ? "paid" : "new"}>{paid ? "Pago" : "Marcado"}</i> : null}
           </div>
-          <div className={styles.row}><b>15:00</b><span>Bianca L.<small>Peeling</small></span><i data-tone="new">Marcado</i></div>
+          <div className={styles.row}><b>15:00</b><span>Bianca L.<small>{services[2]}</small></span><i data-tone="new">Marcado</i></div>
           <div className={`${styles.cash} ${paid ? styles.cashIn : ""}`}><span>Recebido hoje</span><strong>{brl(total)}</strong></div>
         </div>
         <div className={styles.phone}>
-          <p>Limpeza de pele</p>
-          <strong>{brl(PRICE)}</strong>
+          <p>{services[1]}</p>
+          <strong>{brl(price)}</strong>
           <div className={styles.times}><span data-off>13:00</span><span data-on={step >= 1 || undefined}>14:00</span><span data-off>15:00</span><span>16:00</span></div>
           <div className={`${styles.book} ${step >= 2 ? styles.bookDone : ""}`}>{step >= 3 ? <><Check size={14} strokeWidth={3} />Marcado</> : "Marcar"}</div>
           <em className={styles.tap} />
@@ -98,7 +99,9 @@ const MAX_MISSED = 15;
 
 export function MissedCalculator() {
   const [missed, setMissed] = useState(3);
-  const [price, setPrice] = useState(180);
+  const audience = useAudience();
+  const [chosenPrice, setPrice] = useState(null);
+  const price = chosenPrice ?? audience.price;
   const total = useCount(missed * price * WEEKS);
   return (
     <div className={styles.calc}>
@@ -106,7 +109,7 @@ export function MissedCalculator() {
         <label htmlFor="faltas"><span>Faltas por semana</span><output htmlFor="faltas">{missed}</output></label>
         <input id="faltas" type="range" min="0" max={MAX_MISSED} value={missed} onChange={(event) => setMissed(Number(event.target.value))} style={{ "--fill": `${(missed / MAX_MISSED) * 100}%` }} />
         <label htmlFor="valor"><span>Valor médio do atendimento</span><output htmlFor="valor">{brl(price)}</output></label>
-        <input id="valor" type="range" min="50" max="600" step="10" value={price} onChange={(event) => setPrice(Number(event.target.value))} style={{ "--fill": `${((price - 50) / 550) * 100}%` }} />
+        <input id="valor" type="range" min="30" max="600" step="10" value={price} onChange={(event) => setPrice(Number(event.target.value))} style={{ "--fill": `${((price - 30) / 570) * 100}%` }} />
       </div>
       <div className={styles.loss}>
         <p>Horários vazios em 4 semanas</p>

@@ -10,6 +10,8 @@ import { Banner, Empty, Panel, Pill, dateTime, ghostButton, inputClass, primaryB
 import { LeadStageSelect } from "../lead-board";
 import { LeadWhatsAppButton } from "../whatsapp-button";
 
+import { audienceLabel } from "@/lib/marketing/trial-audiences.mjs";
+
 export const metadata = { title: "Lead | NexaWi Clínicas" };
 const planLabel = { nao_sei: "Ainda não sabe", starter: "Starter", growth: "Growth", premium: "Premium" };
 const eventLabel = { landing_view: "Visitou a página", cta_click: "Clicou em um botão", demo_click: "Clicou na demonstração", demo_access: "Abriu a demonstração", pricing_click: "Clicou em um plano", pricing_view: "Viu os preços", whatsapp_click: "Clicou no WhatsApp", lead_form_start: "Começou o formulário", lead_submit: "Enviou o formulário", signup_click: "Clicou em criar conta", signup_started: "Começou o cadastro", signup_completed: "Criou a conta", faq_open: "Abriu uma dúvida", video_play: "Começou o vídeo", video_half: "Viu metade do vídeo", video_complete: "Viu o vídeo inteiro" };
@@ -24,7 +26,7 @@ export default async function LeadPage({ params }) {
   const alert = leadAlert(lead, now);
   const progress = health ? activation(health) : null;
   const facts = [
-    ["Clínica", lead.clinica_nome || "Não informada"], ["E-mail", lead.email || "Não informado"], ["Profissionais", lead.profissionais_qtd || 1],
+    ["Área", audienceLabel(lead.segmento_interesse) || lead.segmento_interesse || "Não informada"], ["Negócio", lead.clinica_nome || "Não informado"], ["E-mail", lead.email || "Não informado"], ["Profissionais", lead.profissionais_qtd || 1],
     ["Plano de interesse", planLabel[lead.plano_interesse] || lead.plano_interesse], ["Origem", lead.utm_source || lead.origem], ["Campanha", lead.utm_campaign || "Sem campanha"],
     ["Anúncio", lead.utm_content || "Não identificado"], ["Chegou em", dateTime(lead.created_at)], ["Primeiro contato", lead.primeiro_contato_em ? dateTime(lead.primeiro_contato_em) : "Ainda não feito"],
   ];

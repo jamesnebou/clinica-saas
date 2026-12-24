@@ -9,10 +9,12 @@ import { fireGoogleAdsConversion, setGoogleEnhancedUserData } from "@/lib/tracki
 import { buildMarketingLeadPayload } from "@/lib/tracking/marketing-lead.mjs";
 import { marketingSignupHref, marketingWhatsAppHref } from "@/lib/marketing/commercial-links.mjs";
 import { PublicFormGuard } from "@/components/public-site/public-form-guard";
+import { useAudience } from "./audience";
 
 const field = "mt-1.5 h-12 w-full rounded-lg border border-neutral-400 bg-white px-3.5 text-base font-normal text-neutral-950 outline-none placeholder:text-neutral-500 focus:border-[#c4570a] focus:ring-2 focus:ring-[#ed7009]/30";
 
 export function TrialForm() {
+  const audience = useAudience();
   const [state, setState] = useState({ status: "idle" });
   const started = useRef(false);
   const doneRef = useRef(null);
@@ -22,7 +24,7 @@ export function TrialForm() {
   function trackStart() {
     if (started.current) return;
     started.current = true;
-    trackMarketingEvent("lead_form_start", { segment: "estetica", location: "teste_gratis" });
+    trackMarketingEvent("lead_form_start", { segment: audience.id, location: "teste_gratis" });
   }
 
   async function submit(event) {
@@ -35,12 +37,12 @@ export function TrialForm() {
       const response = await fetch("/api/public/marketing-leads", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(buildMarketingLeadPayload({ formPayload: payload, attribution: getMarketingAttribution(), plan: "nao_sei", sessionId: getMarketingSessionId(), metaEventId: eventId, segment: "estetica" })),
+        body: JSON.stringify(buildMarketingLeadPayload({ formPayload: payload, attribution: getMarketingAttribution(), plan: "nao_sei", sessionId: getMarketingSessionId(), metaEventId: eventId, segment: audience.id })),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error);
       try { window.sessionStorage.setItem("nexawi_signup_prefill", JSON.stringify({ name: payload.name, phone: payload.whatsapp })); } catch {}
-      trackMetaStandardEvent("Lead", { segment: "estetica" }, data.event_id || eventId);
+      trackMetaStandardEvent("Lead", { segment: audience.id }, data.event_id || eventId);
       const names = String(payload.name).trim().split(/\s+/);
       setGoogleEnhancedUserData({ phone: payload.whatsapp, firstName: names[0], lastName: names.slice(1).join(" ") });
       fireGoogleAdsConversion("lead_submit", { value: 1, currency: "BRL", transaction_id: data.lead_id });
@@ -55,7 +57,7 @@ export function TrialForm() {
       <div ref={doneRef} tabIndex={-1} className="outline-none">
         <h2 className="text-2xl font-black">Pronto, {state.name}.</h2>
         <p className="mt-2 text-base leading-7 text-neutral-700">Falta só criar o seu acesso. São cerca de 2 minutos: você cria uma senha e confirma o seu e-mail.</p>
-        <Link href={marketingSignupHref("growth", "estetica")} onClick={() => trackMarketingEvent("signup_click", { location: "teste_gratis_obrigado", segment: "estetica" })} className="mt-5 flex min-h-13 w-full items-center justify-center gap-2 rounded-lg bg-[#c4570a] px-5 text-base font-bold text-white hover:bg-[#a94a07]">Criar meu acesso <ArrowRight size={18} aria-hidden="true" /></Link>
+        <Link href={marketingSignupHref("growth", audience.id)} onClick={() => trackMarketingEvent("signup_click", { location: "teste_gratis_obrigado", segment: audience.id })} className="mt-5 flex min-h-13 w-full items-center justify-center gap-2 rounded-lg bg-[#c4570a] px-5 text-base font-bold text-white hover:bg-[#a94a07]">Criar meu acesso <ArrowRight size={18} aria-hidden="true" /></Link>
         <a href={marketingWhatsAppHref("teste")} target="_blank" rel="noopener noreferrer" onClick={() => trackMarketingEvent("whatsapp_click", { location: "teste_gratis_obrigado" })} className="mt-3 flex min-h-13 w-full items-center justify-center gap-2 rounded-lg border border-neutral-400 px-5 text-base font-bold"><MessageCircle size={18} aria-hidden="true" />Prefiro ajuda no WhatsApp</a>
       </div>
     );
@@ -68,7 +70,7 @@ export function TrialForm() {
       <div className="mt-4 space-y-3.5">
         <label className="block text-sm font-bold">Seu nome<input name="name" required minLength={2} maxLength={100} autoComplete="name" className={field} /></label>
         <label className="block text-sm font-bold">WhatsApp com DDD<input name="whatsapp" type="tel" required inputMode="tel" autoComplete="tel-national" maxLength={20} placeholder="(00) 00000-0000" className={field} /></label>
-        <label className="block text-sm font-bold">Quantas pessoas atendem na clínica?
+        <label className="block text-sm font-bold">Quantas pessoas atendem no seu {audience.place}?
           <select name="professionals_count" defaultValue="1" className={field}><option value="1">Só eu</option><option value="2">2 a 4 pessoas</option><option value="5">5 a 10 pessoas</option><option value="11">Mais de 10</option></select>
         </label>
         <label className="flex items-start gap-3 text-sm leading-5 text-neutral-700"><input type="checkbox" name="contact_consent" required className="mt-0.5 h-5 w-5 shrink-0 accent-[#c4570a]" /><span>Aceito que a NexaWi fale comigo sobre o teste. <Link href="/privacidade" target="_blank" className="font-bold underline">Privacidade</Link></span></label>

@@ -146,6 +146,6 @@ export async function signUpAction(_previousState, formData) {
   return {
     ok: true,
     requiresEmailConfirmation: true,
-    message: "Conta criada. Abra o e-mail de confirmação para continuar o cadastro da sua clínica.",
+    message: "Conta criada. Abra o e-mail de confirmação para continuar o cadastro do seu negócio.",
   };
 }

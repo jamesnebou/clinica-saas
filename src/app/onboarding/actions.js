@@ -76,7 +76,7 @@ export async function createClinicAction(_prevState, formData) {
   const selectedSlugs = [primarySegment, ...additionalSegments];
 
   if (!nome) {
-    return { ok: false, message: "Informe o nome da clínica." };
+    return { ok: false, message: "Informe o nome do negócio." };
   }
 
   const baseSlug = slugify(text(formData, "slug") || nome);
@@ -119,7 +119,7 @@ export async function createClinicAction(_prevState, formData) {
     .single();
 
   if (clinicaError) {
-    return { ok: false, message: clinicaError.message || "Erro ao criar clínica." };
+    return { ok: false, message: clinicaError.message || "Erro ao criar o seu espaço." };
   }
 
   const { error: membershipError } = await supabaseAdmin

@@ -8,7 +8,7 @@ export const LEAD_STAGES = Object.freeze([
   { id: "perdido", label: "Perdido", hint: "Retomar depois" },
 ].map(Object.freeze));
 export const LEAD_STAGE_IDS = Object.freeze(LEAD_STAGES.map((stage) => stage.id));
-export const LOSS_REASONS = Object.freeze(["Sem resposta", "Achou caro", "Já usa outro sistema", "Falta uma função", "Não é clínica", "Sem interesse agora", "Contato errado", "Outro"]);
+export const LOSS_REASONS = Object.freeze(["Sem resposta", "Achou caro", "Já usa outro sistema", "Falta uma função", "Não é da área", "Sem interesse agora", "Contato errado", "Outro"]);
 export const DEFAULT_MONTHLY_GOAL = 20000;
 export const GROWTH_CONFIG_KEY = "admin_metas";
 const DAY = 86_400_000;
@@ -158,7 +158,7 @@ export function leadMessages(lead = {}) {
   const all = {
     primeiro: { label: "Primeiro contato", text: `Oi, ${name}! Aqui é o James, da NexaWi Clínicas. Vi que você quer conhecer o sistema. Hoje, como você organiza a agenda e as clientes${clinic}: caderno, WhatsApp ou planilha?` },
     teste: { label: "Convidar para o teste", text: `${name}, dá para testar a NexaWi por 14 dias grátis, sem cartão. Se quiser, eu te ajudo a cadastrar os primeiros procedimentos. O link é este: https://clinicas.nexawi.com.br/cadastro?plan=growth` },
-    semResposta: { label: "Sem resposta", text: `Oi, ${name}, tudo bem? Passando para saber se ainda faz sentido organizar a agenda e o financeiro da clínica em um só lugar. Posso te mostrar em 10 minutos. Qual o melhor horário?` },
+    semResposta: { label: "Sem resposta", text: `Oi, ${name}, tudo bem? Passando para saber se ainda faz sentido organizar a agenda e o financeiro em um só lugar. Posso te mostrar em 10 minutos. Qual o melhor horário?` },
     ajuda: { label: "Ajudar no teste", text: `Oi, ${name}! Como está sendo o seu teste da NexaWi? Se travou em alguma parte, me conta que eu te ajudo por aqui.` },
     fechar: { label: "Fechar assinatura", text: `${name}, o que falta para você continuar com a NexaWi depois do teste? Se quiser, te ajudo a escolher o plano certo para o tamanho da sua equipe.` },
     retomar: { label: "Retomar conversa", text: `Oi, ${name}! Conversamos há um tempo sobre a NexaWi Clínicas. O sistema melhorou bastante desde então. Quer dar uma olhada de novo, sem compromisso?` },

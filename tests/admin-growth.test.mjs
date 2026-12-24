@@ -91,3 +91,12 @@ test("recusar cookies apaga também os rótulos da campanha", () => {
   const source = read("src/lib/tracking/client-attribution.js");
   assert.match(source, /if \(consent\.decided\) \{\s*removeStorage\(window\.sessionStorage, PENDING_KEY\)/);
 });
+
+test("a página de teste troca o texto pelo público do anúncio e ignora valor desconhecido", async () => {
+  const { DEFAULT_AUDIENCE, TRIAL_AUDIENCES, audienceLabel, resolveAudience } = await import("../src/lib/marketing/trial-audiences.mjs");
+  assert.equal(resolveAudience("unhas").label, "Unhas");
+  for (const value of ["<script>", undefined, ["unhas", "salao"], "constructor"]) assert.equal(resolveAudience(value), DEFAULT_AUDIENCE);
+  for (const item of TRIAL_AUDIENCES) assert.ok(item.services.length === 3 && item.price >= 30 && item.price <= 600, item.id);
+  assert.equal(audienceLabel("odontologia"), null);
+  assert.equal(core.buildCampaignUrl({ base: "https://clinicas.nexawi.com.br/teste-gratis?para=unhas", campaign: "Unhas" }), "https://clinicas.nexawi.com.br/teste-gratis?para=unhas&utm_source=instagram&utm_medium=pago&utm_campaign=unhas");
+});
