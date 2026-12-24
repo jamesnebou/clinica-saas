@@ -70,7 +70,7 @@ export function TrialForm() {
       <div className="mt-4 space-y-3.5">
         <label className="block text-sm font-bold">Seu nome<input name="name" required minLength={2} maxLength={100} autoComplete="name" className={field} /></label>
         <label className="block text-sm font-bold">WhatsApp com DDD<input name="whatsapp" type="tel" required inputMode="tel" autoComplete="tel-national" maxLength={20} placeholder="(00) 00000-0000" className={field} /></label>
-        <label className="block text-sm font-bold">Quantas pessoas atendem no seu {audience.place}?
+        <label className="block text-sm font-bold">Quantas pessoas atendem, contando você?
           <select name="professionals_count" defaultValue="1" className={field}><option value="1">Só eu</option><option value="2">2 a 4 pessoas</option><option value="5">5 a 10 pessoas</option><option value="11">Mais de 10</option></select>
         </label>
         <label className="flex items-start gap-3 text-sm leading-5 text-neutral-700"><input type="checkbox" name="contact_consent" required className="mt-0.5 h-5 w-5 shrink-0 accent-[#c4570a]" /><span>Aceito que a NexaWi fale comigo sobre o teste. <Link href="/privacidade" target="_blank" className="font-bold underline">Privacidade</Link></span></label>
