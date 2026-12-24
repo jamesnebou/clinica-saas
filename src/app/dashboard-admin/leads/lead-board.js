@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
-import { DndContext, KeyboardSensor, PointerSensor, closestCorners, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
+import { DndContext, KeyboardSensor, PointerSensor, closestCorners, pointerWithin, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import { LEAD_STAGES, LOSS_REASONS, formatPhone, leadAlert, leadMessages, leadTemperature, stageLabel } from "@/lib/admin/growth-core.mjs";
@@ -11,6 +11,12 @@ import { LeadWhatsAppButton } from "./whatsapp-button";
 
 const temperature = { quente: "bg-red-50 text-red-800", morno: "bg-amber-50 text-amber-900", frio: "bg-neutral-100 text-neutral-700" };
 const alertTone = { danger: "text-red-700", warn: "text-amber-800" };
+
+// Vale a coluna sob o ponteiro. No teclado não há ponteiro, então usa a mais próxima.
+function columnUnderPointer(args) {
+  const under = pointerWithin(args);
+  return under.length || args.pointerCoordinates ? under : closestCorners(args);
+}
 
 function LeadCard({ lead, now, onMove, draggable }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } = useDraggable({ id: lead.id, data: { status: lead.status }, disabled: !draggable });
@@ -97,7 +103,7 @@ export function LeadBoard({ board, now, listHref }) {
           {LEAD_STAGES.map((stage) => <option key={stage.id} value={stage.id}>{stage.label} ({state[stage.id].count})</option>)}
         </select>
       </label>
-      <DndContext id="leads" sensors={sensors} collisionDetection={closestCorners} onDragEnd={({ active, over }) => {
+      <DndContext id="leads" sensors={sensors} collisionDetection={columnUnderPointer} onDragEnd={({ active, over }) => {
         const from = active.data.current?.status;
         const lead = state[from]?.rows.find((item) => item.id === active.id);
         if (lead && over) move(lead, over.id);
