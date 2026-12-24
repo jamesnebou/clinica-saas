@@ -30,7 +30,7 @@ const benefits = [
   { image: "ficha", width: 800, height: 1074, alt: "Histórico de procedimentos de uma cliente com data, profissional e valor", title: "O histórico de cada cliente à mão", text: "Tudo o que ela já fez, quando fez e com quem, além das fotos de antes e depois. Se o seu trabalho pede, a ficha também guarda anamnese e termos.", tall: true },
 ];
 // Trocar aqui quando a VSL gravada pelo James ficar pronta.
-const salesVideo = { src: "/marketing/teste-gratis/video.mp4", poster: "/marketing/teste-gratis/video.webp", duration: "1 minuto" };
+const salesVideo = { src: "/marketing/teste-gratis/video.mp4", poster: "/marketing/teste-gratis/video.webp", duration: "2 minutos" };
 // Coluna, linha e atraso de cada horário que acende no fundo.
 const slots = [[1, 1, 0], [9, 0, 1.6], [5, 7, 2.4], [12, 3, 3.1], [0, 5, 4.2], [7, 2, 5], [14, 6, 5.8], [3, 9, 6.6], [11, 8, 7.4], [6, 5, 8.3], [15, 1, 9.1], [2, 3, 9.8]];
 const PRICING_VIEW = { location: "teste_gratis", segment: "beleza" };
