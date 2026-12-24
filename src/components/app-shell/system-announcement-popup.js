@@ -12,8 +12,8 @@ export function PopupCard({ title, body, imageUrl, titleId, children }) {
         {imageUrl ? <img src={imageUrl} alt={body ? "" : title} className="block max-h-[66dvh] w-full object-contain" /> : null}
         {/* Imagem sem mensagem já traz o texto nela: o título fica só para o leitor de tela. */}
         <div className={imageUrl && !body ? "sr-only" : "px-5 pb-1 pt-5"}>
-          <h2 id={titleId} className="break-words text-xl font-black leading-tight">{title}</h2>
-          {body ? <p className="mt-3 whitespace-pre-wrap break-words text-[15px] leading-6 text-[#e4dfda]">{body}</p> : null}
+          <h2 id={titleId} className="!text-[#fff] break-words text-xl font-black leading-tight">{title}</h2>
+          {body ? <p className="mt-3 whitespace-pre-wrap break-words text-[15px] leading-6 !text-[#e4dfda]">{body}</p> : null}
         </div>
       </div>
       <div className="p-5 pt-4">{children}</div>
