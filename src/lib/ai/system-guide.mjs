@@ -17,7 +17,7 @@ export const SYSTEM_GUIDE = Object.freeze([
   { key: "procedimentos", section: "procedimentos", label: "Procedimentos", href: "/dashboard/procedimentos", words: ["procedimento", "servico", "preco", "duracao", "sinal"],
     text: "Cadastre nome, categoria, descrição, duração, intervalo após, preço normal, preço promocional, sinal, cuidados antes e depois e imagem. Para mudar preço ou duração, clique em Editar no procedimento e depois em Salvar alterações." },
   { key: "produtos", section: "produtos", label: "Lojinha", href: "/dashboard/produtos", words: ["produto", "lojinha", "loja", "estoque", "entrega"],
-    text: "Em Novo produto, informe nome, preço de venda, custo e estoque e clique em Cadastrar produto. O produto pode ficar só no estoque ou também aparecer na lojinha do site. Entrega, retirada, taxa e pedido mínimo ficam em Configurar vendas, entrega e pagamento." },
+    text: "Em Novo produto, informe nome, preço de venda, custo e estoque e clique em Cadastrar produto. No celular, toque em Novo produto para abrir o formulário. O produto pode ficar só no estoque ou também aparecer na lojinha do site. Entrega, retirada, taxa e pedido mínimo ficam em Configurar vendas, entrega e pagamento." },
   { key: "pedidos", section: "pedidos", label: "Pedidos", href: "/dashboard/pedidos", words: ["pedido", "cupom", "carrinho"],
     text: "Acompanhe os pedidos da lojinha por situação, confirme pagamento e atualize separação, retirada ou envio. Também mostra os produtos mais vendidos, os carrinhos para recuperar e o formulário Criar cupom." },
   { key: "financeiro", section: "financeiro", label: "Financeiro", href: finance, words: ["financeiro", "fluxo de caixa", "dre", "conciliacao", "orcamento"],

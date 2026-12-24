@@ -1,3 +1,4 @@
+import { MobileReveal } from "@/components/app-shell/mobile-collapse";
 import { ActionButton, ConfirmActionForm } from "@/components/app-shell/form-buttons";
 import { PackageOpen, ShoppingBag, Store } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -154,6 +155,7 @@ export default async function ProdutosPage({ searchParams }) {
         </div>
 
         <div className="mt-8 grid gap-6 xl:grid-cols-[390px_1fr]">
+          <MobileReveal key={produtos.length} label="Novo produto">
           <form action={createProdutoAction} className="premium-panel dashboard-card h-fit rounded-lg p-5 xl:sticky xl:top-6">
             <h2 className="text-lg font-black">Novo produto</h2>
             <p className="mt-2 text-sm leading-6 text-neutral-500">O produto pode ficar somente no estoque ou também ser publicado na lojinha.</p>
@@ -182,6 +184,7 @@ export default async function ProdutosPage({ searchParams }) {
               <SubmitButton>Cadastrar produto</SubmitButton>
             </div>
           </form>
+          </MobileReveal>
 
           <section className="premium-panel dashboard-card rounded-lg p-5">
             <div className="flex items-center justify-between gap-4">

@@ -6,9 +6,9 @@ const source = async (path) => (await readFile(new URL(`../src/${path}`, import.
 
 test("no celular os cadastros começam fechados e no computador ficam abertos", async () => {
   const component = await source("components/app-shell/mobile-collapse.js");
-  assert.match(component, /open \? "" : "hidden md:block"/);
+  assert.match(component, /open \? "md:contents" : "hidden md:contents"/);
   assert.match(component, /aria-expanded=\{open\}/);
-  for (const page of ["agenda", "clientes", "procedimentos", "profissionais"]) {
+  for (const page of ["agenda", "clientes", "procedimentos", "profissionais", "produtos"]) {
     assert.match(await source(`app/dashboard/${page}/page.js`), /<MobileReveal key=[\s\S]+?<\/MobileReveal>/, page);
   }
   assert.match(await source("app/dashboard/agenda/page.js"), /defaultOpen=\{Boolean\(selectedClient \|\| selectedOpportunity/);

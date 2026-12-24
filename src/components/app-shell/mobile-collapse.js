@@ -19,7 +19,7 @@ export function MobileReveal({ label, defaultOpen = false, children }) {
       >
         {open ? <X size={18} /> : <Plus size={18} />} {open ? "Fechar" : label}
       </button>
-      <div id={id} className={open ? "" : "hidden md:block"}>{children}</div>
+      <div id={id} className={open ? "md:contents" : "hidden md:contents"}>{children}</div>
     </div>
   );
 }
