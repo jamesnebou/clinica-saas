@@ -144,8 +144,8 @@ export default async function DashboardLayout({ children }) {
     getClinicPlan(activeClinic),
     getPendingSystemAnnouncements(context),
   ]);
-  // A demonstração é usada por visitantes, que não são clientes: lá o popup não aparece.
-  const popups = isDemo ? [] : systemAnnouncements.filter((item) => item.kind === "popup");
+  // A demonstração é usada por visitantes, que não são clientes: lá o popup só aparece no ambiente de teste.
+  const popups = isDemo && process.env.VERCEL_ENV === "production" ? [] : systemAnnouncements.filter((item) => item.kind === "popup");
   const notices = systemAnnouncements.filter((item) => item.kind !== "popup");
   const [capabilities, terminology] = await Promise.all([
     getClinicCapabilities({ clinic: activeClinic, plan, client: supabase }),
