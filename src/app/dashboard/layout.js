@@ -18,6 +18,7 @@ import { DashboardThemeToggle } from "@/components/app-shell/dashboard-theme-tog
 import { canUseClinicAi } from "@/lib/ai/access.mjs";
 import { getPendingSystemAnnouncements } from "@/lib/announcements/service";
 import { SystemAnnouncementBanner } from "@/components/app-shell/system-announcement-banner";
+import { SystemAnnouncementPopup } from "@/components/app-shell/system-announcement-popup";
 import { ClinicAiConversationProvider } from "./ia/conversation-memory";
 
 
@@ -143,6 +144,9 @@ export default async function DashboardLayout({ children }) {
     getClinicPlan(activeClinic),
     getPendingSystemAnnouncements(context),
   ]);
+  // A demonstração é usada por visitantes, que não são clientes: lá o popup não aparece.
+  const popups = isDemo ? [] : systemAnnouncements.filter((item) => item.kind === "popup");
+  const notices = systemAnnouncements.filter((item) => item.kind !== "popup");
   const [capabilities, terminology] = await Promise.all([
     getClinicCapabilities({ clinic: activeClinic, plan, client: supabase }),
     getClinicTerminology(activeClinic.id, supabase),
@@ -235,7 +239,8 @@ export default async function DashboardLayout({ children }) {
         </form>
       </aside>
       <section className="min-w-0">
-        <SystemAnnouncementBanner key={`${user.id}:${activeClinic.id}:${systemAnnouncements.map((item) => item.id).join(",")}`} announcements={systemAnnouncements} hasClinicSwitcher={clinicOptions.length > 1} />
+        <SystemAnnouncementPopup key={`popup:${user.id}:${activeClinic.id}:${popups.map((item) => item.id).join(",")}`} announcements={popups} />
+        <SystemAnnouncementBanner key={`${user.id}:${activeClinic.id}:${notices.map((item) => item.id).join(",")}`} announcements={notices} hasClinicSwitcher={clinicOptions.length > 1} />
         {isDemo ? (
           <div className="border-b border-orange-400/25 bg-[#1c1c1c] px-5 py-3 text-sm text-orange-100 shadow-sm backdrop-blur sm:px-8 md:pr-48 lg:pl-10">
             <strong>Ambiente demonstrativo.</strong> Mexa à vontade: tudo volta ao normal na próxima visita.

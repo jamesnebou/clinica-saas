@@ -215,3 +215,19 @@ test("admin-only writes and RLS remain server-side", () => {
   assert.match(migration, /alter table public\.system_announcement_reads enable row level security;/);
   assert.match(migration, /revoke all on public\.system_announcement_reads from public, anon, authenticated;/);
 });
+
+test("popup exige prazo, aceita só a imagem e some depois do último dia", async () => {
+  const { isAnnouncementImage, validatePopup } = await import("../src/lib/announcements/validation.mjs");
+  const now = Date.parse("2026-12-24T15:00:00Z");
+  const natal = { title: "Feliz Natal!", body: "", until: "2026-12-25", hasImage: true };
+  const parsed = validatePopup(natal, now);
+  assert.deepEqual(parsed, { ok: true, title: "Feliz Natal!", body: "", expiresAt: "2026-12-26T02:59:59.000Z" });
+  assert.equal(validatePopup({ ...natal, hasImage: false }, now).ok, false);
+  for (const until of ["", "2026-12-23", "2028-01-01", "2026-99-99"]) assert.equal(validatePopup({ ...natal, until }, now).ok, false, until);
+  const item = { id: "a", expires_at: parsed.expiresAt };
+  assert.deepEqual(pendingAnnouncements([item], [], Date.parse("2026-12-26T02:00:00Z")), [item]);
+  assert.deepEqual(pendingAnnouncements([item], [], Date.parse("2026-12-26T03:00:00Z")), []);
+  assert.equal(isAnnouncementImage("image/jpeg", new Uint8Array([0xff, 0xd8, 0xff, ...Array(20).fill(0)])), true);
+  assert.equal(isAnnouncementImage("image/jpeg", new TextEncoder().encode("<script>alert(1)</script>")), false);
+  assert.equal(isAnnouncementImage("image/svg+xml", new TextEncoder().encode("<svg onload=alert(1)></svg>")), false);
+});

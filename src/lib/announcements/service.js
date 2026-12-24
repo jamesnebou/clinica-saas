@@ -6,7 +6,7 @@ export async function getPendingSystemAnnouncements(context) {
 
   const { data: announcements, error } = await supabaseAdmin
     .from("system_announcements")
-    .select("id, title, body, published_at")
+    .select("id, title, body, published_at, kind, image_url, expires_at")
     .not("published_at", "is", null)
     .lte("published_at", new Date().toISOString())
     .is("archived_at", null)

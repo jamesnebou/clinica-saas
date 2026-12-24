@@ -227,6 +227,13 @@ export async function uploadMarketingHomeImage({ file }) {
   };
 }
 
+export async function uploadAnnouncementImage({ bytes, type }) {
+  const path = `comunicados/${crypto.randomUUID()}.${type.split("/")[1].replace("jpeg", "jpg")}`;
+  const { error } = await supabaseAdmin.storage.from(CLINIC_SITE_IMAGES_BUCKET).upload(path, bytes, { contentType: type, cacheControl: "31536000", upsert: false });
+  if (error) throw error;
+  return supabaseAdmin.storage.from(CLINIC_SITE_IMAGES_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
 export async function uploadProductImage({ clinicaId, produtoId = "novo", file }) {
   if (!file || typeof file.arrayBuffer !== "function" || file.size <= 0) return null;
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Envie a imagem do produto em JPG, PNG ou WebP.");
