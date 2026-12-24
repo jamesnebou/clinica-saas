@@ -84,7 +84,7 @@ test("migration do painel é aditiva e só o servidor acessa", () => {
 
 test("eventos enviados pelo site são todos aceitos pela API", () => {
   const api = read("src/app/api/public/marketing-events/route.js");
-  for (const name of ["lead_form_start", "faq_open", "pricing_view", "segment_landing_click", "hero_primary_cta_click"]) assert.ok(api.includes(`"${name}"`), name);
+  for (const name of ["lead_form_start", "faq_open", "pricing_view", "segment_landing_click", "hero_primary_cta_click", "video_play", "video_half", "video_complete"]) assert.ok(api.includes(`"${name}"`), name);
 });
 
 test("recusar cookies apaga também os rótulos da campanha", () => {

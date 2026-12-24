@@ -9,6 +9,7 @@ import { marketingWhatsAppHref } from "@/lib/marketing/commercial-links.mjs";
 import { toMarketingPlans } from "@/lib/marketing/plans";
 import { getSystemPlans } from "@/lib/saas/plans";
 import { LiveClinic, MissedCalculator } from "./live-clinic";
+import { SalesVideo } from "./sales-video";
 import styles from "./trial.module.css";
 import { StickyTrialButton, TrackedDetails, TrialForm } from "./trial-form";
 
@@ -26,6 +27,8 @@ const benefits = [
   { image: "financeiro", width: 1000, height: 293, alt: "Valor recebido no período e saldo de caixa", title: "Saiba quanto entrou e quanto falta receber", text: "Cada atendimento já alimenta o financeiro. No fim do mês, você não precisa somar caderno, maquininha e Pix." },
   { image: "ficha", width: 800, height: 1074, alt: "Histórico de procedimentos de uma cliente com data, profissional e valor", title: "O histórico de cada cliente à mão", text: "Anamnese, fotos de antes e depois, termos e tudo o que ela já fez. Qualquer pessoa autorizada da equipe atende sabendo o que aconteceu antes.", tall: true },
 ];
+// Trocar aqui quando a VSL gravada pelo James ficar pronta.
+const salesVideo = { src: "/marketing/teste-gratis/video.mp4", poster: "/marketing/teste-gratis/video.webp", duration: "1 minuto" };
 // Coluna, linha e atraso de cada horário que acende no fundo.
 const slots = [[1, 1, 0], [9, 0, 1.6], [5, 7, 2.4], [12, 3, 3.1], [0, 5, 4.2], [7, 2, 5], [14, 6, 5.8], [3, 9, 6.6], [11, 8, 7.4], [6, 5, 8.3], [15, 1, 9.1], [2, 3, 9.8]];
 const PRICING_VIEW = { location: "teste_gratis", segment: "estetica" };
@@ -53,7 +56,14 @@ export default async function TrialLandingPage() {
             <p className="mb-6 mt-3 max-w-xl text-base leading-7 text-white/80 lg:mb-8 lg:text-lg">A cliente marca, a agenda se organiza e o dinheiro aparece no financeiro. Teste 14 dias grátis, sem cartão.</p>
             <LiveClinic />
           </div>
-          <div id="comecar" className="scroll-mt-6 rounded-2xl bg-white p-5 text-neutral-950 sm:p-7"><TrialForm /></div>
+          <div id="comecar" className="order-3 scroll-mt-6 rounded-2xl bg-white p-5 text-neutral-950 sm:p-7 lg:order-2"><TrialForm /></div>
+          <div className="order-2 grid gap-7 lg:order-3 lg:col-span-2 lg:mt-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center lg:gap-14">
+            <div>
+              <h2 className="text-3xl font-black leading-tight tracking-tight sm:text-4xl">Nunca ouviu falar da NexaWi? Veja como funciona.</h2>
+              <p className="mt-3 max-w-xl text-base leading-7 text-white/80 lg:text-lg lg:leading-8">É um sistema que junta agenda, ficha da cliente, financeiro e site de agendamento. Você deixa o caderno, a planilha e as conversas soltas de lado.</p>
+            </div>
+            <SalesVideo {...salesVideo} />
+          </div>
         </div>
       </section>
 

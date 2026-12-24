@@ -12,7 +12,7 @@ import { LeadWhatsAppButton } from "../whatsapp-button";
 
 export const metadata = { title: "Lead | NexaWi Clínicas" };
 const planLabel = { nao_sei: "Ainda não sabe", starter: "Starter", growth: "Growth", premium: "Premium" };
-const eventLabel = { landing_view: "Visitou a página", cta_click: "Clicou em um botão", demo_click: "Clicou na demonstração", demo_access: "Abriu a demonstração", pricing_click: "Clicou em um plano", pricing_view: "Viu os preços", whatsapp_click: "Clicou no WhatsApp", lead_form_start: "Começou o formulário", lead_submit: "Enviou o formulário", signup_click: "Clicou em criar conta", signup_started: "Começou o cadastro", signup_completed: "Criou a conta", faq_open: "Abriu uma dúvida" };
+const eventLabel = { landing_view: "Visitou a página", cta_click: "Clicou em um botão", demo_click: "Clicou na demonstração", demo_access: "Abriu a demonstração", pricing_click: "Clicou em um plano", pricing_view: "Viu os preços", whatsapp_click: "Clicou no WhatsApp", lead_form_start: "Começou o formulário", lead_submit: "Enviou o formulário", signup_click: "Clicou em criar conta", signup_started: "Começou o cadastro", signup_completed: "Criou a conta", faq_open: "Abriu uma dúvida", video_play: "Começou o vídeo", video_half: "Viu metade do vídeo", video_complete: "Viu o vídeo inteiro" };
 
 export default async function LeadPage({ params }) {
   await connection();
