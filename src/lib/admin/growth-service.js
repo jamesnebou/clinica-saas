@@ -108,9 +108,9 @@ export async function loadClinicPage({ q, situacao, plano, page = 1, pageSize = 
   const term = safeSearch(q);
   if (term) query = query.or(`nome.ilike.%${term}%,email.ilike.%${term}%,slug.ilike.%${term}%,cidade.ilike.%${term}%`);
   const now = new Date().toISOString();
-  if (situacao === "teste") query = query.eq("status", "trial").gt("trial_ends_at", now);
-  else if (situacao === "vencido") query = query.eq("status", "trial").or(`trial_ends_at.is.null,trial_ends_at.lte.${now}`);
-  else if (situacao === "pagante") query = query.eq("status", "ativa").eq("assinatura_status", "ativa");
+  if (situacao === "teste") query = query.eq("status", "trial").eq("plan_entitlements_mode", "catalog_v1").gt("trial_ends_at", now);
+  else if (situacao === "vencido") query = query.eq("status", "trial").eq("plan_entitlements_mode", "catalog_v1").or(`trial_ends_at.is.null,trial_ends_at.lte.${now}`);
+  else if (situacao === "pagante") query = query.eq("status", "ativa").eq("assinatura_status", "ativa").eq("plan_entitlements_mode", "catalog_v1");
   else if (situacao === "atrasada") query = query.or("status.eq.inadimplente,assinatura_status.eq.atrasada");
   else if (situacao === "cancelada") query = query.or("status.eq.cancelada,assinatura_status.eq.cancelada");
   if (["starter", "growth", "premium", "ilimitado"].includes(plano)) query = query.eq("plano", plano);

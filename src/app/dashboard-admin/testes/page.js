@@ -43,8 +43,8 @@ export default async function TrialsPage({ searchParams }) {
                 </ol>
                 <p className="mt-3 text-sm text-neutral-700">{progress.next ? `Falta ${progress.next.ask}.` : `${number(clinic.health.agendamentos)} agendamentos criados.`} {clinic.health.ultimo_acesso ? `Último acesso há ${waitingLabel(clinic.health.ultimo_acesso, now)}.` : "Ainda não entrou."}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {href ? <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white"><MessageCircle size={16} />WhatsApp</a> : <span className="flex min-h-11 flex-1 items-center text-sm text-neutral-500">Sem telefone</span>}
-                  <form action={extendTrialAction}><input type="hidden" name="clinica_id" value={clinic.id} /><ActionButton className={ghostButton}>Dar mais 7 dias</ActionButton></form>
+                  {href ? <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-full items-center sm:w-auto sm:flex-1 justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white"><MessageCircle size={16} />WhatsApp</a> : <span className="flex min-h-11 flex-1 items-center text-sm text-neutral-500">Sem telefone</span>}
+                  <form action={extendTrialAction} className="flex-1 sm:flex-none"><input type="hidden" name="clinica_id" value={clinic.id} /><ActionButton className={`${ghostButton} w-full`}>Dar mais 7 dias</ActionButton></form>
                   <Link href={`/dashboard-admin/clinicas?q=${encodeURIComponent(clinic.slug)}`} className={ghostButton}>Abrir</Link>
                 </div>
               </li>

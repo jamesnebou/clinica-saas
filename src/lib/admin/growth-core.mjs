@@ -137,7 +137,7 @@ export const ACTIVATION_STEPS = Object.freeze([
   { id: "profissionais", label: "Profissional", ask: "cadastrar o primeiro profissional" },
   { id: "procedimentos", label: "Procedimento", ask: "cadastrar o primeiro procedimento" },
   { id: "clientes", label: "Cliente", ask: "cadastrar a primeira cliente" },
-  { id: "agendamentos", label: "Agendamento", ask: "marcar o primeiro horário na agenda" },
+  { id: "agendamentos", label: "Agenda", ask: "marcar o primeiro horário na agenda" },
 ].map(Object.freeze));
 
 export function activation(health = {}) {
@@ -198,7 +198,7 @@ export function formatPhone(phone) {
 }
 
 export function waitingLabel(value, now = Date.now()) {
-  const minutes = Math.max(0, Math.floor((now - Date.parse(value)) / 60_000));
+  const minutes = Math.max(0, Math.floor((now - new Date(value).getTime()) / 60_000));
   if (!Number.isFinite(minutes)) return "";
   if (minutes < 60) return `${minutes} min`;
   if (minutes < 48 * 60) return `${Math.floor(minutes / 60)} h`;

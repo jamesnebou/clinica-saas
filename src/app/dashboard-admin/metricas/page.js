@@ -31,7 +31,7 @@ export default async function DashboardAdminMetricasPage() {
         <Metric label="Receita em 12 meses" value={money(mrr * 12, 0)} helper="Se nada mudar" />
         <Metric label="Testes que viram cliente" value={finished >= 5 ? percent(ratio(data.ja_pagaram, finished)) : "–"} helper={finished >= 5 ? `${number(data.ja_pagaram)} de ${number(finished)} testes encerrados` : "Precisa de pelo menos 5 testes encerrados"} />
         <Metric label="Cancelaram em 30 dias" value={number(data.canceladas_30d)} helper={churn === null ? "Sem base ainda" : `${percent(churn)} dos clientes`} />
-        <Metric label="Em atraso" value={money(data.mrr_em_risco, 0)} helper={`${number(data.atrasadas)} clínicas para cobrar`} />
+        <Metric label="Em atraso" value={money(data.mrr_em_risco, 0)} helper={`${number(data.atrasadas)} ${Number(data.atrasadas) === 1 ? "clínica" : "clínicas"} para cobrar`} />
         <Metric label="Em teste agora" value={number(data.testes)} helper={`${number(data.testes_vencidos)} terminaram sem assinar`} />
       </div>
       <div className="grid min-w-0 gap-5 xl:grid-cols-2">
@@ -45,7 +45,7 @@ export default async function DashboardAdminMetricasPage() {
         </Panel>
         <div className="min-w-0 space-y-5">
           <Panel title="Receita por plano">
-            {byPlan.length ? <ul className="divide-y divide-neutral-200 text-sm">{byPlan.map((item) => <li key={item.plano} className="flex justify-between gap-3 py-2.5"><span className="font-semibold">{names.get(item.plano) || item.plano}</span><span className="tabular-nums">{number(item.clinicas)} clínicas, <strong>{money(item.mrr, 0)}</strong></span></li>)}</ul> : <Empty>Ainda não há assinatura paga.</Empty>}
+            {byPlan.length ? <ul className="divide-y divide-neutral-200 text-sm">{byPlan.map((item) => <li key={item.plano} className="flex justify-between gap-3 py-2.5"><span className="font-semibold">{names.get(item.plano) || item.plano}</span><span className="tabular-nums">{number(item.clinicas)} {item.clinicas === 1 ? "clínica" : "clínicas"}, <strong>{money(item.mrr, 0)}</strong></span></li>)}</ul> : <Empty>Ainda não há assinatura paga.</Empty>}
           </Panel>
           <Panel title={`Quantas clínicas faltam para ${money(goal, 0)}`} description="Se todas entrassem no mesmo plano.">
             <ul className="divide-y divide-neutral-200 text-sm">{paidPlans.map((plan) => { const need = Math.ceil(goalPlan({ mrr, goal }).missing / Number(plan.preco_mensal)); return <li key={plan.slug} className="flex justify-between gap-3 py-2.5"><span>{plan.nome}, {money(plan.preco_mensal, 0)} por mês</span><strong className="tabular-nums">{number(need)} clínicas</strong></li>; })}</ul>

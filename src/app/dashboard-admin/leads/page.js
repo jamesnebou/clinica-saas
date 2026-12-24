@@ -30,16 +30,16 @@ export default async function LeadsPage({ searchParams }) {
 
   return (
     <div className="min-w-0 space-y-5">
-      <AdminHeader title="Leads" description="Quem chegou pelo site e pelos anúncios. Responder nos primeiros minutos aumenta muito a chance de fechar.">
+      <AdminHeader title="Leads" description="Quem chegou pelo site e pelos anúncios. Chame os novos primeiro.">
         <a href={`${PATH}/exportar?${new URLSearchParams(active)}`} className={ghostButton}><Download size={16} />Baixar planilha</a>
       </AdminHeader>
       {one("erro") === "dados" ? <Banner tone="danger">Confira o nome e o WhatsApp com DDD.</Banner> : null}
       {one("ok") === "excluido" ? <Banner>Contato excluído.</Banner> : null}
 
-      <form action={PATH} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_200px_auto]">
+      <form action={PATH} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_200px_auto]">
         {asList ? <input type="hidden" name="ver" value="lista" /> : null}
         {asList && filters.status ? <input type="hidden" name="status" value={filters.status} /> : null}
-        <label className="relative"><span className="sr-only">Buscar</span><Search size={17} className="pointer-events-none absolute left-3 top-3.5 text-neutral-500" /><input name="q" defaultValue={filters.q} placeholder="Nome, clínica, telefone ou e-mail" className={`${inputClass} pl-10`} /></label>
+        <label className="relative col-span-2 sm:col-span-1"><span className="sr-only">Buscar</span><Search size={17} className="pointer-events-none absolute left-3 top-3.5 text-neutral-500" /><input name="q" defaultValue={filters.q} placeholder="Nome, clínica, telefone ou e-mail" className={`${inputClass} pl-10`} /></label>
         <label><span className="sr-only">Campanha</span><select name="campanha" defaultValue={filters.campanha} className={inputClass}><option value="">Todas as campanhas</option>{campaigns.map((name) => <option key={name}>{name}</option>)}</select></label>
         <button className={ghostButton}>Filtrar</button>
       </form>
@@ -49,8 +49,8 @@ export default async function LeadsPage({ searchParams }) {
           <Link href={boardHref} aria-current={!asList ? "true" : undefined} className={`inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-bold ${!asList ? "bg-[#1c1c1c] text-white" : "text-neutral-600"}`}>Quadro</Link>
           <Link href={listHref} aria-current={asList ? "true" : undefined} className={`inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-bold ${asList ? "bg-[#1c1c1c] text-white" : "text-neutral-600"}`}>Lista</Link>
         </nav>
-        <details className="w-full sm:w-auto">
-          <summary className={`${ghostButton} cursor-pointer list-none`}><Plus size={16} />Adicionar contato</summary>
+        <details className="open:w-full sm:open:w-auto">
+          <summary className={`${ghostButton} cursor-pointer list-none`}><Plus size={16} />Adicionar</summary>
           <form action={createLeadAction} className="mt-2 grid gap-3 rounded-2xl border border-neutral-200 bg-white p-4 sm:w-[420px] sm:grid-cols-2">
             <label className="text-sm font-semibold">Nome<input required minLength={2} name="nome" className={`${inputClass} mt-1`} /></label>
             <label className="text-sm font-semibold">WhatsApp com DDD<input required name="whatsapp" type="tel" inputMode="tel" className={`${inputClass} mt-1`} /></label>

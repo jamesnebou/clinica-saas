@@ -21,6 +21,7 @@ test("temperatura considera equipe, plano e tempo de espera", () => {
   assert.equal(core.leadTemperature({ created_at: created, profissionais_qtd: 6, plano_interesse: "premium" }, now), "quente");
   assert.equal(core.leadTemperature({ created_at: new Date(now - 40 * 86_400_000).toISOString(), profissionais_qtd: 1 }, now), "frio");
   assert.match(core.leadAlert({ status: "novo", created_at: created }, now).text, /1 h/);
+  assert.equal(core.waitingLabel(now - 101 * 60_000, now), "1 h");
   assert.equal(core.leadAlert({ status: "convertido", proxima_acao_em: created }, now), null);
 });
 
