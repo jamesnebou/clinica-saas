@@ -91,7 +91,7 @@ export function MobileSidebarMenu({ items, brandName, logoUrl, forceDocumentNavi
               // eslint-disable-next-line @next/next/no-img-element
               <img src={logoUrl} alt={`Logo ${brandName}`} className="h-10 w-10 rounded-lg object-contain" />
             ) : (
-              <div className="h-10 w-10 rounded-lg bg-[var(--clinic-primary)]" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--clinic-primary)] text-white"><Sparkles size={20} /></div>
             )}
             <p className="truncate text-sm font-bold uppercase tracking-[0.16em] text-[var(--clinic-primary)]">{brandName}</p>
           </div>

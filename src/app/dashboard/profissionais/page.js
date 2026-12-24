@@ -1,4 +1,5 @@
-﻿import { ActionButton } from "@/components/app-shell/form-buttons";
+﻿import { MobileReveal } from "@/components/app-shell/mobile-collapse";
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { clinicTimeZone, dateKeyInTimeZone, utcRangeForClinicDate } from "@/lib/clinic/schedule";
@@ -134,6 +135,7 @@ export default async function ProfissionaisPage({ searchParams }) {
         ) : null}
 
         <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
+          <MobileReveal key={profissionais.length} label={`Novo ${profissionalLower}`}>
           <form action={createProfissionalAction} className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold">Novo {profissionalLower}</h2>
             <div className="mt-4 space-y-4">
@@ -146,6 +148,7 @@ export default async function ProfissionaisPage({ searchParams }) {
               <SubmitButton>Cadastrar {profissionalLower}</SubmitButton>
             </div>
           </form>
+          </MobileReveal>
 
           <section className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold">Equipe cadastrada</h2>

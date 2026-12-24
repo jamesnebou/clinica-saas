@@ -1,4 +1,5 @@
-﻿import { ActionButton, ConfirmActionForm } from "@/components/app-shell/form-buttons";
+﻿import { MobileCard, MobileCardSummary, MobileReveal } from "@/components/app-shell/mobile-collapse";
+import { ActionButton, ConfirmActionForm } from "@/components/app-shell/form-buttons";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requireClinicSection } from "@/lib/auth/session";
@@ -44,6 +45,7 @@ export default async function ClientesPage({ searchParams }) {
         {params?.erro ? <div role="alert" className="mt-6"><Notice type="warning" title="Não foi possível concluir">{params.mensagem || "Confira os dados e tente novamente."}</Notice></div> : null}
 
         <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
+          <MobileReveal key={todosClientes.length} label={`Novo ${clienteLower}`}>
           <NewClientForm submitLabel={`Cadastrar ${clienteLower}`}>
             <h2 className="text-lg font-semibold">Novo {clienteLower}</h2>
             <div className="mt-4 space-y-4">
@@ -62,6 +64,7 @@ export default async function ClientesPage({ searchParams }) {
               </label>
             </div>
           </NewClientForm>
+          </MobileReveal>
 
           <section className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold">Lista de {clientesLower}</h2>
@@ -77,16 +80,16 @@ export default async function ClientesPage({ searchParams }) {
               ) : clientes.length === 0 ? (
                 <EmptyState title={`Nenhum ${clienteLower} cadastrado ainda`} description={`Cadastre o primeiro ${clienteLower} para liberar ficha, ${terminology.anamnese.toLocaleLowerCase("pt-BR")}, histórico de agenda e retorno recomendado.`} />
               ) : clientes.map((cliente) => (
-                <article key={cliente.id} className="rounded-lg border border-neutral-200 p-4">
+                <MobileCard key={cliente.id} className="rounded-lg border border-neutral-200 p-4">
                   <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
-                    <div>
+                    <MobileCardSummary label={`opções de ${cliente.nome}`}>
                       <h3 className="font-semibold">{cliente.nome}</h3>
                       <p className="mt-1 text-sm text-neutral-600 [overflow-wrap:anywhere]">{cliente.telefone || "Sem telefone"} {cliente.email ? `· ${cliente.email}` : ""}</p>
                       <p className="mt-1 text-xs text-neutral-500">
-                        Origem: {cliente.origem || "-"} · LGPD cadastral: {cliente.consentimento_lgpd ? "sim" : "não"}
+                        Origem: {cliente.origem || "-"}<span className="mobile-more"> · LGPD cadastral: {cliente.consentimento_lgpd ? "sim" : "não"}</span>
                       </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
+                    </MobileCardSummary>
+                    <div className="mobile-more flex flex-wrap gap-2">
                       <Link href={`/dashboard/clientes/${cliente.id}`} className="inline-flex h-9 items-center rounded-lg border border-[color-mix(in_srgb,var(--clinic-primary)_24%,#e5e5e5)] px-3 text-sm font-semibold text-[var(--clinic-primary)]">
                         Abrir ficha
                       </Link>
@@ -106,7 +109,7 @@ export default async function ClientesPage({ searchParams }) {
                       </ConfirmActionForm> : null}
                     </div>
                   </div>
-                </article>
+                </MobileCard>
               ))}
             </div>
           </section>

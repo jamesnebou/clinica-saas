@@ -27,7 +27,7 @@ test("agenda and notifications keep each price but show totals only to who can o
     assert.equal(lines.length, 1, total);
     assert.match(lines[0], /canSeeFinance \?/, total);
   }
-  assert.match(agenda, /\{formatMoney\(item\.valor\)\} · recebido \{formatMoney\(item\.valor_pago\)\}/);
+  assert.match(agenda, /\{formatMoney\(item\.valor\)\}<span className="mobile-more"> · recebido \{formatMoney\(item\.valor_pago\)\}/);
   assert.match(notifications, /Sinal: \{formatMoney\(item\.valor_sinal\)\}/);
 });
 

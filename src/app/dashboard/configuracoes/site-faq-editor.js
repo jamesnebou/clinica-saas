@@ -43,7 +43,7 @@ export function SiteFaqEditor({ defaultItems = [] }) {
   const serialized = JSON.stringify(items.map(({ pergunta, resposta }) => ({ pergunta, resposta })));
 
   return (
-    <div className="mt-6 rounded-xl border border-neutral-200 bg-neutral-50 p-4 sm:p-5">
+    <div className="mt-6 border-neutral-200 sm:rounded-xl sm:border sm:bg-neutral-50 sm:p-5">
       <input type="hidden" name="site_faq_items" value={serialized} />
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -66,9 +66,9 @@ export function SiteFaqEditor({ defaultItems = [] }) {
 
       <div className="mt-5 grid gap-4">
         {items.length ? items.map((item, index) => (
-          <div key={item.key} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+          <div key={item.key} className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm sm:p-4">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-[var(--clinic-primary)]">Pergunta {index + 1}</p>
+              <p className="whitespace-nowrap text-xs font-black uppercase tracking-[0.12em] text-[var(--clinic-primary)]">Pergunta {index + 1}</p>
               <div className="flex items-center gap-1">
                 <button type="button" onClick={() => moveItem(index, -1)} disabled={index === 0} className="flex h-8 w-8 items-center justify-center rounded-md text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-25" aria-label="Mover pergunta para cima"><ChevronUp size={17} /></button>
                 <button type="button" onClick={() => moveItem(index, 1)} disabled={index === items.length - 1} className="flex h-8 w-8 items-center justify-center rounded-md text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-25" aria-label="Mover pergunta para baixo"><ChevronDown size={17} /></button>

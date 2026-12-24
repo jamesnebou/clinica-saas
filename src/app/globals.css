@@ -2239,3 +2239,28 @@ body:has([data-crm-overlay]) .dashboard-theme-toggle {
 [data-dashboard-theme="dark"] .premium-shell main :is([class^="bg-[color-mix(in_srgb,var(--clinic-primary)"], [class*=" bg-[color-mix(in_srgb,var(--clinic-primary)"]) {
   background-color: color-mix(in srgb, var(--clinic-primary) 22%, #17191c) !important;
 }
+
+/* Áreas com rolagem lateral: a borda animada rolaria junto com o conteúdo. */
+.premium-shell :is(.shadow-sm, .premium-panel, .premium-animated-card).overflow-x-auto::after {
+  display: none !important;
+}
+
+/* Celular: cartões que começam fechados mostram só o resumo. */
+@media (max-width: 767px) {
+  [data-mobile-open="false"] .mobile-more {
+    display: none !important;
+  }
+
+  /* Espaço para o último botão da tela não ficar atrás do convite do Demo. */
+  .premium-shell[data-demo="true"] main {
+    padding-bottom: 6rem;
+  }
+}
+
+/* Ao tocar no gráfico, o navegador do celular desenhava uma moldura preta. */
+@media (pointer: coarse), (max-width: 1023px) {
+  .recharts-wrapper :focus,
+  .recharts-wrapper:focus {
+    outline: none;
+  }
+}

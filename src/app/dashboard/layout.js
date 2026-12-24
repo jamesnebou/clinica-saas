@@ -165,6 +165,7 @@ export default async function DashboardLayout({ children }) {
   return (
   <ClinicAiConversationProvider key={aiScopeKey} scopeKey={aiScopeKey}>
   <div
+    data-demo={isDemo}
     className="premium-shell min-h-screen text-neutral-950 md:pl-[260px]"
     style={{
       "--clinic-primary": primaryColor,

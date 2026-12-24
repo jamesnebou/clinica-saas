@@ -63,14 +63,14 @@ function MetricCard({ label, value, current, previous, icon: Icon, inverse = fal
   const content = (
     <>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-semibold text-neutral-500">{label}</p>
-        <span className="metric-orb inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--clinic-primary)]"><Icon size={19} /></span>
+        <p className="text-xs font-semibold text-neutral-500 sm:text-sm">{label}</p>
+        <span className="metric-orb inline-flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg text-[var(--clinic-primary)]"><Icon size={19} /></span>
       </div>
-      <strong className="mt-5 block text-2xl font-black text-neutral-950">{value}</strong>
-      <div className="mt-2"><Comparison current={current} previous={previous} inverse={inverse} /></div>
+      <strong className="mt-2 block text-lg font-black text-neutral-950 sm:mt-5 sm:text-2xl">{value}</strong>
+      <div className="mt-1 sm:mt-2"><Comparison current={current} previous={previous} inverse={inverse} /></div>
     </>
   );
-  const className = "premium-panel block min-w-0 rounded-lg p-5 transition hover:-translate-y-0.5";
+  const className = "premium-panel block min-w-0 rounded-lg p-3 transition hover:-translate-y-0.5 sm:p-5";
   return href ? <Link href={href} className={className}>{content}</Link> : <section className={className}>{content}</section>;
 }
 
@@ -202,7 +202,7 @@ export function BIDashboard({ data, terminology, filterQuery = "" }) {
       </div>
 
       {area === "geral" ? <div className="mt-5 space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">{metrics.map((item) => <MetricCard key={item.label} {...item} />)}</div>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-6">{metrics.map((item) => <MetricCard key={item.label} {...item} />)}</div>
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(320px,0.8fr)]">
           <Panel title="Evolução de receita" description="Valores previstos e efetivamente recebidos no período.">{data.timeline?.length ? <RevenueChart rows={data.timeline} /> : <EmptyChart />}</Panel>
           <Panel title="Visão operacional" description="Indicadores que merecem acompanhamento diário.">
@@ -218,7 +218,7 @@ export function BIDashboard({ data, terminology, filterQuery = "" }) {
       </div> : null}
 
       {area === "financeiro" ? <div className="mt-5 space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-6">
           <MetricCard label="Previsto" value={money(current.previsto)} current={current.previsto} previous={previous.previsto} icon={TrendingUp} />
           <MetricCard label="Recebido" value={money(current.recebido)} current={current.recebido} previous={previous.recebido} icon={CircleDollarSign} />
           <MetricCard label="Pendente" value={money(current.pendente)} current={current.pendente} previous={previous.pendente} icon={CalendarClock} inverse />
@@ -249,7 +249,7 @@ export function BIDashboard({ data, terminology, filterQuery = "" }) {
       </div> : null}
 
       {area === "pacientes" ? <div className="mt-5 space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <MetricCard label={`${patientLabel} totais`} value={number(data.pacientes?.total)} current={data.pacientes?.total} previous={data.pacientes?.total} icon={UsersRound} />
           <MetricCard label="Novos no período" value={number(data.pacientes?.novos)} current={current.clientes_novos} previous={previous.clientes_novos} icon={UserRoundCheck} />
           <MetricCard label="Recorrentes" value={number(data.pacientes?.recorrentes)} current={data.pacientes?.recorrentes} previous={0} icon={Activity} />
@@ -262,7 +262,7 @@ export function BIDashboard({ data, terminology, filterQuery = "" }) {
       {area === "profissionais" ? <div className="mt-5"><Panel title="Desempenho por profissional" description="Receita recebida por profissional no período.">{data.profissionais?.length ? <RankingChart rows={data.profissionais} /> : <EmptyChart />}</Panel></div> : null}
 
       {area === "estoque" ? <div className="mt-5 space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <MetricCard label="Produtos ativos" value={number(data.estoque?.skus)} current={data.estoque?.skus} previous={data.estoque?.skus} icon={PackageSearch} />
           <MetricCard label="Valor em custo" value={money(data.estoque?.valor_custo)} current={data.estoque?.valor_custo} previous={data.estoque?.valor_custo} icon={CircleDollarSign} />
           <MetricCard label="Estoque baixo" value={number(data.estoque?.estoque_baixo)} current={data.estoque?.estoque_baixo} previous={0} icon={Activity} inverse />
@@ -272,7 +272,7 @@ export function BIDashboard({ data, terminology, filterQuery = "" }) {
       </div> : null}
 
       {area === "ecommerce" ? <div className="mt-5 space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <MetricCard label="Pedidos" value={number(data.ecommerce?.pedidos)} current={data.ecommerce?.pedidos} previous={previous.pedidos} icon={ShoppingBag} />
           <MetricCard label="Receita" value={money(data.ecommerce?.receita)} current={data.ecommerce?.receita} previous={previous.receita_ecommerce} icon={CircleDollarSign} />
           <MetricCard label="Ticket médio" value={money(current.ticket_ecommerce)} current={current.ticket_ecommerce} previous={previous.ticket_ecommerce} icon={Target} />

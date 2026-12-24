@@ -9,6 +9,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { normalizeSchedule } from "@/lib/clinic/schedule";
 import { ACCESS_SECTION_LABELS, ROLE_ACCESS } from "@/lib/auth/permissions";
 import { BioEditor } from "./bio-editor";
+import { ColorField } from "./color-field";
 import { SiteFaqEditor } from "./site-faq-editor";
 import { CopyLinkButton } from "./copy-link-button";
 import { SectionOrderEditor } from "./section-order-editor";
@@ -265,8 +266,8 @@ export default async function ConfiguracoesPage({ searchParams }) {
                   <input name="logo_file" type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="mt-2 block w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-[var(--clinic-primary)] file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white focus:border-[var(--clinic-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--clinic-primary)_18%,transparent)]" />
                   <span className="mt-2 block text-xs leading-5 text-neutral-500">PNG, JPG, WEBP ou SVG. Limite de 30 MB. Ao enviar, a logo atual será substituída.</span>
                 </label>
-                <Field label="Cor principal" name="primary_color" defaultValue={meta.primary_color || "#047857"} placeholder="#047857" />
-                <Field label="Cor de destaque" name="accent_color" defaultValue={meta.accent_color || "#10b981"} placeholder="#10b981" />
+                <ColorField label="Cor principal" name="primary_color" defaultValue={meta.primary_color || "#047857"} />
+                <ColorField label="Cor de destaque" name="accent_color" defaultValue={meta.accent_color || "#10b981"} />
               </div>
               <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
                 <div className="h-2" style={{ background: "linear-gradient(90deg, var(--clinic-primary), var(--clinic-accent))" }} />
@@ -369,7 +370,7 @@ export default async function ConfiguracoesPage({ searchParams }) {
                 <BioEditor label="Bio/apresentação da profissional" name="site_bio_profissional" defaultValue={site.bio_profissional || ""} placeholder="Conte a história, especialidade, abordagem e autoridade da profissional." />
               </div>
             </div>
-            <div className="mt-6 rounded-xl border border-[color-mix(in_srgb,var(--clinic-primary)_20%,#e5e5e5)] bg-white p-4 sm:p-5">
+            <div className="mt-6 border-[color-mix(in_srgb,var(--clinic-primary)_20%,#e5e5e5)] max-sm:border-t max-sm:pt-5 sm:rounded-xl sm:border sm:bg-white sm:p-5">
               <label className="inline-flex items-center gap-2 text-sm font-bold text-neutral-800">
                 <input type="checkbox" name="site_faq_ativo" defaultChecked={site.faq_ativo !== false} />
                 Exibir perguntas frequentes no site

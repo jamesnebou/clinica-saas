@@ -36,7 +36,7 @@ function whatsappUrl(phone, name) {
 }
 
 function Metric({ label, value, detail, icon: Icon }) {
-  return <section className="premium-panel min-w-[170px] rounded-lg p-4">
+  return <section className="premium-panel min-w-0 rounded-lg p-3 lg:min-w-[170px] lg:p-4">
     <div className="flex items-start justify-between gap-3"><p className="text-xs font-bold uppercase text-neutral-500">{label}</p><Icon size={17} className="text-[var(--clinic-primary)]" /></div>
     <strong className="mt-2 block text-xl font-black text-neutral-950">{value}</strong>
     {detail ? <p className="mt-1 text-xs text-neutral-500">{detail}</p> : null}
@@ -73,7 +73,7 @@ function OpportunityCard({ item, stage, owner, onOpen }) {
   </article>;
 }
 
-function MobileOpportunityCard({ item, stage, owner, onOpen }) {
+function MobileOpportunityCard({ item, stage, stages, owner, onOpen, onMove }) {
   const dateTime = useClinicDateTime();
   const wa = whatsappUrl(item.telefone, item.nome);
 
@@ -90,6 +90,13 @@ function MobileOpportunityCard({ item, stage, owner, onOpen }) {
     <div className="mt-3 flex gap-2 border-t border-neutral-100 pt-2">
       {wa ? <a href={wa} target="_blank" rel="noreferrer" title="Abrir WhatsApp" className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-neutral-200 text-[var(--clinic-primary)]"><MessageCircle size={15} /></a> : null}
       {item.cliente_id ? <Link href={`/dashboard/clientes/${item.cliente_id}`} className="inline-flex h-8 items-center rounded-md border border-neutral-200 px-2 text-[11px] font-bold">Ficha</Link> : null}
+      <label className="relative ml-auto inline-flex h-10 min-w-0 items-center rounded-md border border-neutral-200 bg-white">
+        <span className="sr-only">Mover {item.titulo || item.nome} para outra etapa</span>
+        <select value="" onChange={(event) => onMove(item, event.target.value)} className="h-full min-w-0 max-w-[170px] rounded-md bg-transparent px-2 text-sm font-bold">
+          <option value="" disabled>Mover para...</option>
+          {stages.filter((entry) => entry.id !== stage.id).map((entry) => <option key={entry.id} value={entry.id}>{entry.nome}</option>)}
+        </select>
+      </label>
     </div>
   </article>;
 }
@@ -286,6 +293,7 @@ function CrmBoardContent({ workspace }) {
   const [originFilter, setOriginFilter] = useState("");
   const [activeStage, setActiveStage] = useState(workspace.stages.find((stage) => stage.tipo === "open")?.id || workspace.stages[0]?.id);
   const [selectedId, setSelectedId] = useState(null);
+  const [movedTo, setMovedTo] = useState("");
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState(null);
   const [error, setError] = useState("");
@@ -347,6 +355,20 @@ function CrmBoardContent({ workspace }) {
     if (stage?.tipo === "lost" && !lostReasonId) { setError("Informe o motivo da perda antes de mover a oportunidade."); return; }
     setError(""); updateItems((current) => current.map((item) => item.id === opportunityId ? { ...item, stage_id: stageId, won_at: stage?.tipo === "won" ? new Date().toISOString() : null } : item));
     startTransition(async () => { const result = await moveCrmOpportunityAction({ opportunityId, stageId, lostReasonId, refresh: false }); if (!result.ok) { updateItems(before); setError(result.error || "Não foi possível mover a oportunidade."); } });
+  }
+
+  // No celular a troca de etapa é feita pelo próprio cartão, porque arrastar disputa com a rolagem da tela.
+  function moveFromCard(item, stageId) {
+    const stage = workspace.stages.find((entry) => entry.id === stageId);
+    if (!stage || stageId === item.stage_id) return;
+    if (stage.tipo === "lost") {
+      setMovedTo("");
+      setSelectedId(item.id);
+      setError("Informe o motivo da perda para mover esta oportunidade.");
+      return;
+    }
+    move(item.id, stageId);
+    setMovedTo(`“${item.titulo || item.nome}” foi para ${stage.nome}.`);
   }
 
   function onCreated({ opportunity, warning }) {
@@ -429,7 +451,7 @@ function CrmBoardContent({ workspace }) {
 
   return <>
     {workspace.pipelines.length > 1 ? <nav className="mt-6 flex gap-2 overflow-x-auto pb-1" aria-label="Pipelines do CRM">{workspace.pipelines.map((pipeline) => <Link key={pipeline.id} href={`/dashboard/crm?pipeline=${pipeline.id}`} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-black ${pipeline.id === workspace.selectedPipelineId ? "border-transparent bg-neutral-950 text-white" : "border-neutral-200 bg-white text-neutral-600"}`}>{pipeline.nome}{pipeline.padrao ? " · padrão" : ""}</Link>)}</nav> : null}
-    <div className="mt-6 flex gap-3 overflow-x-auto pb-2">
+    <div className="mt-6 grid grid-cols-2 gap-3 lg:flex lg:flex-wrap">
       <Metric icon={Target} label="Em aberto" value={liveMetrics.openCount} detail={money(liveMetrics.pipelineValue)} />
       <Metric icon={CircleDollarSign} label="Valor ponderado" value={money(liveMetrics.weightedValue)} detail="considerando probabilidade" />
       <Metric icon={Check} label="Conversão" value={`${liveMetrics.conversionRate.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`} detail={`${liveMetrics.wonCount} ganhos`} />
@@ -438,7 +460,7 @@ function CrmBoardContent({ workspace }) {
     <section className="premium-panel mt-5 rounded-lg p-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative min-w-0 flex-1 lg:max-w-md"><Search size={17} className="absolute left-3 top-3 text-neutral-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} className="dashboard-field h-11 w-full rounded-lg border border-neutral-200 pl-10 pr-3" placeholder="Buscar contato, telefone ou oportunidade" /></div>
-        <div className="flex flex-wrap gap-2"><div className="inline-flex rounded-lg border border-neutral-200 bg-white p-1"><button onClick={() => setView("board")} className={`inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-bold ${view === "board" ? "bg-neutral-950 text-white" : "text-neutral-600"}`}><KanbanSquare size={15} /> Kanban</button><button onClick={() => setView("list")} className={`inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-bold ${view === "list" ? "bg-neutral-950 text-white" : "text-neutral-600"}`}><List size={15} /> Lista</button></div><Link href={`/dashboard/crm/export?${exportParams.toString()}`} className="inline-flex h-11 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-bold"><Download size={16} /> Exportar</Link><Link href="/dashboard/crm/configuracoes" className="inline-flex h-11 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-bold"><Settings2 size={16} /> Configurar</Link><button onClick={() => { setCreated(null); setCreating(true); }} className="inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--clinic-primary)] px-4 text-sm font-bold text-white"><Plus size={16} /> Nova oportunidade</button></div>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"><div className="col-span-2 flex rounded-lg border border-neutral-200 bg-white p-1 sm:inline-flex"><button onClick={() => setView("board")} className={`inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-md px-3 text-sm font-bold sm:flex-none ${view === "board" ? "bg-neutral-950 text-white" : "text-neutral-600"}`}><KanbanSquare size={15} /> Kanban</button><button onClick={() => setView("list")} className={`inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-md px-3 text-sm font-bold sm:flex-none ${view === "list" ? "bg-neutral-950 text-white" : "text-neutral-600"}`}><List size={15} /> Lista</button></div><Link href={`/dashboard/crm/export?${exportParams.toString()}`} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-bold"><Download size={16} /> Exportar</Link><Link href="/dashboard/crm/configuracoes" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-bold"><Settings2 size={16} /> Configurar</Link><button onClick={() => { setCreated(null); setCreating(true); }} className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[var(--clinic-primary)] px-4 text-sm font-bold text-white"><Plus size={16} /> Nova oportunidade</button></div>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-3"><select value={ownerFilter} onChange={(event) => setOwnerFilter(event.target.value)} className="dashboard-field h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm"><option value="">Todos os responsáveis</option>{workspace.members.map((member) => <option key={member.user_id} value={member.user_id}>{member.nome || member.email}</option>)}</select><select value={temperatureFilter} onChange={(event) => setTemperatureFilter(event.target.value)} className="dashboard-field h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm"><option value="">Todas as temperaturas</option>{CRM_TEMPERATURES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select><select value={originFilter} onChange={(event) => setOriginFilter(event.target.value)} className="dashboard-field h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm"><option value="">Todas as origens</option>{CRM_ORIGINS.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div>
       {error ? <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">{error}</p> : null}
@@ -446,7 +468,9 @@ function CrmBoardContent({ workspace }) {
     </section>
     {view === "board" ? <>
       <div className="mt-5 flex gap-2 overflow-x-auto pb-2 lg:hidden">{workspace.stages.map((stage) => <button key={stage.id} onClick={() => setActiveStage(stage.id)} className={`shrink-0 rounded-full border px-3 py-2 text-xs font-bold ${activeStage === stage.id ? "border-transparent" : "border-neutral-200 bg-white"}`} style={activeStage === stage.id ? { backgroundColor: stage.cor, color: readableTextOn(stage.cor) } : {}}>{stage.nome} ({itemsByStage.get(stage.id)?.length || 0})</button>)}</div>
-      <div className="mt-4 lg:hidden">{workspace.stages.filter((stage) => stage.id === activeStage).map((stage) => <div key={stage.id} className="space-y-3">{(itemsByStage.get(stage.id) || []).map((item) => <MobileOpportunityCard key={item.id} item={item} stage={stage} owner={workspace.members.find((member) => member.user_id === item.responsavel_id)} onOpen={setSelectedId} />)}</div>)}</div>
+      {error ? <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800 lg:hidden">{error}</p> : null}
+      {movedTo && !error ? <p role="status" className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900 lg:hidden">{movedTo}</p> : null}
+      <div className="mt-4 lg:hidden">{workspace.stages.filter((stage) => stage.id === activeStage).map((stage) => <div key={stage.id} className="space-y-3">{(itemsByStage.get(stage.id) || []).map((item) => <MobileOpportunityCard key={item.id} item={item} stage={stage} stages={workspace.stages} owner={workspace.members.find((member) => member.user_id === item.responsavel_id)} onOpen={setSelectedId} onMove={moveFromCard} />)}</div>)}</div>
       <DndContext sensors={sensors} collisionDetection={crmCollisionDetection} autoScroll={CRM_AUTO_SCROLL} onDragStart={onDragStart} onDragOver={onDragOver} onDragCancel={onDragCancel} onDragEnd={onDragEnd}>
         <div className="mt-5 hidden w-full gap-3 overflow-x-auto overscroll-x-contain pb-5 lg:flex">{workspace.stages.map((stage) => <StageColumn key={stage.id} stage={stage} items={itemsByStage.get(stage.id) || []} members={workspace.members} onOpen={setSelectedId} isDragTarget={activeDropStageId === stage.id} />)}</div>
         <DragOverlay dropAnimation={CRM_DROP_ANIMATION}><DraggedOpportunity item={dragged} stage={draggedStage} /></DragOverlay>

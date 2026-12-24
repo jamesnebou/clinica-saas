@@ -108,17 +108,17 @@ export default async function NotificacoesPage() {
           ) : null}
         />
 
-        <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           {cards.map((card) => {
             const Icon = card.icon;
             return (
-              <Card key={card.label}>
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm text-neutral-500">{card.label}</p>
-                  <span className="metric-orb inline-flex h-10 w-10 items-center justify-center rounded-lg text-[var(--clinic-primary)]"><Icon size={19} /></span>
+              <Card key={card.label} className="max-sm:!p-3">
+                <div className="flex items-start justify-between gap-2 sm:items-center sm:gap-3">
+                  <p className="text-xs text-neutral-500 sm:text-sm">{card.label}</p>
+                  <span className="metric-orb inline-flex h-8 w-8 shrink-0 items-center sm:h-10 sm:w-10 justify-center rounded-lg text-[var(--clinic-primary)]"><Icon size={19} /></span>
                 </div>
-                <strong className="mt-4 block text-3xl font-semibold">{card.value}</strong>
-                <p className="mt-2 text-xs text-neutral-500">{card.detail}</p>
+                <strong className="mt-2 block text-2xl font-semibold sm:mt-4 sm:text-3xl">{card.value}</strong>
+                <p className="mt-1 text-xs text-neutral-500 sm:mt-2">{card.detail}</p>
               </Card>
             );
           })}

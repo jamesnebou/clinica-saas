@@ -1,4 +1,5 @@
-﻿import { ActionButton } from "@/components/app-shell/form-buttons";
+﻿import { MobileReveal } from "@/components/app-shell/mobile-collapse";
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import { createClient } from "@/lib/supabase/server";
 import { requireClinicSection } from "@/lib/auth/session";
 import { EmptyClinicState, EmptyState, Field, PageHeader, SubmitButton, TextArea } from "@/components/app-shell/ui";
@@ -40,6 +41,7 @@ export default async function ProcedimentosPage({ searchParams }) {
         ) : null}
 
         <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
+          <MobileReveal key={procedimentos.length} label={`Novo ${procedimentoLower}`}>
           <form action={createProcedimentoAction} className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold">Novo {procedimentoLower}</h2>
             <div className="mt-4 space-y-4">
@@ -82,6 +84,7 @@ export default async function ProcedimentosPage({ searchParams }) {
               <SubmitButton>Cadastrar {procedimentoLower}</SubmitButton>
             </div>
           </form>
+          </MobileReveal>
 
           <section className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold">{terminology.procedimentos} cadastrados</h2>

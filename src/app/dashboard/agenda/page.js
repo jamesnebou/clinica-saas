@@ -1,4 +1,5 @@
-﻿import { ActionButton, ConfirmActionForm } from "@/components/app-shell/form-buttons";
+﻿import { MobileCard, MobileCardSummary, MobileReveal } from "@/components/app-shell/mobile-collapse";
+import { ActionButton, ConfirmActionForm } from "@/components/app-shell/form-buttons";
 import Link from "next/link";
 import { AlertTriangle, CalendarRange, CheckCircle2, Clock, MessageCircle, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -239,11 +240,11 @@ export default async function AgendaPage({ searchParams }) {
 
         {successMessage ? <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{successMessage}</div> : null}
 
-        <div className={`mt-6 grid gap-3 ${canSeeFinance ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-3"}`}>
-          <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"><p className="text-sm text-neutral-500">Atendimentos</p><strong className="mt-2 block text-2xl">{agendamentos.length}</strong></div>
-          {canSeeFinance ? <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"><p className="text-sm text-neutral-500">Faturamento previsto</p><strong className="mt-2 block text-2xl">{formatMoney(faturamentoPrevisto)}</strong></div> : null}
-          <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"><p className="text-sm text-neutral-500">Concluídos</p><strong className="mt-2 block text-2xl">{concluidos}</strong></div>
-          <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"><p className="text-sm text-neutral-500">Faltas</p><strong className="mt-2 block text-2xl">{faltas}</strong></div>
+        <div className={`mt-6 grid grid-cols-2 gap-3 ${canSeeFinance ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-3"}`}>
+          <div className="min-w-0 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:p-4"><p className="text-xs text-neutral-500 sm:text-sm">Atendimentos</p><strong className="mt-1 block text-xl sm:mt-2 sm:text-2xl">{agendamentos.length}</strong></div>
+          {canSeeFinance ? <div className="min-w-0 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:p-4"><p className="text-xs text-neutral-500 sm:text-sm">Faturamento previsto</p><strong className="mt-1 block text-xl sm:mt-2 sm:text-2xl">{formatMoney(faturamentoPrevisto)}</strong></div> : null}
+          <div className="min-w-0 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:p-4"><p className="text-xs text-neutral-500 sm:text-sm">Concluídos</p><strong className="mt-1 block text-xl sm:mt-2 sm:text-2xl">{concluidos}</strong></div>
+          <div className="min-w-0 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:p-4"><p className="text-xs text-neutral-500 sm:text-sm">Faltas</p><strong className="mt-1 block text-xl sm:mt-2 sm:text-2xl">{faltas}</strong></div>
         </div>
 
         <form className="mt-6 flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm md:flex-row md:flex-wrap md:items-end" action="/dashboard/agenda">
@@ -280,14 +281,14 @@ export default async function AgendaPage({ searchParams }) {
 
         <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
           <div className="flex items-center gap-2"><CalendarRange size={18} className="text-[var(--clinic-primary)]" /><h2 className="text-sm font-bold uppercase tracking-[0.16em] text-neutral-700">Visão semanal</h2></div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+          <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-4 xl:grid-cols-7">
             {weekDays.map((day) => {
               const items = agendamentosSemana.filter((item) => dateKeyInTimeZone(new Date(item.inicio), timeZone) === day);
               const total = items.filter((item) => !["cancelado", "faltou"].includes(item.status)).reduce((acc, item) => acc + Number(item.valor || 0), 0);
               return (
-                <Link key={day} href={agendaHref(day, false)} className={`rounded-lg border p-3 text-sm transition hover:border-[color-mix(in_srgb,var(--clinic-primary)_38%,#d4d4d4)] hover:bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)] ${day === selectedDate ? "border-[color-mix(in_srgb,var(--clinic-primary)_38%,#d4d4d4)] bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)]" : "border-neutral-200 bg-white"}`}>
+                <Link key={day} href={agendaHref(day, false)} className={`min-w-0 rounded-lg border p-2 text-sm transition last:col-span-3 sm:p-3 lg:last:col-span-1 hover:border-[color-mix(in_srgb,var(--clinic-primary)_38%,#d4d4d4)] hover:bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)] ${day === selectedDate ? "border-[color-mix(in_srgb,var(--clinic-primary)_38%,#d4d4d4)] bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)]" : "border-neutral-200 bg-white"}`}>
                   <p className="font-semibold text-neutral-900">{new Date(`${day}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit" })}</p>
-                  <p className="mt-2 text-xs text-neutral-500">{items.length} atend.</p>
+                  <p className="mt-1 text-xs text-neutral-500 sm:mt-2">{items.length} atend.</p>
                   {canSeeFinance ? <p className="mt-1 text-xs font-semibold text-neutral-700">{formatMoney(total)}</p> : null}
                 </Link>
               );
@@ -296,7 +297,8 @@ export default async function AgendaPage({ searchParams }) {
         </section>
 
         <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
-          <form key={`${selectedClient}:${selectedOpportunity}:${params?.procedimento_id || ""}`} action={createAgendamentoAction} className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+          <MobileReveal key={`${selectedClient}:${selectedOpportunity}:${params?.procedimento_id || ""}:${agendamentos.length}`} label="Novo agendamento" defaultOpen={Boolean(selectedClient || selectedOpportunity || params?.procedimento_id)}>
+          <form action={createAgendamentoAction} className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
             {selectedOpportunity ? <input type="hidden" name="crm_oportunidade_id" value={selectedOpportunity} /> : null}
             <input type="hidden" name="agenda_date" value={selectedDate} />
             <input type="hidden" name="agenda_ate" value={periodEnd} />
@@ -320,6 +322,7 @@ export default async function AgendaPage({ searchParams }) {
               <SubmitButton>Agendar</SubmitButton>
             </div>
           </form>
+          </MobileReveal>
 
           <section className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold">{periodEnd ? `Atendimentos de ${formatDateKey(selectedDate)} a ${formatDateKey(periodEnd)}` : "Atendimentos do dia"}</h2>
@@ -338,15 +341,15 @@ export default async function AgendaPage({ searchParams }) {
                 });
                 const whats = whatsappUrl(item.clientes?.telefone, whatsMessage);
                 return (
-                  <article key={item.id} className="rounded-lg border border-neutral-200 p-4">
+                  <MobileCard key={item.id} className="rounded-lg border border-neutral-200 p-4">
                     <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{item.clientes?.nome || `${terminology.cliente} não informado`}</h3><StatusBadge status={item.status} /><PaymentBadge pagamentoStatus={item.pagamento_status} valorPago={item.valor_pago} /></div>
+                      <MobileCardSummary label={`atendimento de ${item.clientes?.nome || terminology.cliente}`}>
+                        <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{item.clientes?.nome || `${terminology.cliente} não informado`}</h3><StatusBadge status={item.status} /><span className="mobile-more"><PaymentBadge pagamentoStatus={item.pagamento_status} valorPago={item.valor_pago} /></span></div>
                         <p className="mt-1 text-sm text-neutral-600">{procedureText} com {item.profissionais?.nome || terminology.profissional.toLocaleLowerCase("pt-BR")}</p>
                         {publicProcedureNames.length > 1 ? <span className="mt-2 inline-flex rounded-full bg-[color-mix(in_srgb,var(--clinic-accent)_18%,white)] px-2.5 py-1 text-xs font-semibold text-[var(--clinic-primary)]">{publicProcedureNames.length} {terminology.procedimentos.toLocaleLowerCase("pt-BR")}</span> : null}
-                        <p className="mt-1 text-xs text-neutral-500">{periodEnd ? <strong className="text-neutral-800">{formatClinicDateTime(item.inicio, timeZone, { weekday: "short", day: "2-digit", month: "2-digit" })} · </strong> : null}{formatClinicDateTime(item.inicio, timeZone, { hour: "2-digit", minute: "2-digit" })} - {formatClinicDateTime(item.fim, timeZone, { hour: "2-digit", minute: "2-digit" })} · {formatMoney(item.valor)} · recebido {formatMoney(item.valor_pago)}</p>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
+                        <p className="mt-1 text-xs text-neutral-500">{periodEnd ? <strong className="text-neutral-800">{formatClinicDateTime(item.inicio, timeZone, { weekday: "short", day: "2-digit", month: "2-digit" })} · </strong> : null}{formatClinicDateTime(item.inicio, timeZone, { hour: "2-digit", minute: "2-digit" })} - {formatClinicDateTime(item.fim, timeZone, { hour: "2-digit", minute: "2-digit" })} · {formatMoney(item.valor)}<span className="mobile-more"> · recebido {formatMoney(item.valor_pago)}</span></p>
+                      </MobileCardSummary>
+                      <div className="mobile-more flex flex-wrap gap-2">
                         {whats ? <a className="inline-flex h-9 items-center gap-2 rounded-lg border border-[color-mix(in_srgb,var(--clinic-primary)_24%,#e5e5e5)] px-3 text-sm font-semibold text-[var(--clinic-primary)]" href={whats} target="_blank" rel="noreferrer"><MessageCircle size={15} /> WhatsApp</a> : null}
                         <form action={updateAgendamentoStatusAction} className="flex max-w-full flex-wrap gap-2">
                           <input type="hidden" name="id" value={item.id} />
@@ -361,7 +364,7 @@ export default async function AgendaPage({ searchParams }) {
                       </div>
                     </div>
 
-                    <details className="mt-4 rounded-lg bg-neutral-50 p-3">
+                    <details className="mobile-more mt-4 rounded-lg bg-neutral-50 p-3">
                       <summary className="cursor-pointer text-sm font-semibold text-neutral-700">Editar agendamento</summary>
                       <form action={updateAgendamentoAction} className="mt-4 grid gap-4">
                         <input type="hidden" name="id" value={item.id} />
@@ -392,7 +395,7 @@ export default async function AgendaPage({ searchParams }) {
                         <ActionButton type="submit" className="h-10 rounded-lg border border-red-200 px-4 text-sm font-semibold text-red-700">Excluir agendamento</ActionButton>
                       </ConfirmActionForm>
                     </details>
-                  </article>
+                  </MobileCard>
                 );
               })}
             </div>
