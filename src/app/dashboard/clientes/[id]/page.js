@@ -157,7 +157,7 @@ export default async function ClienteDetalhePage({ params, searchParams }) {
 
         {query?.erro ? <div role="alert" className="mt-6"><Notice type="warning" title="Não foi possível concluir">{query.mensagem || "Confira os dados e tente novamente."}</Notice></div> : null}
 
-        <div className="mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-3 xl:grid-cols-4">
           <div className="rounded-lg border border-neutral-200 bg-white p-4"><p className="text-sm text-neutral-500">Status</p><strong className="mt-2 block capitalize">{cliente.status}</strong></div>
           <div className="rounded-lg border border-neutral-200 bg-white p-4"><p className="text-sm text-neutral-500">Agendamentos</p><strong className="mt-2 block">{agendamentos.length}</strong></div>
           <div className="rounded-lg border border-neutral-200 bg-white p-4"><p className="text-sm text-neutral-500">Retorno</p><strong className={`mt-2 block ${retornoAtrasado ? "text-red-700" : ""}`}>{formatDate(cliente.retorno_recomendado_em)}</strong></div>

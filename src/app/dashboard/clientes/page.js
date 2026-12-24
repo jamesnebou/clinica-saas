@@ -81,7 +81,7 @@ export default async function ClientesPage({ searchParams }) {
                   <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
                     <div>
                       <h3 className="font-semibold">{cliente.nome}</h3>
-                      <p className="mt-1 text-sm text-neutral-600">{cliente.telefone || "Sem telefone"} {cliente.email ? `· ${cliente.email}` : ""}</p>
+                      <p className="mt-1 text-sm text-neutral-600 [overflow-wrap:anywhere]">{cliente.telefone || "Sem telefone"} {cliente.email ? `· ${cliente.email}` : ""}</p>
                       <p className="mt-1 text-xs text-neutral-500">
                         Origem: {cliente.origem || "-"} · LGPD cadastral: {cliente.consentimento_lgpd ? "sim" : "não"}
                       </p>

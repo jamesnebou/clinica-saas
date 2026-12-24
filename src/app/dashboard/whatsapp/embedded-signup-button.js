@@ -99,7 +99,7 @@ export function EmbeddedSignupButton() {
           <option value="coexistence">Coexistence: manter WhatsApp Business App</option>
         </select>
       </label>
-      <button type="button" onClick={connect} disabled={status === "loading"} className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#25D366] px-5 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 disabled:opacity-60">
+      <button type="button" onClick={connect} disabled={status === "loading"} className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#25D366] px-5 text-sm font-black text-[#06351a] shadow-lg transition hover:-translate-y-0.5 disabled:opacity-60">
         {status === "loading" ? <LoaderCircle className="animate-spin" size={18} /> : <Link2 size={18} />}
         Conectar WhatsApp
       </button>

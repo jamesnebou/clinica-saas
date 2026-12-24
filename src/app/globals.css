@@ -2210,3 +2210,32 @@ body:has([data-crm-overlay]) .dashboard-theme-toggle {
 [data-dashboard-theme="dark"] .premium-shell :is([class^="bg-[color-mix(in_srgb,var(--clinic-accent)"], [class*=" bg-[color-mix(in_srgb,var(--clinic-accent)"]) {
   background-color: color-mix(in srgb, var(--clinic-accent) 12%, #17191c) !important;
 }
+
+/* Modo escuro: textos na cor da clínica e alertas precisam clarear para continuar legíveis. */
+[data-dashboard-theme="dark"] .premium-shell main .text-\[var\(--clinic-primary\)\] {
+  color: color-mix(in srgb, var(--clinic-primary) 45%, white) !important;
+}
+
+[data-dashboard-theme="dark"] .premium-shell main .text-red-700:not(:is(.bg-red-50, .bg-red-100, .bg-red-50\/90, .bg-red-50 *, .bg-red-100 *, .bg-red-50\/90 *)) {
+  color: #fca5a5 !important;
+}
+
+[data-dashboard-theme="dark"] .premium-shell main .text-emerald-700:not(:is(.bg-emerald-50, .bg-emerald-100, .bg-emerald-50 *, .bg-emerald-100 *)) {
+  color: #6ee7b7 !important;
+}
+
+[data-dashboard-theme="dark"] .premium-shell main .hover\:bg-red-50:hover {
+  background-color: rgba(248, 113, 113, 0.16) !important;
+}
+
+[data-dashboard-theme="dark"] .premium-shell main .bg-emerald-50\/80 {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+}
+
+[data-dashboard-theme="dark"] .premium-shell main .bg-neutral-100\/80 {
+  background-color: rgba(255, 255, 255, 0.07) !important;
+}
+
+[data-dashboard-theme="dark"] .premium-shell main :is([class^="bg-[color-mix(in_srgb,var(--clinic-primary)"], [class*=" bg-[color-mix(in_srgb,var(--clinic-primary)"]) {
+  background-color: color-mix(in srgb, var(--clinic-primary) 22%, #17191c) !important;
+}

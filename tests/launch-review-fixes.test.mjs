@@ -58,10 +58,10 @@ test("sair encerra só o aparelho atual, e trocar a senha encerra todos", async 
 });
 
 test("exclusões sem volta pedem confirmação", async () => {
-  const cases = [["agenda/page.js", "deleteAgendamentoAction"], ["clientes/page.js", "deleteClienteAction"], ["clientes/[id]/page.js", "deleteClienteFotoAction"], ["produtos/page.js", "deleteProdutoAction"], ["pedidos/page.js", "requestStoreOrderRefundAction"]];
+  const cases = [["agenda/page.js", "deleteAgendamentoAction"], ["clientes/page.js", "deleteClienteAction"], ["clientes/[id]/page.js", "deleteClienteFotoAction"], ["produtos/page.js", "deleteProdutoAction"], ["pedidos/page.js", "requestStoreOrderRefundAction"], ["bi/page.js", "deleteBIGoalAction"]];
   for (const [page, action] of cases) {
     const content = await source(`app/dashboard/${page}`);
-    assert.ok(new RegExp(`<ConfirmActionForm message=\\{.+\\} action=\\{${action}\\}`).test(content), action);
+    assert.ok(new RegExp(`<ConfirmActionForm message=.+ action=\\{${action}\\}`).test(content), action);
     assert.ok(!content.includes(`<form action={${action}}`), action);
   }
 });

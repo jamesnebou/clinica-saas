@@ -12,6 +12,13 @@ import { calculateCrmMetrics, CRM_ACTIVITY_TYPES, CRM_ORIGINS, CRM_TEMPERATURES,
 const money = (value) => Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const ClinicTimeZoneContext = createContext("America/Bahia");
 
+function readableTextOn(color) {
+  const hex = /^#?([0-9a-f]{6})$/i.exec(color || "")?.[1];
+  if (!hex) return "#ffffff";
+  const [red, green, blue] = [0, 2, 4].map((start) => parseInt(hex.slice(start, start + 2), 16));
+  return red * 0.299 + green * 0.587 + blue * 0.114 > 125 ? "#111827" : "#ffffff";
+}
+
 function useClinicDateTime() {
   const timeZone = useContext(ClinicTimeZoneContext);
   return (value) => value ? new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone }) : "-";
@@ -93,7 +100,7 @@ function StageColumn({ stage, items, members, onOpen, isDragTarget = false }) {
   const highlighted = isOver || isDragTarget;
   return <section ref={setNodeRef} className={`min-h-[360px] w-[310px] shrink-0 rounded-lg border bg-neutral-50/85 p-3 transition ${highlighted ? "border-[var(--clinic-primary)] shadow-[0_0_0_3px_color-mix(in_srgb,var(--clinic-primary)_14%,transparent)]" : "border-neutral-200"}`}>
     <header className="mb-3 border-b border-neutral-200 pb-3">
-      <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-black">{stage.nome}</h3><span className="rounded-full px-2.5 py-1 text-xs font-black text-white" style={{ backgroundColor: stage.cor }}>{items.length}</span></div>
+      <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-black">{stage.nome}</h3><span className="rounded-full px-2.5 py-1 text-xs font-black" style={{ backgroundColor: stage.cor, color: readableTextOn(stage.cor) }}>{items.length}</span></div>
       <div className="mt-2 flex justify-between text-[11px] text-neutral-500"><span>{money(value)}</span><span>{Number(stage.probabilidade)}% prob.</span></div>
     </header>
     <div className="min-h-28 space-y-2">{items.length ? items.map((item) => <OpportunityCard key={item.id} item={item} stage={stage} owner={members.find((member) => member.user_id === item.responsavel_id)} onOpen={onOpen} />) : <p className="rounded-lg border border-dashed border-neutral-300 px-3 py-5 text-center text-xs text-neutral-500">Arraste uma oportunidade para esta etapa.</p>}</div>

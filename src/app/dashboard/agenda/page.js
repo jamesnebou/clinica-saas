@@ -280,7 +280,7 @@ export default async function AgendaPage({ searchParams }) {
 
         <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
           <div className="flex items-center gap-2"><CalendarRange size={18} className="text-[var(--clinic-primary)]" /><h2 className="text-sm font-bold uppercase tracking-[0.16em] text-neutral-700">Visão semanal</h2></div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-7">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
             {weekDays.map((day) => {
               const items = agendamentosSemana.filter((item) => dateKeyInTimeZone(new Date(item.inicio), timeZone) === day);
               const total = items.filter((item) => !["cancelado", "faltou"].includes(item.status)).reduce((acc, item) => acc + Number(item.valor || 0), 0);
