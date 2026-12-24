@@ -121,6 +121,33 @@ test("production Beta fails closed unless flag, user and clinic IDs all match", 
   }
 });
 
+test("liberação geral abre a IA só para dona e administrador, sem a demonstração", () => {
+  const keys = ["VERCEL_ENV", "NEXAWI_AI_RELEASED", "NEXAWI_AI_BETA_ENABLED", "DEMO_EMAIL"];
+  const original = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  const make = (papel = "owner", status = "ativa", email = "dona@example.com") => ({
+    user: { id: "u", email }, activeClinic: { id: "c", status, plan_entitlements_mode: "catalog_v1" },
+    memberships: [{ clinica_id: "c", user_id: "u", papel, ativo: true }],
+  });
+  try {
+    process.env.VERCEL_ENV = "production";
+    delete process.env.NEXAWI_AI_BETA_ENABLED;
+    delete process.env.DEMO_EMAIL;
+    for (const value of [undefined, "", "false", "1"]) {
+      if (value === undefined) delete process.env.NEXAWI_AI_RELEASED; else process.env.NEXAWI_AI_RELEASED = value;
+      assert.equal(canUseClinicAi(make()), false);
+    }
+    process.env.NEXAWI_AI_RELEASED = "true";
+    assert.equal(canUseClinicAi(make()), true);
+    assert.equal(canUseClinicAi(make("admin", "trial")), true);
+    assert.equal(canUseClinicAi(make("recepcao")), false);
+    assert.equal(canUseClinicAi(make("owner", "suspensa")), false);
+    assert.equal(canUseClinicAi(make("owner", "ativa", "demo@nexawi.com.br")), false);
+    assert.equal(canUseClinicAi({ ...make(), memberships: [] }), false);
+  } finally {
+    for (const key of keys) if (original[key] === undefined) delete process.env[key]; else process.env[key] = original[key];
+  }
+});
+
 test("Model payload uses a strict numeric allowlist and excludes future snapshot fields", () => {
   const snapshot = sampleSnapshot();
   snapshot.patientName = "Pessoa Ficticia";
