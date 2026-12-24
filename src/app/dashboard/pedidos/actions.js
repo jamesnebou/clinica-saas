@@ -1,5 +1,6 @@
 "use server";
 
+import { clinicTimeZone, dateFromClinicLocal } from "@/lib/clinic/schedule";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireClinic } from "@/lib/auth/session";
@@ -108,7 +109,7 @@ export async function requestStoreOrderRefundAction(formData) {
 }
 
 export async function createStoreCouponAction(formData) {
-  const { clinicId } = await getContext(true);
+  const { clinicId, clinic } = await getContext(true);
   const codigo = text(formData, "codigo", 60).toUpperCase().replace(/[^A-Z0-9_-]/g, "");
   const tipo = text(formData, "tipo", 20);
   if (!codigo || !["percentual", "fixo"].includes(tipo)) redirectMessage("erro", "Informe um cupom válido.");
@@ -121,8 +122,8 @@ export async function createStoreCouponAction(formData) {
     pedido_minimo: Math.max(0, numberValue(formData, "pedido_minimo")),
     desconto_maximo: numberValue(formData, "desconto_maximo") > 0 ? numberValue(formData, "desconto_maximo") : null,
     limite_usos: numberValue(formData, "limite_usos") > 0 ? Math.floor(numberValue(formData, "limite_usos")) : null,
-    inicia_em: text(formData, "inicia_em") ? new Date(text(formData, "inicia_em")).toISOString() : null,
-    termina_em: text(formData, "termina_em") ? new Date(text(formData, "termina_em")).toISOString() : null,
+    inicia_em: dateFromClinicLocal(text(formData, "inicia_em"), clinicTimeZone(clinic))?.toISOString() || null,
+    termina_em: dateFromClinicLocal(text(formData, "termina_em"), clinicTimeZone(clinic))?.toISOString() || null,
     ativo: true,
   });
   if (error) redirectMessage("erro", error.message);

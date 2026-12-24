@@ -57,7 +57,7 @@ export default async function UsuariosPage({ searchParams }) {
           {params?.erro && params?.erro !== "limite" ? <Notice type="warning">{params?.mensagem || "Não foi possível concluir esta ação."}</Notice> : null}
         </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[420px_1fr]">
+        <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
           <Card>
             <SectionTitle icon={UserPlus} title="Convidar usuário" description={`Usuários ativos: ${usage.usuarios}/${plan.limite_usuarios}. Restam ${remaining} no plano ${plan.nome}. O convite é enviado por e-mail.`} />
             <form action={inviteClinicUserAction} className="mt-4 space-y-4">
@@ -78,7 +78,7 @@ export default async function UsuariosPage({ searchParams }) {
               ) : usuarios.map((usuario) => (
                 <form key={usuario.id} action={updateClinicUserAction} className="rounded-lg border border-neutral-200 p-4">
                   <input type="hidden" name="id" value={usuario.id} />
-                  <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr_160px_130px] xl:items-end">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <Field label="Nome" name="nome" defaultValue={usuario.nome || ""} />
                     <div>
                       <p className="text-sm font-medium text-neutral-700">E-mail</p>

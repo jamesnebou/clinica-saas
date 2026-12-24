@@ -1,3 +1,4 @@
+import { clinicTimeZone } from "@/lib/clinic/schedule";
 import { PageHeader, SubmitButton } from "@/components/app-shell/ui";
 import { requireClinicCapability } from "@/lib/auth/session";
 import { listFinanceRows, money } from "@/lib/finance/service";
@@ -25,7 +26,7 @@ export default async function ConciliacaoPage({ searchParams }) {
         { key: "provider", label: "Provedor" },
         { key: "provider_reference", label: "Referência" },
         { key: "valor_provider", label: "Valor", render: (row) => money(row.valor_provider) },
-        { key: "data_provider", label: "Data", render: (row) => row.data_provider ? new Date(row.data_provider).toLocaleDateString("pt-BR") : "-" },
+        { key: "data_provider", label: "Data", render: (row) => row.data_provider ? new Date(row.data_provider).toLocaleDateString("pt-BR", { timeZone: clinicTimeZone(activeClinic) }) : "-" },
         { key: "status", label: "Status", render: (row) => <StatusPill status={row.status} /> },
         { key: "acao", label: "Ação", render: (row) => {
           if (row.status === "conciliado") return "Conferido";

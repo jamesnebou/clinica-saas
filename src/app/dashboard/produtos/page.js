@@ -1,3 +1,4 @@
+import { ActionButton, ConfirmActionForm } from "@/components/app-shell/form-buttons";
 import { PackageOpen, ShoppingBag, Store } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireClinicSection } from "@/lib/auth/session";
@@ -98,9 +99,9 @@ export default async function ProdutosPage({ searchParams }) {
           {podeConfigurarLojinha ? (
             <form action={toggleLojinhaAction}>
               <input type="hidden" name="ativa" value={lojinhaAtiva ? "false" : "true"} />
-              <button type="submit" className={`inline-flex h-11 items-center justify-center rounded-lg px-5 text-sm font-black transition ${lojinhaAtiva ? "border border-red-200 bg-white text-red-700 hover:bg-red-50" : "bg-[var(--clinic-primary)] text-white hover:brightness-105"}`}>
+              <ActionButton type="submit" className={`inline-flex h-11 items-center justify-center rounded-lg px-5 text-sm font-black transition ${lojinhaAtiva ? "border border-red-200 bg-white text-red-700 hover:bg-red-50" : "bg-[var(--clinic-primary)] text-white hover:brightness-105"}`}>
                 {lojinhaAtiva ? "Desativar lojinha" : "Ativar lojinha"}
-              </button>
+              </ActionButton>
             </form>
           ) : (
             <span className="text-xs font-semibold text-neutral-500">Somente proprietário ou administrador pode alterar.</span>
@@ -164,12 +165,12 @@ export default async function ProdutosPage({ searchParams }) {
               </div>
               <Field label="Categoria" name="categoria" placeholder="Modeladores, barba, acessórios..." />
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Custo" name="custo" type="number" defaultValue="0" />
-                <Field label="Preço de venda" name="preco" type="number" defaultValue="0" />
+                <Field label="Custo" name="custo" type="number" min="0" step="0.01" defaultValue="0" />
+                <Field label="Preço de venda" name="preco" type="number" min="0" step="0.01" defaultValue="0" />
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Estoque" name="estoque_atual" type="number" defaultValue="0" />
-                <Field label="Mínimo" name="estoque_minimo" type="number" defaultValue="0" />
+                <Field label="Estoque" name="estoque_atual" type="number" min="0" step="0.001" defaultValue="0" />
+                <Field label="Mínimo" name="estoque_minimo" type="number" min="0" step="0.001" defaultValue="0" />
                 <Field label="Unidade" name="unidade" defaultValue="un" />
               </div>
               <ProductImageUpload />
@@ -226,13 +227,13 @@ export default async function ProdutosPage({ searchParams }) {
                         <input type="hidden" name="id" value={item.id} />
                         <input type="hidden" name="campo" value="publicado_site" />
                         <input type="hidden" name="valor" value={item.publicado_site ? "false" : "true"} />
-                        <button className="h-9 rounded-lg border border-neutral-200 px-3 text-xs font-bold text-neutral-700" type="submit">{item.publicado_site ? "Ocultar do site" : "Publicar no site"}</button>
+                        <ActionButton className="h-9 rounded-lg border border-neutral-200 px-3 text-xs font-bold text-neutral-700" type="submit">{item.publicado_site ? "Ocultar do site" : "Publicar no site"}</ActionButton>
                       </form>
                       <form action={toggleProdutoAction}>
                         <input type="hidden" name="id" value={item.id} />
                         <input type="hidden" name="campo" value="ativo" />
                         <input type="hidden" name="valor" value={item.ativo ? "false" : "true"} />
-                        <button className="h-9 rounded-lg border border-neutral-200 px-3 text-xs font-bold text-neutral-700" type="submit">{item.ativo ? "Desativar" : "Ativar"}</button>
+                        <ActionButton className="h-9 rounded-lg border border-neutral-200 px-3 text-xs font-bold text-neutral-700" type="submit">{item.ativo ? "Desativar" : "Ativar"}</ActionButton>
                       </form>
                     </div>
 
@@ -247,12 +248,12 @@ export default async function ProdutosPage({ searchParams }) {
                         </div>
                         <Field label="Categoria" name="categoria" defaultValue={item.categoria || ""} />
                         <div className="grid gap-4 sm:grid-cols-2">
-                          <Field label="Custo" name="custo" type="number" defaultValue={String(item.custo || 0)} />
-                          <Field label="Preço" name="preco" type="number" defaultValue={String(item.preco || 0)} />
+                          <Field label="Custo" name="custo" type="number" min="0" step="0.01" defaultValue={String(item.custo || 0)} />
+                          <Field label="Preço" name="preco" type="number" min="0" step="0.01" defaultValue={String(item.preco || 0)} />
                         </div>
                         <div className="grid gap-4 sm:grid-cols-3">
-                          <Field label="Estoque" name="estoque_atual" type="number" defaultValue={String(item.estoque_atual || 0)} />
-                          <Field label="Mínimo" name="estoque_minimo" type="number" defaultValue={String(item.estoque_minimo || 0)} />
+                          <Field label="Estoque" name="estoque_atual" type="number" min="0" step="0.001" defaultValue={String(item.estoque_atual || 0)} />
+                          <Field label="Mínimo" name="estoque_minimo" type="number" min="0" step="0.001" defaultValue={String(item.estoque_minimo || 0)} />
                           <Field label="Unidade" name="unidade" defaultValue={item.unidade || "un"} />
                         </div>
                         <ProductImageUpload currentImage={item.imagem_url || ""} />
@@ -265,10 +266,10 @@ export default async function ProdutosPage({ searchParams }) {
                           <SubmitButton>Salvar produto</SubmitButton>
                         </div>
                       </form>
-                      <form action={deleteProdutoAction} className="mt-3">
+                      <ConfirmActionForm message={`Excluir o produto "${item.nome}"? Esta ação não pode ser desfeita.`} action={deleteProdutoAction} className="mt-3">
                         <input type="hidden" name="id" value={item.id} />
-                        <button type="submit" className="h-9 rounded-lg border border-red-200 px-3 text-xs font-bold text-red-700">Excluir produto</button>
-                      </form>
+                        <ActionButton type="submit" className="h-9 rounded-lg border border-red-200 px-3 text-xs font-bold text-red-700">Excluir produto</ActionButton>
+                      </ConfirmActionForm>
                     </details>
                   </article>
                 );

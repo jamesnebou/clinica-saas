@@ -1,3 +1,4 @@
+import { clinicTimeZone } from "@/lib/clinic/schedule";
 import { PageHeader } from "@/components/app-shell/ui";
 import { requireClinicCapability } from "@/lib/auth/session";
 import { getFinanceCashFlow, money, monthPeriod } from "@/lib/finance/service";
@@ -7,7 +8,7 @@ export const metadata = { title: "Fluxo de caixa | Financeiro 2.0" };
 
 export default async function FluxoPage({ searchParams }) {
   const { activeClinic } = await requireClinicCapability("financeiro", "financeiro_avancado", { redirectOnDenied: true });
-  const period = monthPeriod((await searchParams)?.month);
+  const period = monthPeriod((await searchParams)?.month, clinicTimeZone(activeClinic));
   const result = await getFinanceCashFlow(activeClinic.id, period);
   const summary = result.summary || {};
   const realizedBalance = Number(summary.realizedEntries || 0) - Number(summary.realizedExits || 0);

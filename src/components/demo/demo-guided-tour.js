@@ -34,10 +34,8 @@ export function DemoGuidedTour() {
   const current = steps[step];
   const Icon = current.icon;
 
-  function close(completed = false) {
-    if (completed) {
-      try { window.localStorage.setItem("nexawi_demo_tour_complete", "1"); } catch {}
-    }
+  function close() {
+    try { window.localStorage.setItem("nexawi_demo_tour_complete", "1"); } catch {}
     setOpen(false);
   }
 
@@ -46,7 +44,7 @@ export function DemoGuidedTour() {
     if (current.href.startsWith("/c/")) window.open(current.href, "_blank", "noopener,noreferrer");
     else router.push(current.href);
 
-    if (step === steps.length - 1) close(true);
+    if (step === steps.length - 1) close();
     else setStep((value) => value + 1);
   }
 

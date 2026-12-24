@@ -1,15 +1,17 @@
+import { dateKeyInTimeZone } from "@/lib/clinic/schedule";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireClinicCapability } from "@/lib/auth/session";
 
+const TIMESTAMP_COLUMNS = new Set(["data_movimento", "pago_em"]);
 const MISSING_CODES = new Set(["42P01", "42883", "PGRST202", "PGRST205"]);
 
 export function isFinanceSchemaMissing(error) {
   return Boolean(error && (MISSING_CODES.has(error.code) || /finance_|schema cache/i.test(error.message || "")));
 }
 
-export function monthPeriod(month) {
-  const safe = /^\d{4}-\d{2}$/.test(month || "") ? month : new Date().toISOString().slice(0, 7);
+export function monthPeriod(month, timeZone) {
+  const safe = /^2\d{3}-(0[1-9]|1[0-2])$/.test(month || "") ? month : dateKeyInTimeZone(new Date(), timeZone).slice(0, 7);
   const start = `${safe}-01`;
   const date = new Date(`${start}T12:00:00Z`);
   date.setUTCMonth(date.getUTCMonth() + 1);
@@ -100,7 +102,8 @@ export async function listFinanceRows(table, clinicId, { start, end, dateColumn,
   const supabase = await createClient();
   let query = supabase.from(table).select("*").eq("clinica_id", clinicId).limit(limit);
   if (start && dateColumn) query = query.gte(dateColumn, start);
-  if (end && dateColumn) query = query.lte(dateColumn, end);
+  // Nas colunas com horário, a data sozinha vale meia-noite e deixaria o último dia de fora.
+  if (end && dateColumn) query = query.lte(dateColumn, TIMESTAMP_COLUMNS.has(dateColumn) ? `${end}T23:59:59.999` : end);
   if (status) query = query.eq("status", status);
   const { data, error } = await query.order(dateColumn || "created_at", { ascending: false });
   if (isFinanceSchemaMissing(error)) return { available: false, rows: [] };

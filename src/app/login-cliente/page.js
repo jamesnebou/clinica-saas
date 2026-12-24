@@ -55,7 +55,7 @@ export default async function LoginClientePage({ searchParams }) {
         </Link>
       </section>
 
-      <section className="flex min-h-screen items-center justify-center px-5 py-10 sm:px-8">
+      <section className="flex min-h-screen min-w-0 items-center justify-center px-5 py-10 sm:px-8">
         <div className="w-full max-w-md">
           <div className="mb-8 flex items-center justify-between lg:hidden">
             <Link href="/" className="flex items-center gap-2 text-[#ed7009]">
@@ -83,7 +83,7 @@ export default async function LoginClientePage({ searchParams }) {
                 Entre com a conta demo abaixo. Os dados são restaurados automaticamente para cada demonstração.
               </p>
               <div className="mt-3 rounded-md bg-white px-3 py-2 font-semibold">
-                <p>E-mail: {DEMO_EMAIL}</p>
+                <p className="[overflow-wrap:anywhere]">E-mail: {DEMO_EMAIL}</p>
                 <p>Senha: {DEMO_PASSWORD}</p>
               </div>
             </div>

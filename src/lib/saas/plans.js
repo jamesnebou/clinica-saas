@@ -163,8 +163,8 @@ export function getClinicBillingState(clinic) {
 
   if (status === "trial") {
     return { blocked: false, level: "info", title: "Clínica em trial", message: assinaturaStatus === "pendente"
-      ? `Assinatura aguardando pagamento. O teste continua válido até ${trialEndsAt.toLocaleDateString("pt-BR")}.`
-      : `Teste válido até ${trialEndsAt.toLocaleDateString("pt-BR")}.` };
+      ? `Assinatura aguardando pagamento. O teste continua válido até ${trialEndsAt.toLocaleDateString("pt-BR", { timeZone: "America/Bahia" })}.`
+      : `Teste válido até ${trialEndsAt.toLocaleDateString("pt-BR", { timeZone: "America/Bahia" })}.` };
   }
 
   if (["cancelada", "atrasada"].includes(assinaturaStatus)) {

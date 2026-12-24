@@ -1,3 +1,4 @@
+import { todayInClinic } from "@/lib/clinic/schedule";
 import { Field, PageHeader, SelectField, SubmitButton } from "@/components/app-shell/ui";
 import { requireClinicCapability } from "@/lib/auth/session";
 import { getFinanceSettings, money } from "@/lib/finance/service";
@@ -13,8 +14,6 @@ import {
 } from "../actions";
 import { FinancePage, FinanceTable, SchemaNotice, StatusPill } from "../shared";
 
-const today = new Date().toISOString().slice(0, 10);
-
 function Panel({ title, description, children }) {
   return (
     <section className="premium-panel min-w-0 rounded-lg p-5">
@@ -27,6 +26,7 @@ function Panel({ title, description, children }) {
 
 export default async function ConfigPage() {
   const { activeClinic } = await requireClinicCapability("financeiro", "financeiro_avancado", { redirectOnDenied: true });
+  const today = todayInClinic(activeClinic);
   const finance = await getFinanceSettings(activeClinic.id);
 
   if (!finance.available) {

@@ -1,4 +1,5 @@
-﻿import Link from "next/link";
+﻿import { ActionButton, ConfirmActionForm } from "@/components/app-shell/form-buttons";
+import Link from "next/link";
 import { AlertTriangle, CalendarRange, CheckCircle2, Clock, MessageCircle, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireClinicSection } from "@/lib/auth/session";
@@ -8,6 +9,7 @@ import {
   clinicTimeZone,
   dateKeyInTimeZone,
   utcRangeForClinicDate,
+  validDateKey,
   weekdayFromDateKey,
 } from "@/lib/clinic/schedule";
 import { EmptyClinicState, EmptyState, Field, PageHeader, SubmitButton, TextArea } from "@/components/app-shell/ui";
@@ -159,11 +161,9 @@ export default async function AgendaPage({ searchParams }) {
 
   const timeZone = clinicTimeZone(activeClinic);
   const requestedDate = String(params?.date || "");
-  const selectedDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
-    ? requestedDate
-    : dateKeyInTimeZone(new Date(), timeZone);
+  const selectedDate = validDateKey(requestedDate) || dateKeyInTimeZone(new Date(), timeZone);
   const requestedEnd = String(params?.ate || "");
-  const periodEnd = /^\d{4}-\d{2}-\d{2}$/.test(requestedEnd) && !Number.isNaN(Date.parse(requestedEnd)) && requestedEnd > selectedDate
+  const periodEnd = validDateKey(requestedEnd) && requestedEnd > selectedDate
     ? [requestedEnd, addDays(selectedDate, MAX_PERIOD_DAYS - 1)].sort()[0]
     : "";
   const periodDays = periodEnd ? daysBetween(selectedDate, periodEnd) + 1 : 1;
@@ -295,7 +295,7 @@ export default async function AgendaPage({ searchParams }) {
           </div>
         </section>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[420px_1fr]">
+        <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
           <form key={`${selectedClient}:${selectedOpportunity}:${params?.procedimento_id || ""}`} action={createAgendamentoAction} className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
             {selectedOpportunity ? <input type="hidden" name="crm_oportunidade_id" value={selectedOpportunity} /> : null}
             <input type="hidden" name="agenda_date" value={selectedDate} />
@@ -348,7 +348,7 @@ export default async function AgendaPage({ searchParams }) {
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {whats ? <a className="inline-flex h-9 items-center gap-2 rounded-lg border border-[color-mix(in_srgb,var(--clinic-primary)_24%,#e5e5e5)] px-3 text-sm font-semibold text-[var(--clinic-primary)]" href={whats} target="_blank" rel="noreferrer"><MessageCircle size={15} /> WhatsApp</a> : null}
-                        <form action={updateAgendamentoStatusAction} className="flex gap-2">
+                        <form action={updateAgendamentoStatusAction} className="flex max-w-full flex-wrap gap-2">
                           <input type="hidden" name="id" value={item.id} />
                           <input type="hidden" name="agenda_date" value={selectedDate} />
                           <input type="hidden" name="agenda_ate" value={periodEnd} />
@@ -356,7 +356,7 @@ export default async function AgendaPage({ searchParams }) {
                           <select name="status" defaultValue={item.status} className="h-9 rounded-lg border border-neutral-200 bg-white px-2 text-sm">
                             {Object.entries(statusConfig).map(([value, config]) => <option key={value} value={value}>{config.label}</option>)}
                           </select>
-                          <button type="submit" className="h-9 rounded-lg border border-neutral-200 px-3 text-sm font-semibold">Salvar</button>
+                          <ActionButton type="submit" className="h-9 rounded-lg border border-neutral-200 px-3 text-sm font-semibold">Salvar</ActionButton>
                         </form>
                       </div>
                     </div>
@@ -368,12 +368,12 @@ export default async function AgendaPage({ searchParams }) {
                         <input type="hidden" name="agenda_date" value={selectedDate} />
                         <input type="hidden" name="agenda_ate" value={periodEnd} />
                         <input type="hidden" name="profissional_filtro" value={selectedProfessional} />
-                        <div className="grid gap-4 md:grid-cols-3">
+                        <div className="grid gap-4 lg:grid-cols-3">
                           <SelectField label={terminology.cliente} name="cliente_id" defaultValue={item.cliente_id} required><option value="">Selecione</option>{clientes.map((cliente) => <option key={cliente.id} value={cliente.id}>{cliente.nome}</option>)}</SelectField>
                           <SelectField label={terminology.profissional} name="profissional_id" defaultValue={item.profissional_id} required><option value="">Selecione</option>{profissionais.map((profissional) => <option key={profissional.id} value={profissional.id}>{profissional.nome}</option>)}</SelectField>
                           <SelectField label={terminology.procedimento} name="procedimento_id" defaultValue={item.procedimento_id} required><option value="">Selecione</option>{procedimentos.map((procedimento) => <option key={procedimento.id} value={procedimento.id}>{procedimento.nome}</option>)}</SelectField>
                         </div>
-                        <div className="grid gap-4 md:grid-cols-4">
+                        <div className="grid gap-4 md:grid-cols-2">
                           <Field label="Início" name="inicio" type="datetime-local" defaultValue={toDatetimeLocal(item.inicio, timeZone)} required />
                           <Field label="Fim" name="fim" type="datetime-local" defaultValue={toDatetimeLocal(item.fim, timeZone)} />
                           <Field label="Valor" name="valor" type="number" step="0.01" defaultValue={String(item.valor || 0)} />
@@ -384,13 +384,13 @@ export default async function AgendaPage({ searchParams }) {
                           <SubmitButton>Salvar edição</SubmitButton>
                         </div>
                       </form>
-                      <form action={deleteAgendamentoAction} className="mt-3">
+                      <ConfirmActionForm message={`Excluir o agendamento de "${item.clientes?.nome || terminology.cliente}"? Esta ação não pode ser desfeita. Para manter o histórico, mude o status para Cancelado.`} action={deleteAgendamentoAction} className="mt-3">
                         <input type="hidden" name="id" value={item.id} />
                         <input type="hidden" name="agenda_date" value={selectedDate} />
                         <input type="hidden" name="agenda_ate" value={periodEnd} />
                         <input type="hidden" name="profissional_filtro" value={selectedProfessional} />
-                        <button type="submit" className="h-10 rounded-lg border border-red-200 px-4 text-sm font-semibold text-red-700">Excluir agendamento</button>
-                      </form>
+                        <ActionButton type="submit" className="h-10 rounded-lg border border-red-200 px-4 text-sm font-semibold text-red-700">Excluir agendamento</ActionButton>
+                      </ConfirmActionForm>
                     </details>
                   </article>
                 );

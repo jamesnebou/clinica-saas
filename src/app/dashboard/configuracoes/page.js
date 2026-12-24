@@ -1,3 +1,4 @@
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import { Clock, CreditCard, Mail, MessageCircle, Palette, Settings, ShieldCheck, UsersRound } from "lucide-react";
 import { requireClinicSection, resolveClinicPlanEntitlements } from "@/lib/auth/session";
 import { clinicHasEntitlement, entitlementUpgradeMessage } from "@/lib/saas/plan-entitlements.mjs";
@@ -243,13 +244,13 @@ export default async function ConfiguracoesPage({ searchParams }) {
                 <Field label="Confirmar nova senha" name="usuario_senha_confirmacao" type="password" placeholder="Repita a nova senha" />
               </div>
               <div className="mt-4 flex justify-end">
-                <button
+                <ActionButton
                   type="submit"
                   formAction={updateClinicAccountAction}
                   className="h-10 rounded-lg border border-[color-mix(in_srgb,var(--clinic-primary)_24%,#d4d4d4)] bg-white px-4 text-sm font-bold text-[var(--clinic-primary)] shadow-sm transition hover:bg-[color-mix(in_srgb,var(--clinic-accent)_8%,white)]"
                 >
                   Atualizar dados de acesso
-                </button>
+                </ActionButton>
               </div>
             </div>
           </section>
@@ -582,10 +583,10 @@ export default async function ConfiguracoesPage({ searchParams }) {
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-3">
-                  <button type="submit" formAction={connectClinicInfinitePayAction} formNoValidate className="h-10 rounded-lg bg-[var(--clinic-primary)] px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-105">
+                  <ActionButton type="submit" formAction={connectClinicInfinitePayAction} formNoValidate className="h-10 rounded-lg bg-[var(--clinic-primary)] px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-105">
                     {infinitePayConnected ? paymentGateway === "infinitepay" ? "Salvar configuração" : "Usar InfinitePay como principal" : "Conectar InfinitePay"}
-                  </button>
-                  {infinitePayConnected ? <button type="submit" formAction={disconnectClinicInfinitePayAction} formNoValidate className="h-10 rounded-lg border border-red-200 bg-white px-4 text-sm font-bold text-red-700 hover:bg-red-50">Desconectar</button> : null}
+                  </ActionButton>
+                  {infinitePayConnected ? <ActionButton type="submit" formAction={disconnectClinicInfinitePayAction} formNoValidate className="h-10 rounded-lg border border-red-200 bg-white px-4 text-sm font-bold text-red-700 hover:bg-red-50">Desconectar</ActionButton> : null}
                 </div>
               </div>
               <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
@@ -598,7 +599,7 @@ export default async function ConfiguracoesPage({ searchParams }) {
                   <Field label="API Key da conta Asaas" name="asaas_api_key" type="password" placeholder={asaasConnected ? `Chave salva ••••${asaasConfig.key_last_four || ""}` : "Cole a API Key gerada no Asaas"} />
                 </div>
                 <div className="mt-4 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-xs leading-5 text-neutral-600">{asaasConfig.webhook_status === "active" ? <>Webhook automático ativo em <strong>{integration?.asaas_webhook_url}</strong>.</> : asaasConnected ? <>A chave está validada. Em localhost o webhook fica pendente; após publicar, clique novamente em conectar para ativá-lo automaticamente.</> : <>Gere uma API Key na conta Asaas da clínica. Não informe senha, login ou chave de outra empresa.</>}</div>
-                <div className="mt-4 flex flex-wrap gap-3"><button type="submit" formAction={connectClinicAsaasAction} formNoValidate className="h-10 rounded-lg bg-[var(--clinic-primary)] px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-105">{asaasConnected ? paymentGateway === "asaas" ? "Validar e reconectar" : "Usar Asaas como principal" : "Conectar conta Asaas"}</button>{asaasConnected ? <button type="submit" formAction={disconnectClinicAsaasAction} formNoValidate className="h-10 rounded-lg border border-red-200 bg-white px-4 text-sm font-bold text-red-700 hover:bg-red-50">Desconectar</button> : null}</div>
+                <div className="mt-4 flex flex-wrap gap-3"><ActionButton type="submit" formAction={connectClinicAsaasAction} formNoValidate className="h-10 rounded-lg bg-[var(--clinic-primary)] px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-105">{asaasConnected ? paymentGateway === "asaas" ? "Validar e reconectar" : "Usar Asaas como principal" : "Conectar conta Asaas"}</ActionButton>{asaasConnected ? <ActionButton type="submit" formAction={disconnectClinicAsaasAction} formNoValidate className="h-10 rounded-lg border border-red-200 bg-white px-4 text-sm font-bold text-red-700 hover:bg-red-50">Desconectar</ActionButton> : null}</div>
               </div>
 
               <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
@@ -616,14 +617,14 @@ export default async function ConfiguracoesPage({ searchParams }) {
                 </div>
                 <p className="mt-3 text-xs leading-5 text-neutral-500">As respostas do cliente serão direcionadas ao e-mail operacional da clínica. A chave Resend permanece protegida na NexaWi.</p>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <button
+                  <ActionButton
                     type="submit"
                     formAction={testClinicEmailIntegrationAction}
                     formNoValidate
                     className="h-10 rounded-lg border border-[color-mix(in_srgb,var(--clinic-primary)_24%,#d4d4d4)] bg-white px-4 text-sm font-bold text-[var(--clinic-primary)] shadow-sm transition hover:bg-[color-mix(in_srgb,var(--clinic-accent)_8%,white)]"
                   >
                     Enviar e-mail de teste
-                  </button>
+                  </ActionButton>
                   <span className="text-xs leading-5 text-neutral-500">Salve as configurações antes de testar.</span>
                 </div>
               </div>
@@ -641,13 +642,13 @@ export default async function ConfiguracoesPage({ searchParams }) {
                   <Field label="Client-Token Z-API" name="whatsapp_token" type="password" placeholder={integration?.whatsapp_token ? "Token salvo. Preencha apenas para trocar." : "Cole o Client-Token da Z-API"} />
                 </div>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <button
+                  <ActionButton
                     type="submit"
                     formAction={testClinicWhatsappIntegrationAction}
                     className="h-10 rounded-lg border border-[color-mix(in_srgb,var(--clinic-primary)_24%,#d4d4d4)] bg-white px-4 text-sm font-bold text-[var(--clinic-primary)] shadow-sm transition hover:bg-[color-mix(in_srgb,var(--clinic-accent)_8%,white)]"
                   >
                     Enviar teste de WhatsApp
-                  </button>
+                  </ActionButton>
                   <span className="text-xs leading-5 text-neutral-500">Salve as configurações antes de testar uma chave nova.</span>
                 </div>
               </div>
@@ -743,14 +744,14 @@ export default async function ConfiguracoesPage({ searchParams }) {
 
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                       <p className="text-xs text-neutral-500">{usuario.accepted_at ? "Acesso ativo no Auth." : "Vínculo criado, aguardando primeiro login."}</p>
-                      <button
+                      <ActionButton
                         form={formId}
                         formAction={updateClinicUserAction}
                         type="submit"
                         className="h-10 rounded-lg bg-[var(--clinic-primary)] px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-95"
                       >
                         Salvar acesso
-                      </button>
+                      </ActionButton>
                     </div>
                   </div>
                 );

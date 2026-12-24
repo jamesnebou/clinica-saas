@@ -1,3 +1,4 @@
+import { todayInClinic } from "@/lib/clinic/schedule";
 import { randomUUID } from "node:crypto";
 import { Field, PageHeader, SelectField, SubmitButton, TextArea } from "@/components/app-shell/ui";
 import { requireClinicCapability } from "@/lib/auth/session";
@@ -38,7 +39,7 @@ export default async function PacotesPage() {
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label="Sessões" name="quantidade_sessoes" type="number" defaultValue="5" />
-              <Field label="Valor" name="valor" type="number" defaultValue="0" />
+              <Field label="Valor" name="valor" type="number" min="0" step="0.01" defaultValue="0" />
               <Field label="Validade (dias)" name="validade_dias" type="number" defaultValue="90" />
             </div>
             <TextArea label="Descrição" name="descricao" />
@@ -52,9 +53,9 @@ export default async function PacotesPage() {
           <div className="mt-4 space-y-4">
             <SelectField label="Cliente" name="cliente_id" required><option value="">Selecione</option>{(clients.data || []).map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</SelectField>
             <SelectField label="Pacote" name="pacote_id" required><option value="">Selecione</option>{(packages.data || []).map((item) => <option key={item.id} value={item.id}>{item.nome} · {money(item.valor)}</option>)}</SelectField>
-            <Field label="Valor pago" name="valor_pago" type="number" defaultValue="0" />
+            <Field label="Valor pago" name="valor_pago" type="number" min="0" step="0.01" defaultValue="0" />
             <SelectField label="Forma" name="forma_pagamento"><option value="pix">Pix</option><option value="dinheiro">Dinheiro</option><option value="cartao">Cartão</option><option value="boleto">Boleto</option><option value="outro">Outro</option></SelectField>
-            <Field label="Data da compra" name="data_compra" type="date" defaultValue={new Date().toISOString().slice(0, 10)} />
+            <Field label="Data da compra" name="data_compra" type="date" defaultValue={todayInClinic(activeClinic)} />
             <TextArea label="Observações" name="observacoes" />
             <SubmitButton>Registrar venda</SubmitButton>
           </div>
@@ -72,7 +73,7 @@ export default async function PacotesPage() {
             <form action={recognizePackageSessionAction} className="flex min-w-52 items-end gap-2">
               <input type="hidden" name="cliente_pacote_id" value={item.id} />
               <input type="hidden" name="sessao" value={Number(item.sessoes_utilizadas || 0) + 1} />
-              <input aria-label="Data da competência" className="min-w-0 rounded-md border border-neutral-200 px-2 py-2 text-xs" name="competencia" type="date" defaultValue={new Date().toISOString().slice(0, 10)} />
+              <input aria-label="Data da competência" className="dashboard-field min-w-0 rounded-md border border-neutral-200 px-2 py-2 text-xs" name="competencia" type="date" defaultValue={todayInClinic(activeClinic)} />
               <SubmitButton>Usar sessão</SubmitButton>
             </form>
           ) : "Encerrado" },

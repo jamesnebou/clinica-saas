@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 
+import { clinicTimeZone, formatClinicMoment } from "@/lib/clinic/schedule";
 import { CheckCircle2, Clock3, CreditCard, MapPin, PackageCheck, RefreshCw, ShoppingBag, Truck } from "lucide-react";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
@@ -25,10 +26,6 @@ function money(value) {
   return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-function dateTime(value) {
-  return value ? new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "-";
-}
-
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   return { title: `Pedido | ${slug}`, robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -41,6 +38,8 @@ export default async function PublicOrderPage({ params }) {
   if (!rateLimit.allowed) notFound();
   const { data: clinic } = await supabaseAdmin.from("clinicas").select("id, nome, slug, telefone, endereco, cidade, estado, metadata").eq("slug", slug).maybeSingle();
   if (!clinic) notFound();
+  const timeZone = clinicTimeZone(clinic);
+  const dateTime = (value) => formatClinicMoment(value, timeZone);
 
   const { data: order, error } = await supabaseAdmin
     .from("pedidos_clinica")

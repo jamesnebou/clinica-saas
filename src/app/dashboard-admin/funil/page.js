@@ -1,3 +1,4 @@
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import { updateMarketingLeadStatusAction } from "@/app/admin/actions";
 import { KpiCard, PageHero, StatusPill, formatDate, formatMoney, getOverviewStats, loadDashboardAdminData, metricCards } from "../admin-core";
 
@@ -76,7 +77,7 @@ export default async function DashboardAdminFunilPage() {
                 <label className="text-xs font-bold text-neutral-600">Observações
                   <input name="observacoes" defaultValue={lead.observacoes || ""} placeholder="Próxima ação, objeção ou contexto" className="mt-1 h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm" />
                 </label>
-                <button className="h-11 rounded-xl bg-[#1c1c1c] px-5 text-sm font-black text-white">Salvar</button>
+                <ActionButton className="h-11 rounded-xl bg-[#1c1c1c] px-5 text-sm font-black text-white">Salvar</ActionButton>
               </form>
               <div className="mt-3 flex flex-wrap gap-3 text-xs text-neutral-500">
                 <span>{lead.profissionais_qtd} {lead.profissionais_qtd === 1 ? "profissional" : "profissionais"}</span>

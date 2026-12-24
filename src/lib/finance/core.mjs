@@ -3,6 +3,11 @@ const CASH_IN_TYPES = new Set(["entrada", "transferencia_entrada", "ajuste_entra
 const CASH_OUT_TYPES = new Set(["saida", "transferencia_saida", "ajuste_saida", "estorno"]);
 const TRANSFER_TYPES = new Set(["transferencia_entrada", "transferencia_saida"]);
 
+// Sem data informada, vale o dia no Brasil, e não o dia em UTC, que vira às 21h.
+function clinicToday() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bahia", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+
 export function toCents(value) {
   const number = Number(value || 0);
   if (!Number.isFinite(number)) throw new TypeError("Valor monetário inválido.");
@@ -27,7 +32,7 @@ export function openAmount(record) {
   return fromCents(Math.max(0, total - received));
 }
 
-export function receivableStatus(record, today = new Date().toISOString().slice(0, 10)) {
+export function receivableStatus(record, today = clinicToday()) {
   const current = String(record?.status || "aberto");
   if (["cancelado", "estornado", "renegociado"].includes(current)) return current;
   const open = toCents(openAmount(record));
@@ -37,7 +42,7 @@ export function receivableStatus(record, today = new Date().toISOString().slice(
   return "aberto";
 }
 
-export function agingBucket(dueDate, today = new Date().toISOString().slice(0, 10)) {
+export function agingBucket(dueDate, today = clinicToday()) {
   if (!dueDate || dueDate >= today) return "a_vencer";
   const due = new Date(`${dueDate}T12:00:00Z`);
   const reference = new Date(`${today}T12:00:00Z`);

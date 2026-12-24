@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import { deleteProcedimentoAction } from "../actions";
 
 export function EditProcedimentoButton({ targetId, nome }) {
@@ -25,7 +26,7 @@ export function DeleteProcedimentoButton({ id, nome }) {
       }}
     >
       <input type="hidden" name="id" value={id} />
-      <button type="submit" className="h-9 rounded-lg border border-red-200 px-3 text-sm font-semibold text-red-700">Excluir</button>
+      <ActionButton type="submit" className="h-9 rounded-lg border border-red-200 px-3 text-sm font-semibold text-red-700">Excluir</ActionButton>
     </form>
   );
 }

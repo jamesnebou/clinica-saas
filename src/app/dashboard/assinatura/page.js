@@ -1,3 +1,4 @@
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import { randomUUID } from "node:crypto";
 import { AlertTriangle, CheckCircle2, CreditCard, ReceiptText, ShieldCheck } from "lucide-react";
 import { Field, PageHeader, SubmitButton } from "@/components/app-shell/ui";
@@ -16,7 +17,7 @@ function formatMoney(value) {
 
 function formatDate(value) {
   if (!value) return "-";
-  return new Date(`${value}`.includes("T") ? value : `${value}T12:00:00`).toLocaleDateString("pt-BR");
+  return new Date(`${value}`.includes("T") ? value : `${value}T12:00:00`).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" });
 }
 
 function pct(used, limit) {
@@ -216,9 +217,9 @@ export default async function AssinaturaPage({ searchParams }) {
                       </SelectField>
                       <p className="mt-2 text-xs leading-5 text-neutral-500">Escolha a melhor forma para o seu pagamento.</p>
                     </div>
-                    <button disabled={buttonState.disabled} className="mt-4 h-10 w-full rounded-lg bg-neutral-950 px-4 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500" type="submit">
+                    <ActionButton disabled={buttonState.disabled} className="mt-4 h-10 w-full rounded-lg bg-neutral-950 px-4 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500" type="submit">
                       {buttonState.label}
-                    </button>
+                    </ActionButton>
                   </form>
                   );
                 })}
@@ -232,7 +233,7 @@ export default async function AssinaturaPage({ searchParams }) {
                 {assinaturaStatus === "ativa" ? (
                   <form action={pauseSubscriptionAction} className="mt-4">
                     <input type="hidden" name="operation_key" value={randomUUID()} />
-                    <button type="submit" className="h-10 w-full rounded-lg border border-amber-300 bg-amber-50 px-4 text-sm font-semibold text-amber-900 transition hover:bg-amber-100">Pausar cobrança</button>
+                    <ActionButton type="submit" className="h-10 w-full rounded-lg border border-amber-300 bg-amber-50 px-4 text-sm font-semibold text-amber-900 transition hover:bg-amber-100">Pausar cobrança</ActionButton>
                   </form>
                 ) : null}
                 <form action={cancelSubscriptionAction} className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
@@ -241,7 +242,7 @@ export default async function AssinaturaPage({ searchParams }) {
                     <input type="checkbox" name="confirmar_cancelamento" required className="mt-1" />
                     <span>Confirmo que desejo encerrar definitivamente esta assinatura. O Asaas removerá as cobranças pendentes ou vencidas pertencentes à recorrência.</span>
                   </label>
-                  <button type="submit" className="mt-3 h-10 w-full rounded-lg bg-red-700 px-4 text-sm font-semibold text-white transition hover:bg-red-800">Cancelar assinatura definitivamente</button>
+                  <ActionButton type="submit" className="mt-3 h-10 w-full rounded-lg bg-red-700 px-4 text-sm font-semibold text-white transition hover:bg-red-800">Cancelar assinatura definitivamente</ActionButton>
                 </form>
               </section>
             ) : null}

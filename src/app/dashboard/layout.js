@@ -1,3 +1,4 @@
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import { createHash } from "node:crypto";
 import { redirect } from "next/navigation";
 import { LogOut, Sparkles } from "lucide-react";
@@ -69,7 +70,7 @@ function safeColor(value, fallback) {
 
 function formatDate(value) {
   if (!value) return "-";
-  return new Date(`${value}`.includes("T") ? value : `${value}T12:00:00`).toLocaleDateString("pt-BR");
+  return new Date(`${value}`.includes("T") ? value : `${value}T12:00:00`).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" });
 }
 
 function isOpenChargeStatus(status) {
@@ -181,7 +182,7 @@ export default async function DashboardLayout({ children }) {
           <select name="clinic_id" defaultValue={activeClinic.id} aria-label="Clínica ativa" className="h-10 min-w-0 flex-1 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-semibold">
             {clinicOptions.map((clinic) => <option key={clinic.id} value={clinic.id}>{clinic.name}</option>)}
           </select>
-          <button type="submit" className="h-10 rounded-lg bg-neutral-950 px-3 text-sm font-bold text-white">Trocar</button>
+          <ActionButton type="submit" className="h-10 rounded-lg bg-neutral-950 px-3 text-sm font-bold text-white">Trocar</ActionButton>
         </form>
       ) : null}
 
@@ -206,9 +207,9 @@ export default async function DashboardLayout({ children }) {
           </div>
           <form action={signOutAction} className="md:hidden">
             <input type="hidden" name="next" value="/login-cliente" />
-            <button className="rounded-lg border border-neutral-200 p-2 text-neutral-600 transition hover:border-[var(--clinic-primary)] hover:text-[var(--clinic-primary)]" type="submit" title="Sair">
+            <ActionButton className="rounded-lg border border-neutral-200 p-2 text-neutral-600 transition hover:border-[var(--clinic-primary)] hover:text-[var(--clinic-primary)]" type="submit" title="Sair">
               <LogOut size={18} />
-            </button>
+            </ActionButton>
           </form>
         </div>
 
@@ -218,7 +219,7 @@ export default async function DashboardLayout({ children }) {
             <select id="desktop-active-clinic" name="clinic_id" defaultValue={activeClinic.id} className="h-10 min-w-0 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-semibold">
               {clinicOptions.map((clinic) => <option key={clinic.id} value={clinic.id}>{clinic.name}</option>)}
             </select>
-            <button type="submit" className="h-9 rounded-lg border border-neutral-200 bg-white text-sm font-bold text-neutral-700 hover:border-[var(--clinic-primary)] hover:text-[var(--clinic-primary)]">Trocar clínica</button>
+            <ActionButton type="submit" className="h-9 rounded-lg border border-neutral-200 bg-white text-sm font-bold text-neutral-700 hover:border-[var(--clinic-primary)] hover:text-[var(--clinic-primary)]">Trocar clínica</ActionButton>
           </form>
         ) : null}
 
@@ -226,10 +227,10 @@ export default async function DashboardLayout({ children }) {
 
         <form action={signOutAction} className="mt-3 hidden shrink-0 border-t border-neutral-200 pt-3 md:block">
           <input type="hidden" name="next" value="/login-cliente" />
-          <button className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-neutral-500 transition hover:bg-red-50 hover:text-red-700" type="submit">
+          <ActionButton className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-neutral-500 transition hover:bg-red-50 hover:text-red-700" type="submit">
             <LogOut size={17} />
             Sair
-          </button>
+          </ActionButton>
         </form>
       </aside>
       <section className="min-w-0">

@@ -1,4 +1,5 @@
-﻿import { createClient } from "@/lib/supabase/server";
+﻿import { ActionButton } from "@/components/app-shell/form-buttons";
+import { createClient } from "@/lib/supabase/server";
 import { requireClinicSection } from "@/lib/auth/session";
 import { EmptyClinicState, EmptyState, Field, PageHeader, SubmitButton, TextArea } from "@/components/app-shell/ui";
 import { createProcedimentoAction, toggleProcedimentoAction, updateProcedimentoAction } from "../actions";
@@ -38,7 +39,7 @@ export default async function ProcedimentosPage({ searchParams }) {
           </div>
         ) : null}
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[420px_1fr]">
+        <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
           <form action={createProcedimentoAction} className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold">Novo {procedimentoLower}</h2>
             <div className="mt-4 space-y-4">
@@ -52,7 +53,7 @@ export default async function ProcedimentosPage({ searchParams }) {
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Sinal fixo" name="sinal_valor" type="number" step="0.01" defaultValue="0" />
-                <Field label="Sinal (%)" name="sinal_percentual" type="number" defaultValue="0" />
+                <Field label="Sinal (%)" name="sinal_percentual" type="number" min="0" max="100" step="0.01" defaultValue="0" />
                 <Field label="Ordem no site" name="ordem_site" type="number" defaultValue="0" />
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -103,9 +104,9 @@ export default async function ProcedimentosPage({ searchParams }) {
                       <form action={toggleProcedimentoAction}>
                         <input type="hidden" name="id" value={item.id} />
                         <input type="hidden" name="ativo" value={item.ativo ? "false" : "true"} />
-                        <button type="submit" className="h-9 rounded-lg border border-neutral-200 px-3 text-sm font-semibold">
+                        <ActionButton type="submit" className="h-9 rounded-lg border border-neutral-200 px-3 text-sm font-semibold">
                           {item.ativo ? "Desativar" : "Ativar"}
-                        </button>
+                        </ActionButton>
                       </form>
                       <DeleteProcedimentoButton id={item.id} nome={item.nome} />
                     </div>
@@ -118,7 +119,7 @@ export default async function ProcedimentosPage({ searchParams }) {
                         <Field label="Nome" name="nome" defaultValue={item.nome || ""} required />
                         <Field label="Categoria" name="categoria" defaultValue={item.categoria || ""} placeholder={terminology.categoriaExemplos} />
                       </div>
-                      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                      <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
                         <Field label="Duração (min)" name="duracao_minutos" type="number" defaultValue={String(item.duracao_minutos || 60)} />
                         <Field label="Intervalo após (min)" name="intervalo_minutos" type="number" defaultValue={String(item.intervalo_minutos || 0)} />
                         <Field label="Preço normal" name="preco" type="number" step="0.01" defaultValue={String(item.preco || 0)} />
@@ -126,7 +127,7 @@ export default async function ProcedimentosPage({ searchParams }) {
                       </div>
                       <div className="grid gap-4 sm:grid-cols-2">
                         <Field label="Sinal fixo" name="sinal_valor" type="number" step="0.01" defaultValue={String(item.sinal_valor || 0)} />
-                        <Field label="Sinal (%)" name="sinal_percentual" type="number" defaultValue={String(item.sinal_percentual || 0)} />
+                        <Field label="Sinal (%)" name="sinal_percentual" type="number" min="0" max="100" step="0.01" defaultValue={String(item.sinal_percentual || 0)} />
                         <Field label="Ordem no site" name="ordem_site" type="number" defaultValue={String(item.ordem_site || 0)} />
                       </div>
                       <div className="grid gap-2 sm:grid-cols-2">

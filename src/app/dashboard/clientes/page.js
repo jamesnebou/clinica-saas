@@ -1,7 +1,8 @@
-﻿import Link from "next/link";
+﻿import { ActionButton, ConfirmActionForm } from "@/components/app-shell/form-buttons";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requireClinicSection } from "@/lib/auth/session";
-import { EmptyClinicState, EmptyState, Field, PageHeader, TextArea } from "@/components/app-shell/ui";
+import { EmptyClinicState, EmptyState, Field, Notice, PageHeader, TextArea } from "@/components/app-shell/ui";
 import { deleteClienteAction, updateClienteStatusAction } from "../actions";
 import { NewClientForm } from "./new-client-form";
 import { cleanClientSearch, matchesClientSearch } from "@/lib/clinic/client-search.mjs";
@@ -12,7 +13,8 @@ import { canAccessProntuario } from "@/lib/auth/permissions";
 export const metadata = { title: "Clientes | Clínica SaaS" };
 
 export default async function ClientesPage({ searchParams }) {
-  const search = cleanClientSearch((await searchParams)?.q);
+  const params = await searchParams;
+  const search = cleanClientSearch(params?.q);
   const { activeClinic, memberships } = await requireClinicSection("clientes");
 
   if (!activeClinic) {
@@ -39,7 +41,9 @@ export default async function ClientesPage({ searchParams }) {
   <section className="w-full min-w-0 max-w-[1480px] mx-auto">
         <PageHeader eyebrow={segment.name} title={`${terminology.clientes} e leads`} description={`Cadastro de ${clientesLower}, com consentimento LGPD e origem.`} />
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[420px_1fr]">
+        {params?.erro ? <div role="alert" className="mt-6"><Notice type="warning" title="Não foi possível concluir">{params.mensagem || "Confira os dados e tente novamente."}</Notice></div> : null}
+
+        <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
           <NewClientForm submitLabel={`Cadastrar ${clienteLower}`}>
             <h2 className="text-lg font-semibold">Novo {clienteLower}</h2>
             <div className="mt-4 space-y-4">
@@ -86,7 +90,7 @@ export default async function ClientesPage({ searchParams }) {
                       <Link href={`/dashboard/clientes/${cliente.id}`} className="inline-flex h-9 items-center rounded-lg border border-[color-mix(in_srgb,var(--clinic-primary)_24%,#e5e5e5)] px-3 text-sm font-semibold text-[var(--clinic-primary)]">
                         Abrir ficha
                       </Link>
-                      <form action={updateClienteStatusAction} className="flex gap-2">
+                      <form action={updateClienteStatusAction} className="flex max-w-full flex-wrap gap-2">
                         <input type="hidden" name="id" value={cliente.id} />
                         <select name="status" defaultValue={cliente.status} className="h-9 rounded-lg border border-neutral-200 bg-white px-2 text-sm">
                           <option value="lead">Lead</option>
@@ -94,12 +98,12 @@ export default async function ClientesPage({ searchParams }) {
                           <option value="inativo">Inativo</option>
                           <option value="bloqueado">Bloqueado</option>
                         </select>
-                        <button type="submit" className="h-9 rounded-lg border border-neutral-200 px-3 text-sm font-semibold">Salvar</button>
+                        <ActionButton type="submit" className="h-9 rounded-lg border border-neutral-200 px-3 text-sm font-semibold">Salvar</ActionButton>
                       </form>
-                      {canDeleteClient ? <form action={deleteClienteAction}>
+                      {canDeleteClient ? <ConfirmActionForm message={`Excluir o cadastro de "${cliente.nome}"? A ficha, a anamnese, as fotos e os termos também serão apagados. Esta ação não pode ser desfeita.`} action={deleteClienteAction}>
                         <input type="hidden" name="id" value={cliente.id} />
-                        <button type="submit" className="h-9 rounded-lg border border-red-200 px-3 text-sm font-semibold text-red-700">Excluir</button>
-                      </form> : null}
+                        <ActionButton type="submit" className="h-9 rounded-lg border border-red-200 px-3 text-sm font-semibold text-red-700">Excluir</ActionButton>
+                      </ConfirmActionForm> : null}
                     </div>
                   </div>
                 </article>

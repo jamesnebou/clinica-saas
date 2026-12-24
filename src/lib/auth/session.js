@@ -142,7 +142,7 @@ export async function requireInternalAdmin() {
 
   if (!isInternalAdminUser(user)) {
     const supabase = await createClient();
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     redirect("/login?erro=admin");
   }
 

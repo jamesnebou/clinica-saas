@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import { Download, LoaderCircle } from "lucide-react";
 
-export function CoexistenceImportPanel({ authorizedAt, requestStatuses = [], importedContacts = 0, importedMessages = 0, historyUnavailable = false, schemaReady = true }) {
+export function CoexistenceImportPanel({ authorizedAt, requestStatuses = [], importedContacts = 0, importedMessages = 0, historyUnavailable = false, schemaReady = true, timeZone }) {
   const [authorized, setAuthorized] = useState(false);
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -29,7 +29,7 @@ export function CoexistenceImportPanel({ authorizedAt, requestStatuses = [], imp
   return <section className="mt-6 border-t border-neutral-200 pt-6">
     <h3 className="text-lg font-bold">Importação opcional do WhatsApp Business App</h3>
     {authorizedAt ? <div className="mt-3 space-y-2 text-sm">
-      <p>Autorizada em {new Date(authorizedAt).toLocaleString("pt-BR")}. Contatos importados: {importedContacts}. Mensagens históricas: {importedMessages}.</p>
+      <p>Autorizada em {new Date(authorizedAt).toLocaleString("pt-BR", { timeZone, dateStyle: "short", timeStyle: "short" })}. Contatos importados: {importedContacts}. Mensagens históricas: {importedMessages}.</p>
       <p>{requestStatuses.includes("uncertain") || requestStatuses.includes("requested") ? "Solicitação sem confirmação final. Consulte o suporte antes de tentar novamente." : "Solicitação enviada à Meta. A entrega dos dados pode ser parcial."}</p>
       {historyUnavailable ? <p>A Meta informou que o histórico não foi compartilhado. Mensagens novas continuam ativas.</p> : null}
     </div> : <form onSubmit={submit} className="mt-3 max-w-3xl space-y-4 text-sm">

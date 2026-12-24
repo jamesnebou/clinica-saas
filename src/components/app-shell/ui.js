@@ -1,9 +1,11 @@
+export { SubmitButton } from "./form-buttons";
+
 export function EmptyClinicState() {
   return (
     <div className="premium-panel rounded-lg p-5 text-amber-900">
       <h2 className="text-lg font-semibold">Nenhuma clínica vinculada</h2>
       <p className="mt-2 text-sm leading-6">
-        Seu usuário está autenticado, mas ainda não foi vinculado a uma clínica. Crie uma clínica e um registro em usuarios_clinica no Supabase para liberar o painel.
+        Sua conta ainda não está ligada a uma clínica. Peça o convite para quem administra a clínica ou fale com o suporte.
       </p>
     </div>
   );
@@ -14,7 +16,7 @@ export function PageHeader({ eyebrow, title, description, action }) {
     <div className="relative flex flex-col gap-4 border-b border-neutral-200 pb-7 sm:flex-row sm:items-end sm:justify-between">
       <div className="absolute bottom-[-1px] left-0 h-px w-48 bg-[linear-gradient(90deg,var(--clinic-primary),var(--clinic-accent),transparent)]" />
       <div className="absolute bottom-[-2px] left-0 h-[3px] w-20 rounded-full bg-[var(--clinic-primary)] shadow-[0_0_24px_color-mix(in_srgb,var(--clinic-accent)_55%,transparent)]" />
-      <div>
+      <div className="min-w-0 break-words">
         <p className="text-xs font-bold uppercase tracking-[0.28em] text-[var(--clinic-primary)]">{eyebrow}</p>
         <h1 className="mt-2 max-w-4xl text-3xl font-black tracking-tight text-neutral-950 sm:text-4xl">{title}</h1>
         {description ? <p className="mt-3 max-w-3xl text-sm leading-6 text-neutral-600">{description}</p> : null}
@@ -44,15 +46,19 @@ export function SectionTitle({ icon: Icon, title, description }) {
   );
 }
 
-export function Field({ label, name, type = "text", required = false, placeholder = "", defaultValue = "", step }) {
+export function Field({ label, name, type = "text", required = false, placeholder = "", defaultValue = "", step, min, max }) {
   return (
-    <label className="block">
+    <label className="block min-w-0">
       <span className="text-sm font-medium text-neutral-700">{label}</span>
       <input
-        className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-[var(--clinic-primary)] focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--clinic-primary)_12%,transparent)] focus:ring-0"
+        className="dashboard-field mt-2 h-11 w-full min-w-0 rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-[var(--clinic-primary)] focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--clinic-primary)_12%,transparent)] focus:ring-0"
         name={name}
         type={type}
         step={step}
+        min={min}
+        max={max}
+        pattern={required && type === "text" ? ".*\\S.*" : undefined}
+        title={required && type === "text" ? "Preencha este campo" : undefined}
         required={required}
         placeholder={placeholder}
         defaultValue={defaultValue}
@@ -63,7 +69,7 @@ export function Field({ label, name, type = "text", required = false, placeholde
 
 export function TextArea({ label, name, placeholder = "", defaultValue = "" }) {
   return (
-    <label className="block">
+    <label className="block min-w-0">
       <span className="text-sm font-medium text-neutral-700">{label}</span>
       <textarea
         className="dashboard-field mt-2 min-h-24 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-[var(--clinic-primary)] focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--clinic-primary)_12%,transparent)] focus:ring-0"
@@ -77,25 +83,17 @@ export function TextArea({ label, name, placeholder = "", defaultValue = "" }) {
 
 export function SelectField({ label, name, defaultValue = "", required = false, children }) {
   return (
-    <label className="block">
+    <label className="block min-w-0">
       <span className="text-sm font-medium text-neutral-700">{label}</span>
       <select
         name={name}
         defaultValue={defaultValue}
         required={required}
-        className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none transition focus:border-[var(--clinic-primary)] focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--clinic-primary)_12%,transparent)] focus:ring-0"
+        className="dashboard-field mt-2 h-11 w-full min-w-0 rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none transition focus:border-[var(--clinic-primary)] focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--clinic-primary)_12%,transparent)] focus:ring-0"
       >
         {children}
       </select>
     </label>
-  );
-}
-
-export function SubmitButton({ children }) {
-  return (
-    <button className="h-11 rounded-lg bg-[linear-gradient(135deg,var(--clinic-primary),color-mix(in_srgb,var(--clinic-primary)_72%,#111))] px-5 text-sm font-semibold text-white shadow-[0_14px_30px_color-mix(in_srgb,var(--clinic-primary)_22%,transparent)] transition hover:-translate-y-0.5 hover:brightness-105" type="submit">
-      {children}
-    </button>
   );
 }
 
@@ -132,7 +130,7 @@ export function LimitNotice({ message, resource = "recurso" }) {
     <Notice type="warning" title="Limite do plano atingido">
       <p>{message || `Seu plano atual chegou ao limite de ${resource}.`}</p>
       <div className="mt-3">
-        <LinkButton href="/dashboard/assinatura">Ver opcoes de upgrade</LinkButton>
+        <LinkButton href="/dashboard/assinatura">Ver opções de upgrade</LinkButton>
       </div>
     </Notice>
   );

@@ -76,6 +76,22 @@ export function dateKeyInTimeZone(date, timeZone = DEFAULT_CLINIC_TIME_ZONE) {
   return `${String(parts.year).padStart(4, "0")}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
 }
 
+export function todayInClinic(clinicOrMetadata, now = new Date()) {
+  return dateKeyInTimeZone(now, clinicTimeZone(clinicOrMetadata));
+}
+
+export function validDateKey(value) {
+  const raw = String(value || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return "";
+  const date = new Date(`${raw}T12:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === raw ? raw : "";
+}
+
+export function formatClinicMoment(value, timeZone = DEFAULT_CLINIC_TIME_ZONE, options = { dateStyle: "short", timeStyle: "short" }) {
+  if (!value) return "-";
+  return new Date(value).toLocaleString("pt-BR", { timeZone, ...options });
+}
+
 export function localTimeFromDate(date, timeZone = DEFAULT_CLINIC_TIME_ZONE) {
   const parts = zonedParts(date, timeZone);
   return parts.hour * 60 + parts.minute;

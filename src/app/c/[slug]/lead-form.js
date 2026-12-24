@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import { useEffect, useState } from "react";
 import { MessageCircle, X } from "lucide-react";
 import { createPublicLeadAction } from "./actions";
@@ -91,9 +92,9 @@ export function PublicLeadForm({ slug, query, previewMode = false }) {
                 </div>
                 <textarea name="mensagem" rows={4} aria-label="Mensagem" placeholder="Mensagem" className="w-full rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-sm leading-6 text-white outline-none transition placeholder:text-white/42 focus:border-[var(--clinic-accent)] focus:bg-white/[0.14]" />
                 <p className="text-xs leading-5 text-white/45">Ao enviar, você autoriza o contato da clínica pelos dados informados.</p>
-                <button type="submit" disabled={previewMode} className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--clinic-accent)] disabled:opacity-60 px-6 py-3.5 text-sm font-black text-[#17130f] shadow-[0_18px_48px_color-mix(in_srgb,var(--clinic-accent)_28%,transparent)] sm:py-4">
+                <ActionButton type="submit" disabled={previewMode} className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--clinic-accent)] disabled:opacity-60 px-6 py-3.5 text-sm font-black text-[#17130f] shadow-[0_18px_48px_color-mix(in_srgb,var(--clinic-accent)_28%,transparent)] sm:py-4">
                   <MessageCircle size={18} /> {previewMode ? "Disponível após publicar" : "Quero saber mais"}
-                </button>
+                </ActionButton>
               </form>
             </div>
           </div>

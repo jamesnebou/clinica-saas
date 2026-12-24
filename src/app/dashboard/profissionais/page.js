@@ -1,6 +1,7 @@
-﻿import Link from "next/link";
+﻿import { ActionButton } from "@/components/app-shell/form-buttons";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { clinicTimeZone, dateKeyInTimeZone } from "@/lib/clinic/schedule";
+import { clinicTimeZone, dateKeyInTimeZone, utcRangeForClinicDate } from "@/lib/clinic/schedule";
 import { requireClinicSection, resolveClinicPlanEntitlements } from "@/lib/auth/session";
 import { canAccessSection, getCurrentMembership } from "@/lib/auth/permissions";
 import { clinicHasEntitlement } from "@/lib/saas/plan-entitlements.mjs";
@@ -20,13 +21,15 @@ function money(value) {
   return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-function periodRanges() {
+function periodRanges(timeZone) {
   const now = new Date();
-  const startDay = new Date(now);
-  startDay.setHours(0, 0, 0, 0);
-  const startWeek = new Date(startDay);
-  startWeek.setDate(startWeek.getDate() - startWeek.getDay());
-  const startMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const todayKey = dateKeyInTimeZone(now, timeZone);
+  const sunday = new Date(`${todayKey}T12:00:00Z`);
+  sunday.setUTCDate(sunday.getUTCDate() - sunday.getUTCDay());
+  const startOf = (dateKey) => utcRangeForClinicDate(dateKey, timeZone).start;
+  const startDay = startOf(todayKey);
+  const startWeek = startOf(sunday.toISOString().slice(0, 10));
+  const startMonth = startOf(`${todayKey.slice(0, 7)}-01`);
   return { startDay: startDay.toISOString(), startWeek: startWeek.toISOString(), startMonth: startMonth.toISOString(), now: now.toISOString() };
 }
 
@@ -62,7 +65,7 @@ export default async function ProfissionaisPage({ searchParams }) {
   const segment = await getPrimaryClinicSegment(activeClinic.id, supabase);
   const terminology = segment.labels;
   const profissionalLower = terminology.profissional.toLocaleLowerCase("pt-BR");
-  const ranges = periodRanges();
+  const ranges = periodRanges(timeZone);
   const membership = getCurrentMembership(context.memberships, activeClinic.id);
   const canSeeFinance = canAccessSection(membership?.papel, "financeiro", membership);
   const canManageCommission = canSeeFinance && clinicHasEntitlement(await resolveClinicPlanEntitlements(context), "comissoes");
@@ -130,7 +133,7 @@ export default async function ProfissionaisPage({ searchParams }) {
           </div>
         ) : null}
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[420px_1fr]">
+        <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
           <form action={createProfissionalAction} className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold">Novo {profissionalLower}</h2>
             <div className="mt-4 space-y-4">
@@ -138,7 +141,7 @@ export default async function ProfissionaisPage({ searchParams }) {
               <Field label="Telefone" name="telefone" />
               <Field label="E-mail" name="email" type="email" />
               <Field label="Especialidade" name="especialidade" placeholder={terminology.especialidadeExemplos} />
-              <Field label="Comissão (%)" name="comissao_percentual" type="number" defaultValue="0" />
+              <Field label="Comissão (%)" name="comissao_percentual" type="number" min="0" max="100" step="0.01" defaultValue="0" />
               <TextArea label="Observações" name="observacoes" />
               <SubmitButton>Cadastrar {profissionalLower}</SubmitButton>
             </div>
@@ -177,7 +180,7 @@ export default async function ProfissionaisPage({ searchParams }) {
                       </div>
                       <span className="inline-flex h-9 items-center rounded-lg border border-neutral-200 px-3 text-xs font-bold text-neutral-600">Ver detalhes</span>
                     </div>
-                    {canSeeFinance ? <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                    {canSeeFinance ? <div className="mt-4 grid gap-2 sm:grid-cols-2 2xl:grid-cols-4">
                       <span className="rounded-lg bg-neutral-50 px-3 py-2 text-xs text-neutral-600">Hoje faturado <b className="block text-sm text-neutral-950">{money(metrics.hoje.faturado)}</b></span>
                       <span className="rounded-lg bg-neutral-50 px-3 py-2 text-xs text-neutral-600">Semana faturada <b className="block text-sm text-neutral-950">{money(metrics.semana.faturado)}</b></span>
                       <span className="rounded-lg bg-neutral-50 px-3 py-2 text-xs text-neutral-600">Mês faturado <b className="block text-sm text-neutral-950">{money(metrics.mes.faturado)}</b></span>
@@ -186,7 +189,7 @@ export default async function ProfissionaisPage({ searchParams }) {
                   </summary>
 
                   <div className="mt-5 border-t border-neutral-200 pt-5">
-                    <div className="grid gap-3 md:grid-cols-3">
+                    <div className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
                       {[
                         ["Hoje", metrics.hoje],
                         ["Semana", metrics.semana],
@@ -218,7 +221,7 @@ export default async function ProfissionaisPage({ searchParams }) {
                           const pago = Number(agendamento.valor_pago || 0);
                           const repasse = metrics.repasseOf(agendamento);
                           return (
-                            <div key={agendamento.id} className="grid gap-2 px-4 py-3 text-sm md:grid-cols-[1fr_150px_150px_150px] md:items-center">
+                            <div key={agendamento.id} className="grid gap-2 px-4 py-3 text-sm sm:grid-cols-[repeat(auto-fit,minmax(130px,1fr))] sm:items-center">
                               <div>
                                 <p className="font-semibold text-neutral-950">{agendamento.clientes?.nome || terminology.cliente}</p>
                                 <p className="mt-1 text-xs text-neutral-500">{agendamento.procedimentos?.nome || terminology.procedimento} - {new Date(agendamento.inicio).toLocaleDateString("pt-BR", { timeZone })}</p>
@@ -240,7 +243,7 @@ export default async function ProfissionaisPage({ searchParams }) {
                         <Field label="Especialidade" name="especialidade" placeholder={terminology.especialidadeExemplos} defaultValue={item.especialidade || ""} />
                         <Field label="Telefone" name="telefone" defaultValue={item.telefone || ""} />
                         <Field label="E-mail" name="email" type="email" defaultValue={item.email || ""} />
-                        <Field label="Comissão (%)" name="comissao_percentual" type="number" defaultValue={Number(item.comissao_percentual || 0)} />
+                        <Field label="Comissão (%)" name="comissao_percentual" type="number" min="0" max="100" step="0.01" defaultValue={Number(item.comissao_percentual || 0)} />
                         <div className="sm:col-span-2"><TextArea label="Observações" name="observacoes" defaultValue={item.observacoes || ""} /></div>
                         <div className="sm:col-span-2"><SubmitButton>Salvar alterações</SubmitButton></div>
                       </form>
@@ -268,9 +271,9 @@ export default async function ProfissionaisPage({ searchParams }) {
                       <form action={toggleProfissionalAction}>
                         <input type="hidden" name="id" value={item.id} />
                         <input type="hidden" name="ativo" value={item.ativo ? "false" : "true"} />
-                        <button type="submit" className="h-9 rounded-lg border border-neutral-200 px-3 text-sm font-semibold">
+                        <ActionButton type="submit" className="h-9 rounded-lg border border-neutral-200 px-3 text-sm font-semibold">
                           {item.ativo ? "Desativar" : "Ativar"}
-                        </button>
+                        </ActionButton>
                       </form>
                       <DeleteProfissionalButton id={item.id} nome={item.nome} />
                     </div>

@@ -1,3 +1,4 @@
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import { Bell, Send, SquarePen, XCircle } from "lucide-react";
 import { requireInternalAdmin } from "@/lib/auth/session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -49,7 +50,7 @@ export default async function AdminComunicadosPage({ searchParams }) {
           <label className="block text-sm font-medium" htmlFor="announcement-body">Mensagem</label>
           <textarea id="announcement-body" name="body" minLength={10} maxLength={3000} required rows={7} placeholder="Explique a novidade, o prazo e o que a clínica precisa saber." className="w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm leading-6" />
           <p className="text-xs text-neutral-500">Texto simples. O rascunho não aparece para as clínicas até ser publicado.</p>
-          <button type="submit" className="h-10 rounded-md bg-neutral-900 px-4 text-sm font-semibold text-white">Salvar rascunho</button>
+          <ActionButton type="submit" className="h-10 rounded-md bg-neutral-900 px-4 text-sm font-semibold text-white">Salvar rascunho</ActionButton>
         </form>
 
         <div className="min-w-0">
@@ -89,10 +90,10 @@ export default async function AdminComunicadosPage({ searchParams }) {
                 ) : null}
                 <div className="mt-4 flex gap-2">
                   {!item.published_at && !item.archived_at ? (
-                    <form action={publishSystemAnnouncementAction}><input type="hidden" name="id" value={item.id} /><button type="submit" className="inline-flex h-9 items-center gap-2 rounded-md bg-[#aa4b06] px-3 text-xs font-semibold text-white"><Send size={14} />Publicar</button></form>
+                    <form action={publishSystemAnnouncementAction}><input type="hidden" name="id" value={item.id} /><ActionButton type="submit" className="inline-flex h-9 items-center gap-2 rounded-md bg-[#aa4b06] px-3 text-xs font-semibold text-white"><Send size={14} />Publicar</ActionButton></form>
                   ) : null}
                   {item.published_at && !item.archived_at ? (
-                    <form action={archiveSystemAnnouncementAction}><input type="hidden" name="id" value={item.id} /><button type="submit" className="inline-flex h-9 items-center gap-2 rounded-md border border-neutral-300 px-3 text-xs font-semibold"><XCircle size={14} />Encerrar</button></form>
+                    <form action={archiveSystemAnnouncementAction}><input type="hidden" name="id" value={item.id} /><ActionButton type="submit" className="inline-flex h-9 items-center gap-2 rounded-md border border-neutral-300 px-3 text-xs font-semibold"><XCircle size={14} />Encerrar</ActionButton></form>
                   ) : null}
                 </div>
               </article>

@@ -95,13 +95,13 @@ export async function signInAction(_prevState, formData) {
     } = await supabase.auth.getUser();
 
     if (!isInternalAdminUser(user)) {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
       return { ok: false, message: "Este e-mail não está autorizado no painel administrativo interno." };
     }
   }
 
   if (mode !== "admin" && isInternalAdminEmail(email)) {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     return { ok: false, message: "Use a entrada administrativa para acessar este e-mail." };
   }
 
@@ -185,7 +185,7 @@ export async function updateRecoveredPasswordAction(_prevState, formData) {
   } = await supabase.auth.getUser();
 
   if (!isInternalAdminUser(user)) {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     return { ok: false, message: "O link não abriu uma sessão administrativa válida. Solicite um novo link." };
   }
 
@@ -194,7 +194,7 @@ export async function updateRecoveredPasswordAction(_prevState, formData) {
     return { ok: false, message: "Não foi possível atualizar a senha. Solicite um novo link e tente novamente." };
   }
 
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "global" });
   redirect("/login?senha=alterada");
 }
 
@@ -211,19 +211,19 @@ export async function updateClientRecoveredPasswordAction(_prevState, formData) 
   const user = data?.user || null;
 
   if (!user || isInternalAdminUser(user) || isDemoLoginEmail(user.email)) {
-    if (user) await supabase.auth.signOut();
+    if (user) await supabase.auth.signOut({ scope: "local" });
     return { ok: false, message: "O link não abriu uma sessão de cliente válida. Solicite um novo link." };
   }
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { ok: false, message: "Não foi possível atualizar a senha. Solicite um novo link e tente novamente." };
 
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "global" });
   redirect("/login-cliente?senha=alterada");
 }
 
 export async function signOutAction(formData) {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
   redirect(safeInternalNext(formData?.get?.("next"), "/login-cliente"));
 }

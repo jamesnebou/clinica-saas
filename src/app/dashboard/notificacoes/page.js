@@ -1,3 +1,4 @@
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import { AlertTriangle, Bell, CalendarDays, CheckCircle2, CreditCard, ExternalLink } from "lucide-react";
 import { requireClinicSection } from "@/lib/auth/session";
 import { canAccessSection, getCurrentMembership } from "@/lib/auth/permissions";
@@ -100,9 +101,9 @@ export default async function NotificacoesPage() {
           description="Acompanhe vendas pelo site, agendamentos recebidos, sinais pagos e pendências de pagamento."
           action={visualizacaoDisponivel && naoVisualizadas.length ? (
             <form action={markAllNotificationsViewedAction}>
-              <button type="submit" className="h-10 rounded-lg bg-neutral-950 px-4 text-sm font-bold text-white shadow-sm">
+              <ActionButton type="submit" className="h-10 rounded-lg bg-neutral-950 px-4 text-sm font-bold text-white shadow-sm">
                 Marcar todas como visualizadas
-              </button>
+              </ActionButton>
             </form>
           ) : null}
         />
@@ -166,9 +167,9 @@ export default async function NotificacoesPage() {
                     {visualizacaoDisponivel && !item.visualizado_em ? (
                       <form action={markNotificationViewedAction} className="mt-2">
                         <input type="hidden" name="id" value={item.id} />
-                        <button type="submit" className="inline-flex h-9 items-center rounded-lg bg-neutral-950 px-3 text-xs font-bold text-white">
+                        <ActionButton type="submit" className="inline-flex h-9 items-center rounded-lg bg-neutral-950 px-3 text-xs font-bold text-white">
                           Marcar como visualizada
-                        </button>
+                        </ActionButton>
                       </form>
                     ) : null}
                   </div>

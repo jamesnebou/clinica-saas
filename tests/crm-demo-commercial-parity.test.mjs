@@ -120,7 +120,7 @@ for (const [kind, item, zone, reasons] of [
     } };
     const auth = { requireClinicSection: async (section) => { assert.equal(section, "crm"); return { activeClinic }; } };
     const actions = load("src/app/dashboard/actions.js", "authorizedBookingOpportunity", {
-      "@/lib/auth/session": auth, "next/navigation": { redirect: () => { throw new Error("blocked"); } },
+      "@/lib/auth/session": auth, "@/lib/clinic/schedule": schedule, "next/navigation": { redirect: () => { throw new Error("blocked"); } },
     });
     const args = { supabase: db, clinicaId: activeClinic.id, clienteId: item.cliente_id, formData };
     assert.equal(await actions.authorizedBookingOpportunity(args), item.id);

@@ -1,3 +1,4 @@
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import Image from "next/image";
 import Link from "next/link";
 import { LogOut } from "lucide-react";
@@ -25,13 +26,13 @@ function DashboardAdminSidebar({ user }) {
           </div>
           <form action={signOutAction} className="mt-3">
             <input type="hidden" name="next" value="/login" />
-            <button
+            <ActionButton
               className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-white/15 text-sm font-bold text-neutral-200 transition hover:bg-white/10"
               type="submit"
             >
               <LogOut size={16} />
               Sair
-            </button>
+            </ActionButton>
           </form>
         </div>
       </aside>

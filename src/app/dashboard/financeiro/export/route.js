@@ -1,3 +1,4 @@
+import { clinicTimeZone } from "@/lib/clinic/schedule";
 import { NextResponse } from "next/server";
 import { getUserClinics, resolveClinicPlanEntitlements } from "@/lib/auth/session";
 import { canAccessSection, getCurrentMembership } from "@/lib/auth/permissions";
@@ -35,14 +36,14 @@ export async function GET(request) {
     return NextResponse.json({ error: "Recurso indisponível para este plano." }, { status: 403 });
   }
 
-  const period = monthPeriod(searchParams.get("month"));
+  const period = monthPeriod(searchParams.get("month"), clinicTimeZone(context.activeClinic));
   const supabase = await createClient();
   const { data, error } = await supabase
     .from(report.table)
     .select(report.columns.join(","))
     .eq("clinica_id", context.activeClinic.id)
     .gte(report.date, period.start)
-    .lte(report.date, period.end)
+    .lte(report.date, report.date === "data_movimento" ? `${period.end}T23:59:59.999` : period.end)
     .order(report.date, { ascending: true })
     .limit(10000);
 

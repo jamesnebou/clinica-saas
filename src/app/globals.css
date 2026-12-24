@@ -2183,3 +2183,30 @@ body:has([data-crm-overlay]) .dashboard-theme-toggle {
     grid-template-columns: 1fr;
   }
 }
+
+/* Telas pequenas: campos com 16px evitam o zoom automático do iPhone ao tocar. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Modo escuro: superfícies claras translúcidas usadas em cartões e etiquetas. */
+[data-dashboard-theme="dark"] .premium-shell :is(.bg-white\/65, .bg-white\/70, .bg-white\/75, .bg-white\/80, .bg-white\/85, .bg-white\/88) {
+  background-color: rgba(28, 30, 34, 0.88) !important;
+}
+
+[data-dashboard-theme="dark"] .premium-shell :is(.bg-neutral-50\/70, .bg-neutral-50\/85) {
+  background-color: rgba(22, 23, 26, 0.88) !important;
+}
+
+[data-dashboard-theme="dark"] .premium-shell .bg-neutral-100,
+[data-dashboard-theme="dark"] .premium-shell :is(.hover\:bg-neutral-50, .hover\:bg-neutral-100, .hover\:bg-white\/75):hover {
+  background-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+[data-dashboard-theme="dark"] .premium-shell :is([class^="bg-[color-mix(in_srgb,var(--clinic-accent)"], [class*=" bg-[color-mix(in_srgb,var(--clinic-accent)"]) {
+  background-color: color-mix(in srgb, var(--clinic-accent) 12%, #17191c) !important;
+}

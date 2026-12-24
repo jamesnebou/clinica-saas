@@ -1,3 +1,4 @@
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import { Globe2, KeyRound, Mail, ShieldCheck } from "lucide-react";
 import { requireInternalAdmin } from "@/lib/auth/session";
 import { getMarketingHomeConfig } from "@/lib/marketing/home-config";
@@ -96,9 +97,9 @@ export default async function AdminConfiguracoesPage({ searchParams }) {
             Ao trocar o e-mail, o sistema mantém este usuário marcado como administrador interno no Supabase Auth. Use um e-mail válido e que você controle.
           </div>
 
-          <button type="submit" className="mt-6 inline-flex h-12 items-center justify-center rounded-2xl bg-[#ed7009] px-6 text-sm font-black text-white shadow-[0_18px_45px_rgba(237,112,9,0.28)] transition hover:-translate-y-0.5 hover:bg-[#cf5f07]">
+          <ActionButton type="submit" className="mt-6 inline-flex h-12 items-center justify-center rounded-2xl bg-[#ed7009] px-6 text-sm font-black text-white shadow-[0_18px_45px_rgba(237,112,9,0.28)] transition hover:-translate-y-0.5 hover:bg-[#cf5f07]">
             Salvar credenciais
-          </button>
+          </ActionButton>
         </form>
 
         <aside className="space-y-4">
@@ -181,9 +182,9 @@ export default async function AdminConfiguracoesPage({ searchParams }) {
           <p className="mt-2 text-xs font-semibold text-neutral-500">Use uma linha para cada tópico. O site exibe até 6 tópicos.</p>
         </div>
 
-        <button type="submit" className="mt-6 inline-flex h-12 items-center justify-center rounded-2xl bg-[#ed7009] px-6 text-sm font-black text-white shadow-[0_18px_45px_rgba(237,112,9,0.28)] transition hover:-translate-y-0.5 hover:bg-[#cf5f07]">
+        <ActionButton type="submit" className="mt-6 inline-flex h-12 items-center justify-center rounded-2xl bg-[#ed7009] px-6 text-sm font-black text-white shadow-[0_18px_45px_rgba(237,112,9,0.28)] transition hover:-translate-y-0.5 hover:bg-[#cf5f07]">
           Salvar home comercial
-        </button>
+        </ActionButton>
       </form>
     </div>
   );

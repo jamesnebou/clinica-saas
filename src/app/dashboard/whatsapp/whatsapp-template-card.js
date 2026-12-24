@@ -68,10 +68,10 @@ const MESSAGE_GUIDE = {
   },
 };
 
-function date(value) {
+function date(value, timeZone) {
   if (!value) return "Ainda não sincronizado";
 
-  return new Date(value).toLocaleString("pt-BR");
+  return new Date(value).toLocaleString("pt-BR", { timeZone, dateStyle: "short", timeStyle: "short" });
 }
 
 function statusMeta(status) {
@@ -119,7 +119,7 @@ function validRejectionReason(item) {
   return reason;
 }
 
-export function WhatsAppTemplateCard({ item }) {
+export function WhatsAppTemplateCard({ item, timeZone }) {
   const preview = templatePreview(item);
   const guide =
     MESSAGE_GUIDE[item.purpose] ||
@@ -192,7 +192,7 @@ export function WhatsAppTemplateCard({ item }) {
 
       <div className="wa-template-footer">
         <span className="wa-template-updated">
-          Atualizado em {date(item.last_synced_at)}
+          Atualizado em {date(item.last_synced_at, timeZone)}
         </span>
 
         <details className="wa-tech-details">

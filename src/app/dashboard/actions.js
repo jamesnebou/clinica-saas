@@ -20,6 +20,7 @@ import {
   dateKeyInTimeZone,
   dateFromClinicLocal,
   isWithinWorkingPeriods,
+  todayInClinic,
 } from "@/lib/clinic/schedule";
 import {
   canPerformProcedures,
@@ -305,6 +306,9 @@ export async function deleteClienteAction(formData) {
   requireProntuarioAccess(memberships, clinicaId, "/dashboard/clientes");
 
   const { error } = await supabase.from("clientes").delete().eq("id", id).eq("clinica_id", clinicaId);
+  if (error?.code === "23503") {
+    redirectWithMessage("/dashboard/clientes", "vinculos", "Este cadastro possui agendamentos, pedidos ou lançamentos vinculados. Mude o status para Inativo para preservar o histórico.");
+  }
   if (error) throw error;
   revalidatePath("/dashboard/clientes");
   revalidatePath("/dashboard");
@@ -590,6 +594,9 @@ export async function deleteProdutoAction(formData) {
     .eq("id", id)
     .eq("clinica_id", clinicaId);
 
+  if (error?.code === "23503") {
+    redirectWithMessage("/dashboard/produtos", "vinculos", "Este produto já aparece em pedidos. Use Desativar para tirá-lo da loja sem perder o histórico.");
+  }
   if (error) throw error;
   revalidateProdutoPaths(activeClinic);
 }
@@ -662,7 +669,7 @@ export async function updateStoreCommerceSettingsAction(formData) {
 }
 
 function agendaRedirectUrl(formData, fallbackDate = "") {
-  const date = text(formData, "agenda_date") || fallbackDate || new Date().toISOString().slice(0, 10);
+  const date = text(formData, "agenda_date") || fallbackDate || dateKeyInTimeZone(new Date());
   const profissionalId = text(formData, "profissional_filtro");
   const params = new URLSearchParams({ date });
   const periodEnd = text(formData, "agenda_ate");
@@ -964,7 +971,7 @@ export async function deleteAgendamentoAction(formData) {
 }
 
 export async function updateClienteFichaAction(formData) {
-  const { supabase, clinicaId, memberships, user } = await getScopedSupabase();
+  const { supabase, clinicaId, activeClinic, memberships, user } = await getScopedSupabase();
   const id = requireValue(text(formData, "id"), "Cliente não informado.");
   requireProntuarioAccess(memberships, clinicaId, `/dashboard/clientes/${id}`);
   const termoAceito = formData.get("termo_consentimento_aceito") === "on";
@@ -991,7 +998,7 @@ export async function updateClienteFichaAction(formData) {
     procedimentos_previos: nullableText(formData, "procedimentos_previos"),
     retorno_recomendado_em: nullableText(formData, "retorno_recomendado_em"),
     termo_consentimento_aceito: termoAceito,
-    termo_consentimento_aceito_em: termoAceito ? (nullableText(formData, "termo_consentimento_aceito_em") || new Date().toISOString()) : null,
+    termo_consentimento_aceito_em: termoAceito ? (dateFromClinicLocal(text(formData, "termo_consentimento_aceito_em"), clinicTimeZone(activeClinic)) || new Date()).toISOString() : null,
     termo_consentimento_observacao: nullableText(formData, "termo_consentimento_observacao"),
     termo_consentimento_versao: nullableText(formData, "termo_consentimento_versao") || "v1",
     termo_consentimento_registrado_por: termoAceito ? user?.id || null : null,
@@ -1044,7 +1051,7 @@ export async function updateClienteAnamneseAction(formData) {
 }
 
 export async function createClienteFotoAction(formData) {
-  const { supabase, clinicaId, memberships, user } = await getScopedSupabase();
+  const { supabase, clinicaId, activeClinic, memberships, user } = await getScopedSupabase();
   const clienteId = requireValue(text(formData, "cliente_id"), "Cliente não informado.");
   requireProntuarioAccess(memberships, clinicaId, `/dashboard/clientes/${clienteId}`);
   await requireScopedClient(supabase, clinicaId, clienteId, `/dashboard/clientes/${clienteId}`);
@@ -1056,7 +1063,7 @@ export async function createClienteFotoAction(formData) {
     titulo: nullableText(formData, "titulo"),
     url: requireValue(text(formData, "url"), "Informe a URL da foto."),
     observacoes: nullableText(formData, "observacoes"),
-    data_foto: nullableText(formData, "data_foto") || new Date().toISOString().slice(0, 10),
+    data_foto: nullableText(formData, "data_foto") || todayInClinic(activeClinic),
     autorizacao_uso_imagem: formData.get("autorizacao_uso_imagem") === "on",
     visibilidade: text(formData, "visibilidade") || "restrito",
     consentimento_id: nullableText(formData, "consentimento_id"),
@@ -1089,17 +1096,23 @@ export async function deleteClienteFotoAction(formData) {
 
 
 function financeRedirectUrl(formData) {
-  const month = text(formData, "month") || new Date().toISOString().slice(0, 7);
+  const month = text(formData, "month") || dateKeyInTimeZone(new Date()).slice(0, 7);
   return `/dashboard/financeiro?month=${encodeURIComponent(month)}`;
 }
 
 export async function createClienteFotoUploadAction(formData) {
-  const { supabase, clinicaId, memberships, user } = await getScopedSupabase();
+  const { supabase, clinicaId, activeClinic, memberships, user } = await getScopedSupabase();
   const clienteId = requireValue(text(formData, "cliente_id"), "Cliente não informado.");
   requireProntuarioAccess(memberships, clinicaId, `/dashboard/clientes/${clienteId}`);
   await requireScopedClient(supabase, clinicaId, clienteId, `/dashboard/clientes/${clienteId}`);
   const file = formData.get("arquivo");
-  const uploaded = await uploadClientPhoto({ clinicaId, clienteId, file });
+  let uploaded;
+  try {
+    uploaded = await uploadClientPhoto({ clinicaId, clienteId, file });
+  } catch (error) {
+    console.error("client_photo_upload_failed", { code: error?.code || error?.statusCode || "validation" });
+    redirectWithMessage(`/dashboard/clientes/${clienteId}`, "foto", "Não foi possível enviar a foto. Use uma imagem JPG, PNG ou WebP de até 10 MB.");
+  }
 
   const { error } = await supabaseAdmin.from("cliente_fotos").insert({
     clinica_id: clinicaId,
@@ -1111,7 +1124,7 @@ export async function createClienteFotoUploadAction(formData) {
     mime_type: uploaded.mimeType,
     tamanho_bytes: uploaded.size,
     observacoes: nullableText(formData, "observacoes"),
-    data_foto: nullableText(formData, "data_foto") || new Date().toISOString().slice(0, 10),
+    data_foto: nullableText(formData, "data_foto") || todayInClinic(activeClinic),
     autorizacao_uso_imagem: formData.get("autorizacao_uso_imagem") === "on",
     visibilidade: text(formData, "visibilidade") || "restrito",
     consentimento_id: nullableText(formData, "consentimento_id"),
@@ -1266,11 +1279,11 @@ export async function createPacoteAction(formData) {
 }
 
 export async function sellClientePacoteAction(formData) {
-  const { clinicaId } = await getScopedSectionSupabase("financeiro", "financeiro_avancado");
+  const { clinicaId, activeClinic } = await getScopedSectionSupabase("financeiro", "financeiro_avancado");
   const pacoteId = requireValue(text(formData, "pacote_id"), "Pacote não informado.");
   const clienteId = requireValue(text(formData, "cliente_id"), "Cliente não informado.");
 
-  const compra = nullableText(formData, "data_compra") || new Date().toISOString().slice(0, 10);
+  const compra = nullableText(formData, "data_compra") || todayInClinic(activeClinic);
   const valorPago = numberValue(formData, "valor_pago", 0);
   const { error } = await supabaseAdmin.rpc("finance_vender_pacote_v2", {
     p_clinica_id: clinicaId, p_cliente_id: clienteId, p_pacote_id: pacoteId, p_data_compra: compra,

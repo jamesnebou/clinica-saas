@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton } from "@/components/app-shell/form-buttons";
 /* eslint-disable @next/next/no-img-element */
 
 import { ArrowLeft, CreditCard, MapPin, PackageCheck, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
@@ -130,7 +131,7 @@ export function StoreCheckout({ slug, brandName, config, onlinePaymentAvailable,
                 <label className="flex items-start gap-3 text-sm leading-6 text-neutral-600"><input type="checkbox" checked={form.consentimentoRecuperacao} onChange={(event) => setForm((current) => ({ ...current, consentimentoRecuperacao: event.target.checked }))} className="mt-1" /><span>Aceito receber um lembrete sobre este carrinho caso eu não conclua a compra.</span></label>
 
                 {!canPay ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Nenhuma forma de pagamento está disponível. Fale com a clínica.</div> : null}
-                <button type="submit" disabled={!canPay} className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--clinic-primary)] px-6 py-4 text-sm font-black text-white shadow-[0_18px_46px_color-mix(in_srgb,var(--clinic-primary)_24%,transparent)] disabled:cursor-not-allowed disabled:opacity-50"><CreditCard size={19} /> Finalizar pedido</button>
+                <ActionButton type="submit" disabled={!canPay} className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--clinic-primary)] px-6 py-4 text-sm font-black text-white shadow-[0_18px_46px_color-mix(in_srgb,var(--clinic-primary)_24%,transparent)] disabled:cursor-not-allowed disabled:opacity-50"><CreditCard size={19} /> Finalizar pedido</ActionButton>
                 <p className="flex items-center justify-center gap-2 text-center text-xs text-neutral-500"><ShieldCheck size={15} /> O valor e o estoque são validados no servidor. Dados de cartão não passam pelo nosso sistema.</p>
               </form>
             )}

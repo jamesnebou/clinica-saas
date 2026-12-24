@@ -1,3 +1,4 @@
+import { clinicTimeZone } from "@/lib/clinic/schedule";
 import { PageHeader } from "@/components/app-shell/ui";
 import Link from "next/link";
 import { requireClinicSection, resolveClinicPlanEntitlements } from "@/lib/auth/session";
@@ -13,7 +14,7 @@ export default async function FinanceiroPage({ searchParams }) {
   const entitlementClinic = await resolveClinicPlanEntitlements(context);
   const advanced = clinicHasEntitlement(entitlementClinic, "financeiro_avancado");
   const params = await searchParams;
-  const period = monthPeriod(params?.month);
+  const period = monthPeriod(params?.month, clinicTimeZone(activeClinic));
   const summary = await getFinanceSummary(activeClinic.id, period);
   const data = summary.data || {};
   const receber = data.receber || {}, pagar = data.pagar || {}, caixa = data.caixa || {}, comissoes = data.comissoes || {};

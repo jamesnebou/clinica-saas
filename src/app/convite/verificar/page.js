@@ -1,3 +1,4 @@
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import Link from "next/link";
 import { verifyStaffInvitationAction } from "../actions";
 
@@ -17,7 +18,7 @@ export default async function VerifyInvitationPage({ searchParams }) {
         <input type="hidden" name="id" value={params.id} />
         <input type="hidden" name="type" value={params.type} />
         <input type="hidden" name="token_hash" value={params.token_hash} />
-        <button className="h-11 w-full rounded-lg bg-neutral-950 text-sm font-semibold text-white" type="submit">Aceitar convite</button>
+        <ActionButton className="h-11 w-full rounded-lg bg-neutral-950 text-sm font-semibold text-white" type="submit">Aceitar convite</ActionButton>
       </form> : <p className="mt-5 text-sm text-neutral-600">Link inválido. Solicite um novo convite ao gestor.</p>}
     </section>
   </main>;

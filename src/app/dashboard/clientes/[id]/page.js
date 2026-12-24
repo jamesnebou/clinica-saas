@@ -1,9 +1,10 @@
-﻿import Link from "next/link";
+﻿import { ActionButton, ConfirmActionForm } from "@/components/app-shell/form-buttons";
+import Link from "next/link";
 import { ArrowLeft, CalendarDays, Camera, FileText, HeartPulse, MessageCircle, ShieldCheck } from "lucide-react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireClinic } from "@/lib/auth/session";
-import { EmptyClinicState, Field, PageHeader, SubmitButton, TextArea } from "@/components/app-shell/ui";
+import { EmptyClinicState, Field, Notice, PageHeader, SubmitButton, TextArea } from "@/components/app-shell/ui";
 import { createSignedPhotoUrl } from "@/lib/supabase/storage";
 import {
   createClienteConsentimentoAction,
@@ -14,7 +15,7 @@ import {
   updateClienteFichaAction,
 } from "../../actions";
 import { ConsentimentoForm } from "./consentimento-form";
-import { clinicTimeZone } from "@/lib/clinic/schedule";
+import { clinicDateTimeValue, clinicTimeZone, dateKeyInTimeZone } from "@/lib/clinic/schedule";
 import { getPrimaryClinicSegment } from "@/lib/segments/service";
 import { canAccessProntuario } from "@/lib/auth/permissions";
 
@@ -22,7 +23,8 @@ export const metadata = { title: "Ficha do cliente | Clínica SaaS" };
 
 function formatDate(value) {
   if (!value) return "-";
-  return new Date(value).toLocaleDateString("pt-BR");
+  // Datas sem horário (nascimento, retorno, validade) não podem mudar de dia por causa do fuso.
+  return new Date(value).toLocaleDateString("pt-BR", { timeZone: "UTC" });
 }
 
 function formatDateTime(value, timeZone) {
@@ -65,8 +67,9 @@ function SelectField({ label, name, defaultValue = "", children }) {
   );
 }
 
-export default async function ClienteDetalhePage({ params }) {
+export default async function ClienteDetalhePage({ params, searchParams }) {
   const { id } = await params;
+  const query = await searchParams;
   const { activeClinic, memberships } = await requireClinic();
 
   if (!activeClinic) {
@@ -152,15 +155,17 @@ export default async function ClienteDetalhePage({ params }) {
           />
         </div>
 
-        <div className="mt-6 grid gap-3 md:grid-cols-4">
+        {query?.erro ? <div role="alert" className="mt-6"><Notice type="warning" title="Não foi possível concluir">{query.mensagem || "Confira os dados e tente novamente."}</Notice></div> : null}
+
+        <div className="mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
           <div className="rounded-lg border border-neutral-200 bg-white p-4"><p className="text-sm text-neutral-500">Status</p><strong className="mt-2 block capitalize">{cliente.status}</strong></div>
           <div className="rounded-lg border border-neutral-200 bg-white p-4"><p className="text-sm text-neutral-500">Agendamentos</p><strong className="mt-2 block">{agendamentos.length}</strong></div>
           <div className="rounded-lg border border-neutral-200 bg-white p-4"><p className="text-sm text-neutral-500">Retorno</p><strong className={`mt-2 block ${retornoAtrasado ? "text-red-700" : ""}`}>{formatDate(cliente.retorno_recomendado_em)}</strong></div>
           <div className="rounded-lg border border-neutral-200 bg-white p-4"><p className="text-sm text-neutral-500">Consentimento</p><strong className="mt-2 block">{cliente.termo_consentimento_aceito ? "Aceito" : "Pendente"}</strong></div>
         </div>
 
-        <div className="mt-8 grid gap-6 xl:grid-cols-[1fr_420px]">
-          <div className="space-y-6">
+        <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+          <div className="min-w-0 space-y-6">
             <form action={updateClienteFichaAction} className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
               <input type="hidden" name="id" value={cliente.id} />
               <div className="flex items-center gap-2"><FileText size={20} className="text-[var(--clinic-primary)]" /><h2 className="text-lg font-semibold">Ficha cadastral e clínica</h2></div>
@@ -189,7 +194,7 @@ export default async function ClienteDetalhePage({ params }) {
               </div>
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 <Field label="Retorno recomendado" name="retorno_recomendado_em" type="date" defaultValue={cliente.retorno_recomendado_em || ""} />
-                <Field label="Data/hora aceite termo" name="termo_consentimento_aceito_em" type="datetime-local" defaultValue={cliente.termo_consentimento_aceito_em ? cliente.termo_consentimento_aceito_em.slice(0, 16) : ""} />
+                <Field label="Data/hora aceite termo" name="termo_consentimento_aceito_em" type="datetime-local" defaultValue={cliente.termo_consentimento_aceito_em ? clinicDateTimeValue(new Date(cliente.termo_consentimento_aceito_em), timeZone) : ""} />
                 <Field label="Versão do termo" name="termo_consentimento_versao" defaultValue={cliente.termo_consentimento_versao || "v1"} />
               </div>
               <div className="mt-4 space-y-4">
@@ -209,7 +214,7 @@ export default async function ClienteDetalhePage({ params }) {
                 <TextArea label="Objetivo principal" name="objetivo_principal" defaultValue={anamnese.objetivo_principal || ""} />
                 <TextArea label="Queixa principal" name="queixa_principal" defaultValue={anamnese.queixa_principal || ""} />
               </div>
-              <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-4 grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
                 <CheckboxField name="gestante" label="Gestante" defaultChecked={anamnese.gestante} />
                 <CheckboxField name="lactante" label="Lactante" defaultChecked={anamnese.lactante} />
                 <CheckboxField name="diabetes" label="Diabetes" defaultChecked={anamnese.diabetes} />
@@ -228,7 +233,7 @@ export default async function ClienteDetalhePage({ params }) {
             </form>
           </div>
 
-          <aside className="space-y-6">
+          <aside className="min-w-0 space-y-6">
             <section className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
               <div className="flex items-center gap-2"><CalendarDays size={20} className="text-[var(--clinic-primary)]" /><h2 className="text-lg font-semibold">Histórico</h2></div>
               <div className="mt-4 space-y-3">
@@ -266,7 +271,7 @@ export default async function ClienteDetalhePage({ params }) {
                   <span className="text-sm font-medium text-neutral-700">Arquivo da imagem</span>
                   <input className="mt-2 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm" name="arquivo" type="file" accept="image/png,image/jpeg,image/webp" required />
                 </label>
-                <Field label="Data da foto" name="data_foto" type="date" defaultValue={new Date().toISOString().slice(0, 10)} />
+                <Field label="Data da foto" name="data_foto" type="date" defaultValue={dateKeyInTimeZone(new Date(), timeZone)} />
                 <label className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-white p-3 text-sm text-neutral-700">
                   <input className="mt-1" name="autorizacao_uso_imagem" type="checkbox" />
                   {terminology.cliente} autorizou o armazenamento/uso da imagem conforme termo vinculado.
@@ -296,7 +301,7 @@ export default async function ClienteDetalhePage({ params }) {
                   </SelectField>
                   <Field label="Título" name="titulo" />
                   <Field label="URL da imagem" name="url" required />
-                  <Field label="Data da foto" name="data_foto" type="date" defaultValue={new Date().toISOString().slice(0, 10)} />
+                  <Field label="Data da foto" name="data_foto" type="date" defaultValue={dateKeyInTimeZone(new Date(), timeZone)} />
                   <label className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-white p-3 text-sm text-neutral-700">
                     <input className="mt-1" name="autorizacao_uso_imagem" type="checkbox" />
                     {terminology.cliente} autorizou o armazenamento/uso da imagem conforme termo vinculado.
@@ -319,11 +324,11 @@ export default async function ClienteDetalhePage({ params }) {
                         <p className="text-xs text-neutral-500">{foto.tipo} - {formatDate(foto.data_foto)}</p>
                         <p className="mt-1 text-xs text-neutral-500">Visibilidade: {foto.visibilidade || "restrito"} - Imagem autorizada: {foto.autorizacao_uso_imagem ? "sim" : "não"}</p>
                       </div>
-                      <form action={deleteClienteFotoAction}>
+                      <ConfirmActionForm message={"Excluir esta foto do prontuário? Esta ação não pode ser desfeita."} action={deleteClienteFotoAction}>
                         <input type="hidden" name="id" value={foto.id} />
                         <input type="hidden" name="cliente_id" value={cliente.id} />
-                        <button type="submit" className="text-xs font-semibold text-red-700">Excluir</button>
-                      </form>
+                        <ActionButton type="submit" className="text-xs font-semibold text-red-700">Excluir</ActionButton>
+                      </ConfirmActionForm>
                     </div>
                   </div>
                 ))}

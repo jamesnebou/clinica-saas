@@ -1,3 +1,5 @@
+import { clinicTimeZone } from "@/lib/clinic/schedule";
+import { newOperationKey } from "@/lib/finance/operation-key.mjs";
 import { Field, PageHeader, SelectField, SubmitButton } from "@/components/app-shell/ui";
 import { requireClinicCapability } from "@/lib/auth/session";
 import { getFinanceSettings, listFinanceRows, money, monthPeriod } from "@/lib/finance/service";
@@ -6,7 +8,7 @@ import { ExportCsvLink, FinancePage, FinanceTable, SchemaNotice, StatusPill } fr
 
 export default async function PagarPage({ searchParams }) {
   const { activeClinic } = await requireClinicCapability("financeiro", "financeiro_avancado", { redirectOnDenied: true });
-  const period = monthPeriod((await searchParams)?.month);
+  const period = monthPeriod((await searchParams)?.month, clinicTimeZone(activeClinic));
   const [result, settings] = await Promise.all([
     listFinanceRows("finance_pagaveis", activeClinic.id, { start: period.start, end: period.end, dateColumn: "vencimento", limit: 250 }),
     getFinanceSettings(activeClinic.id),
@@ -26,7 +28,7 @@ export default async function PagarPage({ searchParams }) {
             { key: "aberto", label: "Em aberto", render: (item) => money(Number(item.valor_total) - Number(item.valor_pago)) },
             { key: "status", label: "Status", render: (item) => <StatusPill status={item.status} /> },
           ]} />
-          <form action={createPayableAction} className="premium-panel rounded-lg p-5">
+          <form action={createPayableAction} className="premium-panel rounded-lg p-5"><input type="hidden" name="operation_key" value={newOperationKey()}/>
             <h2 className="text-lg font-black">Nova conta</h2>
             <div className="mt-4 space-y-4">
               <Field label="Descrição" name="descricao" required />
@@ -42,7 +44,7 @@ export default async function PagarPage({ searchParams }) {
           </form>
         </div>
 
-        <form action={settlePayableAction} className="premium-panel mt-6 rounded-lg p-5">
+        <form action={settlePayableAction} className="premium-panel mt-6 rounded-lg p-5"><input type="hidden" name="operation_key" value={newOperationKey()}/>
           <h2 className="text-lg font-black">Registrar pagamento</h2>
           <div className="mt-4 grid gap-4 md:grid-cols-4">
             <SelectField label="Conta a pagar" name="pagavel_id" required><option value="">Selecione</option>{result.rows.filter((item) => ["aberto", "parcial"].includes(item.status)).map((item) => <option key={item.id} value={item.id}>{item.descricao} · {money(Number(item.valor_total) - Number(item.valor_pago))}</option>)}</SelectField>

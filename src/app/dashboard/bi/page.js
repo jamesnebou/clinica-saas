@@ -1,3 +1,4 @@
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import Link from "next/link";
 import { Download, Filter, RotateCcw } from "lucide-react";
 import { BIDashboard } from "@/components/bi/bi-dashboard";
@@ -84,19 +85,19 @@ export default async function BIPage({ searchParams }) {
           <div className="mt-4 flex flex-wrap gap-2"><button type="submit" className="h-10 rounded-lg bg-[var(--clinic-primary)] px-5 text-sm font-bold text-white shadow-lg">Aplicar filtros</button><Link href="/dashboard/bi" className="inline-flex h-10 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-bold text-neutral-700"><RotateCcw size={16} /> Limpar</Link></div>
         </form>
 
-        {biResult.error ? <div className="mt-6"><Notice type="warning" title="BI aguardando ativação"><p>Não foi possível carregar as agregações. Aplique as migrations <strong>20260825100000</strong> e <strong>20260825103000</strong> no Supabase. Detalhe técnico: {biResult.error.message}</p></Notice></div> : <>
+        {biResult.error ? <div className="mt-6"><Notice type="warning" title="Indicadores indisponíveis no momento"><p>Não foi possível carregar os indicadores desta clínica. Tente novamente em alguns minutos. Se continuar, fale com o suporte.</p></Notice></div> : <>
           <BIDashboard data={biResult.data} terminology={terminology} filterQuery={exportParams.toString()} />
           {whatsappBI.data ? <section className="premium-panel mt-6 rounded-lg p-5"><div><h2 className="text-lg font-black">WhatsApp transacional</h2><p className="mt-1 text-sm text-neutral-500">Entrega oficial e interações no período selecionado.</p></div><div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-6">{[["Enviadas",whatsappBI.data.enviadas],["Entregues",whatsappBI.data.entregues],["Lidas",whatsappBI.data.lidas],["Falhas",whatsappBI.data.falhas],["Recebidas",whatsappBI.data.recebidas],["Cliques em pagamento",whatsappBI.data.cliques_pagamento]].map(([label,total]) => <div key={label} className="rounded-lg border border-neutral-200 bg-white p-4"><p className="text-xs font-bold text-neutral-500">{label}</p><p className="mt-2 text-2xl font-black">{total}</p></div>)}</div></section> : null}
           <section className="premium-panel mt-6 rounded-lg p-5">
             <div><h2 className="text-lg font-black">Metas da clínica</h2><p className="mt-1 text-sm text-neutral-500">Defina objetivos por período. Cada meta é medida nas próprias datas e no profissional escolhido, sem mudar com os filtros acima.</p></div>
-            <div className="mt-5 grid gap-3 lg:grid-cols-2">{goals.map((goal) => <GoalCard key={goal.id} goal={goal} professionalName={professionalNames.get(goal.profissional_id)} action={canManageGoals ? <form action={deleteBIGoalAction}><input type="hidden" name="id" value={goal.id} /><button className="text-xs font-bold text-rose-700">Excluir</button></form> : null} />)}</div>
+            <div className="mt-5 grid gap-3 lg:grid-cols-2">{goals.map((goal) => <GoalCard key={goal.id} goal={goal} professionalName={professionalNames.get(goal.profissional_id)} action={canManageGoals ? <form action={deleteBIGoalAction}><input type="hidden" name="id" value={goal.id} /><ActionButton className="text-xs font-bold text-rose-700">Excluir</ActionButton></form> : null} />)}</div>
             {canManageGoals ? <form action={createBIGoalAction} className="mt-5 grid gap-3 rounded-lg bg-neutral-50 p-4 sm:grid-cols-2 xl:grid-cols-6 xl:items-end">
               <Select label="Indicador" name="tipo" defaultValue="receita"><option value="receita">Receita recebida</option><option value="atendimentos">Atendimentos</option><option value="conversao">Conversão (%)</option><option value="ticket_medio">Ticket médio</option><option value="ocupacao">Ocupação (%)</option><option value="no_show">No-show máximo (%)</option></Select>
               <label className="text-xs font-bold uppercase tracking-[0.12em] text-neutral-500">Valor<input name="valor_meta" type="number" min="0" step="0.01" required className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm" /></label>
               <label className="text-xs font-bold uppercase tracking-[0.12em] text-neutral-500">Início<input name="periodo_inicio" type="date" defaultValue={period.current.startKey} required className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm" /></label>
               <label className="text-xs font-bold uppercase tracking-[0.12em] text-neutral-500">Fim<input name="periodo_fim" type="date" defaultValue={period.current.endKey} required className="dashboard-field mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm" /></label>
               <Select label="Profissional" name="profissional_id" defaultValue=""><option value="">Meta geral</option>{options.professionals.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</Select>
-              <button className="h-11 rounded-lg bg-neutral-950 px-4 text-sm font-bold text-white">Adicionar meta</button>
+              <ActionButton className="h-11 rounded-lg bg-neutral-950 px-4 text-sm font-bold text-white">Adicionar meta</ActionButton>
             </form> : null}
           </section>
         </>}

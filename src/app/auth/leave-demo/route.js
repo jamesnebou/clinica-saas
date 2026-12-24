@@ -12,7 +12,7 @@ export async function GET(request) {
   const user = data?.user || null;
 
   if (user && isDemoLoginEmail(user.email)) {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     return NextResponse.redirect(new URL(next, requestUrl.origin));
   }
 

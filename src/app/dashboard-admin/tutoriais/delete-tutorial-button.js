@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import { Trash2 } from "lucide-react";
 import { deleteClinicTutorialAction } from "@/app/admin/actions";
 
@@ -14,13 +15,13 @@ export function DeleteTutorialButton({ id, title }) {
       }}
     >
       <input type="hidden" name="id" value={id} />
-      <button
+      <ActionButton
         type="submit"
         className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-black text-red-700 transition hover:bg-red-100"
       >
         <Trash2 size={15} />
         Excluir
-      </button>
+      </ActionButton>
     </form>
   );
 }

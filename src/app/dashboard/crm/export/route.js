@@ -1,3 +1,4 @@
+import { clinicTimeZone, formatClinicMoment, todayInClinic } from "@/lib/clinic/schedule";
 import { NextResponse } from "next/server";
 import { getUserClinics } from "@/lib/auth/session";
 import { canAccessSection, getCurrentMembership } from "@/lib/auth/permissions";
@@ -48,7 +49,7 @@ export async function GET(request) {
     item.origem,item.source,item.medium,item.campaign,item.valor_estimado,item.valor_fechado,item.temperatura,item.score,item.created_at,
     item.last_activity_at,item.next_activity_at,item.won_at,item.lost_at,
   ]);
-  const csvRows = [["NexaWi Clínicas - CRM 2.0"],["Clínica",context.activeClinic.nome],["Exportado em",new Date().toISOString()],[],columns,...rows];
+  const csvRows = [["NexaWi Clínicas - CRM 2.0"],["Clínica",context.activeClinic.nome],["Exportado em",formatClinicMoment(new Date(),clinicTimeZone(context.activeClinic))],[],columns,...rows];
 
   const { error: auditError } = await supabase.from("auditoria_clinica").insert({
     clinica_id: context.activeClinic.id,
@@ -60,5 +61,5 @@ export async function GET(request) {
   if (auditError) console.error("Erro ao auditar exportação do CRM:", auditError.message);
 
   const csv = `\uFEFF${csvRows.map((row) => row.map(csvCell).join(";")).join("\r\n")}`;
-  return new NextResponse(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="crm-${new Date().toISOString().slice(0,10)}.csv"`, "Cache-Control": "private, no-store" } });
+  return new NextResponse(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="crm-${todayInClinic(context.activeClinic)}.csv"`, "Cache-Control": "private, no-store" } });
 }

@@ -1,3 +1,4 @@
+import { clinicTimeZone } from "@/lib/clinic/schedule";
 import { PageHeader } from "@/components/app-shell/ui";
 import { requireClinicCapability } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -23,7 +24,7 @@ function variation(current, previous) {
 
 export default async function DrePage({ searchParams }) {
   const { activeClinic } = await requireClinicCapability("financeiro", "dre", { redirectOnDenied: true });
-  const currentPeriod = monthPeriod((await searchParams)?.month);
+  const currentPeriod = monthPeriod((await searchParams)?.month, clinicTimeZone(activeClinic));
   const priorPeriod = previousMonth(currentPeriod.month);
   const supabase = await createClient();
   const [{ data, error }, settings] = await Promise.all([

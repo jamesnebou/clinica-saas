@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { createClienteAction } from "../actions";
@@ -44,6 +45,6 @@ export function NewClientForm({ children, submitLabel }) {
       <ul className="mt-2 space-y-1">{duplicates.map((client) => <li key={client.id}><Link href={`/dashboard/clientes/${client.id}`} className="font-semibold underline">{client.nome}</Link> <span className="text-xs">{[client.telefone, client.email].filter(Boolean).join(" · ")}</span></li>)}</ul>
       <p className="mt-2 text-xs leading-5">Abra a ficha existente ou, se for outra pessoa, confirme o novo cadastro.</p>
     </div> : null}
-    <button type="submit" disabled={checking} className="mt-4 h-11 rounded-lg bg-[linear-gradient(135deg,var(--clinic-primary),color-mix(in_srgb,var(--clinic-primary)_72%,#111))] px-5 text-sm font-semibold text-white shadow-[0_14px_30px_color-mix(in_srgb,var(--clinic-primary)_22%,transparent)] transition hover:brightness-105 disabled:opacity-60">{checking ? "Conferindo..." : duplicates.length ? "Cadastrar mesmo assim" : submitLabel}</button>
+    <ActionButton type="submit" disabled={checking} className="mt-4 h-11 rounded-lg bg-[linear-gradient(135deg,var(--clinic-primary),color-mix(in_srgb,var(--clinic-primary)_72%,#111))] px-5 text-sm font-semibold text-white shadow-[0_14px_30px_color-mix(in_srgb,var(--clinic-primary)_22%,transparent)] transition hover:brightness-105 disabled:opacity-60">{checking ? "Conferindo..." : duplicates.length ? "Cadastrar mesmo assim" : submitLabel}</ActionButton>
   </form>;
 }
