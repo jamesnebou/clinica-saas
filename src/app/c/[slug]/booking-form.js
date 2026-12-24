@@ -83,6 +83,18 @@ function ReviewConfirmButton({ formId, label, onFinished }) {
 export function PublicBookingForm({ slug, procedimentos, profissionais, query, timeZone = "America/Bahia", terminology = {}, primaryColor = "#6f5434", accentColor = "#d9ad4e", returnTo = "", firstDate = "", lastDate = "", previewMode = false }) {
   const formId = useId();
   const formRef = useRef(null);
+  const resultRef = useRef(null);
+  const resultKey = query?.ok || query?.erro ? `${query.ok || ""}|${query.erro || ""}|${query.mensagem || ""}` : "";
+
+  // Depois de enviar, leva a pessoa até a resposta. A página é longa e o aviso ficava fora da tela.
+  useEffect(() => {
+    if (!resultKey) return undefined;
+    const timer = window.setTimeout(() => {
+      resultRef.current?.focus({ preventScroll: true });
+      resultRef.current?.scrollIntoView({ behavior: "auto", block: "center" });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [resultKey]);
   const [review, setReview] = useState(null);
   const closeReview = useCallback(() => setReview(null), []);
   const serviceSingular = terminology.procedimento || "Procedimento";
@@ -274,8 +286,8 @@ export function PublicBookingForm({ slug, procedimentos, profissionais, query, t
       <input type="hidden" name="data_agenda" value={date} />
       <input type="hidden" name="profissional_disponivel_id" value={selectedSlotProfessional} />
 
-      {query?.erro ? <div className="mb-5 rounded-2xl border border-red-300/30 bg-red-500/10 px-4 py-3 text-sm text-red-100">{query.mensagem || "Não foi possível concluir o agendamento."}</div> : null}
-      {query?.ok ? <div className="mb-5 rounded-2xl border border-emerald-300/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">{query.mensagem || "Agendamento solicitado com sucesso."}</div> : null}
+      {query?.erro ? <div ref={resultRef} role="alert" tabIndex={-1} className="mb-5 rounded-2xl border border-red-300/30 bg-red-500/10 px-4 py-3 text-sm text-red-100">{query.mensagem || "Não foi possível concluir o agendamento."}</div> : null}
+      {query?.ok ? <div ref={resultRef} role="status" tabIndex={-1} className="mb-5 rounded-2xl border border-emerald-300/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">{query.mensagem || "Agendamento solicitado com sucesso."}</div> : null}
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="block md:col-span-2">
