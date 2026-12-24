@@ -8,6 +8,8 @@ import { COMPANY } from "@/lib/company.mjs";
 import { marketingWhatsAppHref } from "@/lib/marketing/commercial-links.mjs";
 import { toMarketingPlans } from "@/lib/marketing/plans";
 import { getSystemPlans } from "@/lib/saas/plans";
+import { LiveClinic, MissedCalculator } from "./live-clinic";
+import styles from "./trial.module.css";
 import { StickyTrialButton, TrackedDetails, TrialForm } from "./trial-form";
 
 const title = "Teste grátis por 14 dias | Sistema para clínica de estética";
@@ -24,6 +26,8 @@ const benefits = [
   { image: "financeiro", width: 1000, height: 293, alt: "Valor recebido no período e saldo de caixa", title: "Saiba quanto entrou e quanto falta receber", text: "Cada atendimento já alimenta o financeiro. No fim do mês, você não precisa somar caderno, maquininha e Pix." },
   { image: "ficha", width: 800, height: 1074, alt: "Histórico de procedimentos de uma cliente com data, profissional e valor", title: "O histórico de cada cliente à mão", text: "Anamnese, fotos de antes e depois, termos e tudo o que ela já fez. Qualquer pessoa autorizada da equipe atende sabendo o que aconteceu antes.", tall: true },
 ];
+// Coluna, linha e atraso de cada horário que acende no fundo.
+const slots = [[1, 1, 0], [9, 0, 1.6], [5, 7, 2.4], [12, 3, 3.1], [0, 5, 4.2], [7, 2, 5], [14, 6, 5.8], [3, 9, 6.6], [11, 8, 7.4], [6, 5, 8.3], [15, 1, 9.1], [2, 3, 9.8]];
 const PRICING_VIEW = { location: "teste_gratis", segment: "estetica" };
 const planExtras = {
   starter: ["Agenda, clientes e prontuário", "Site com agendamento", "Financeiro da clínica"],
@@ -35,20 +39,29 @@ const segmentLinks = [["odontologia", "odontologia"], ["fisioterapia", "fisioter
 export default async function TrialLandingPage() {
   const plans = toMarketingPlans(await getSystemPlans());
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#faf8f5] text-neutral-950">
+    <main className="min-h-screen overflow-x-hidden bg-white text-neutral-950">
       <MarketingTracking segment="estetica" pageType="trial_landing" contentName="Teste grátis NexaWi Clínicas" />
-      <section className="bg-[#191715] text-white">
+      <section className={styles.hero}>
+        <div className={styles.slots} aria-hidden="true">{slots.map(([x, y, delay]) => <i key={`${x}-${y}`} style={{ "--x": x, "--y": y, "--d": `${delay}s` }} />)}</div>
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
           <Image src="/nexawi-clinicas.png" alt="NexaWi Clínicas" width={188} height={94} priority className="h-10 w-auto" />
           <Link href="/login-cliente" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-white/80">Entrar</Link>
         </div>
-        <div className="mx-auto grid max-w-6xl gap-8 px-5 pb-12 pt-5 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-14 lg:pb-20 lg:pt-10">
+        <div className="mx-auto grid max-w-6xl gap-8 px-5 pb-12 pt-3 sm:px-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center lg:gap-14 lg:pb-16 lg:pt-6">
           <div>
-            <h1 className="text-[2.15rem] font-black leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">Sua clínica de estética organizada, da agenda ao caixa.</h1>
-            <p className="mt-4 max-w-xl text-lg leading-7 text-white/80 lg:mt-6 lg:text-xl lg:leading-8">Pare de procurar informação no caderno, na planilha e no WhatsApp. Teste a NexaWi por 14 dias grátis.</p>
-            <ul className="mt-6 hidden space-y-3 text-base font-semibold lg:block">{["Sem cartão e sem cobrança automática", "Funciona no celular e no computador", "Ajuda pelo WhatsApp para começar"].map((item) => <li key={item} className="flex items-center gap-3"><Check size={20} className="text-[#ff9a45]" aria-hidden="true" />{item}</li>)}</ul>
+            <h1 className="text-[2rem] font-black leading-[1.08] tracking-tight sm:text-5xl">Sua clínica de estética organizada, da agenda ao caixa.</h1>
+            <p className="mb-6 mt-3 max-w-xl text-base leading-7 text-white/80 lg:mb-8 lg:text-lg">A cliente marca, a agenda se organiza e o dinheiro aparece no financeiro. Teste 14 dias grátis, sem cartão.</p>
+            <LiveClinic />
           </div>
           <div id="comecar" className="scroll-mt-6 rounded-2xl bg-white p-5 text-neutral-950 sm:p-7"><TrialForm /></div>
+        </div>
+      </section>
+
+      <section className="bg-[#b34c05] text-white">
+        <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
+          <h2 className="max-w-2xl text-3xl font-black leading-tight tracking-tight sm:text-4xl">Quanto as faltas custam para você?</h2>
+          <p className="mb-8 mt-3 max-w-xl text-base leading-7 sm:text-lg">Mexa nos valores da sua clínica. Com a NexaWi, você pode pedir um sinal na hora de marcar para reduzir faltas.</p>
+          <MissedCalculator />
         </div>
       </section>
 
@@ -58,18 +71,18 @@ export default async function TrialLandingPage() {
           {benefits.map((item, index) => (
             <article key={item.title} className="grid gap-6 lg:grid-cols-2 lg:items-center lg:gap-16">
               <div className={index % 2 ? "lg:order-2" : ""}><h3 className="text-2xl font-black leading-tight sm:text-3xl">{item.title}</h3><p className="mt-3 max-w-xl text-base leading-7 text-neutral-700 sm:text-lg sm:leading-8">{item.text}</p></div>
-              <div className="flex justify-center rounded-2xl bg-[#eee6dc] p-4 sm:p-8"><Image src={`/marketing/teste-gratis/${item.image}.webp`} alt={item.alt} width={item.width} height={item.height} sizes="(max-width: 1024px) 90vw, 460px" className={`h-auto rounded-xl ${item.tall ? "w-full max-w-[270px]" : "w-full"}`} /></div>
+              <div className={`${styles.screen} flex justify-center overflow-hidden rounded-2xl bg-[#171514] p-4 sm:p-8`}><Image src={`/marketing/teste-gratis/${item.image}.webp`} alt={item.alt} width={item.width} height={item.height} sizes="(max-width: 1024px) 90vw, 460px" className={`h-auto rounded-xl ${item.tall ? "w-full max-w-[270px]" : "w-full"}`} /></div>
             </article>
           ))}
         </div>
         <p className="mt-8 text-sm text-neutral-600">Telas reais do sistema, com dados de demonstração.</p>
       </section>
 
-      <section className="bg-[#eee6dc]">
+      <section className="bg-[#f1f0ee]">
         <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
           <h2 className="text-3xl font-black tracking-tight sm:text-4xl">Como começar</h2>
-          <ol className="mt-8 grid gap-7 lg:grid-cols-3 lg:gap-10">
-            {[["Crie seu acesso", "Nome, e-mail, WhatsApp e senha. Não pedimos cartão."], ["Cadastre o básico", "Um profissional e um procedimento já bastam para abrir a agenda."], ["Marque o primeiro horário", "Use com clientes de verdade durante os 14 dias. Depois você decide se assina."]].map(([name, text], index) => <li key={name} className="flex gap-4"><span className="text-4xl font-black leading-none text-[#c4570a]">{index + 1}</span><div><h3 className="text-xl font-black">{name}</h3><p className="mt-1.5 text-base leading-7 text-neutral-700">{text}</p></div></li>)}
+          <ol className={`${styles.track} mt-8 grid gap-9 lg:grid-cols-3 lg:gap-10`}>
+            {[["Crie seu acesso", "Nome, e-mail, WhatsApp e senha. Não pedimos cartão."], ["Cadastre o básico", "Um profissional e um procedimento já bastam para abrir a agenda."], ["Marque o primeiro horário", "Use com clientes de verdade durante os 14 dias. Depois você decide se assina."]].map(([name, text], index) => <li key={name} className="relative z-10 flex gap-4 lg:flex-col"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#171514] text-xl font-black text-white">{index + 1}</span><div><h3 className="text-xl font-black">{name}</h3><p className="mt-1.5 text-base leading-7 text-neutral-700">{text}</p></div></li>)}
           </ol>
           <TrackedAnchor href="#comecar" eventName="cta_click" eventData={{ location: "teste_gratis_passos" }} className="mt-9 inline-flex min-h-13 w-full items-center justify-center rounded-lg bg-[#c4570a] px-7 text-base font-bold text-white hover:bg-[#a94a07] sm:w-auto">Testar 14 dias grátis</TrackedAnchor>
         </div>
@@ -81,7 +94,7 @@ export default async function TrialLandingPage() {
         <p className="mt-3 max-w-2xl text-base leading-7 text-neutral-700 sm:text-lg">Preço fechado por clínica, por mês. Você testa o plano que escolher.</p>
         <div className="mt-9 grid gap-4 lg:grid-cols-3">
           {plans.map((plan) => (
-            <article key={plan.slug} className={`flex flex-col rounded-2xl bg-white p-6 ${plan.highlight ? "border-2 border-[#c4570a]" : "border border-neutral-300"}`}>
+            <article key={plan.slug} className={`${styles.plan} flex flex-col rounded-2xl bg-white p-6 ${plan.highlight ? "border-2 border-[#c4570a]" : "border border-neutral-300"}`}>
               <h3 className="text-xl font-black">{plan.name}{plan.highlight ? <span className="ml-2 align-middle text-sm font-bold text-[#a94a07]">Recomendado</span> : null}</h3>
               <p className="mt-3"><strong className="text-4xl font-black tracking-tight">{plan.price}</strong> <span className="text-neutral-600">por mês</span></p>
               <ul className="mt-5 flex-1 space-y-2.5 text-base">{[...(planExtras[plan.slug] || []), ...plan.limits].map((item) => <li key={item} className="flex gap-2.5"><Check size={19} className="mt-0.5 shrink-0 text-[#c4570a]" aria-hidden="true" />{item}</li>)}</ul>
