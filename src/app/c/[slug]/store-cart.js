@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { publicImageSrcSet, publicImageUrl } from "@/lib/public-image";
 import { normalizePublicCartItems } from "@/lib/store/public-cart.mjs";
+import { carouselCopies, useAutoCarousel } from "./use-auto-carousel";
 
 function money(value) {
   return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -31,28 +32,31 @@ function getSessionToken(slug) {
 
 function StoreProductCard({ product, onAdd, moving = false, index = 0 }) {
   const available = Number(product.estoque_disponivel || 0);
+  // Na loja completa, o celular mostra duas colunas com cartões enxutos.
+  const compact = !moving;
   const cardClassName = [
     moving ? "store-showcase-card shrink-0" : "public-card-reveal public-reveal-up h-full",
-    "public-hover-card flex flex-col overflow-hidden rounded-[1.75rem] border border-neutral-200 bg-white/70 shadow-[0_18px_44px_rgba(23,19,15,0.07)] backdrop-blur",
+    "public-hover-card flex flex-col overflow-hidden border border-neutral-200 bg-white/70 shadow-[0_18px_44px_rgba(23,19,15,0.07)] backdrop-blur",
+    compact ? "rounded-2xl sm:rounded-[1.75rem]" : "rounded-[1.75rem]",
   ].join(" ");
 
   return (
     <article className={cardClassName} data-store-index={index} style={moving ? { width: "17.5rem" } : undefined}>
       {product.imagem_url ? (
-        <img src={publicImageUrl(product.imagem_url, { width: 560, height: 420, quality: 68 })} srcSet={publicImageSrcSet(product.imagem_url, [320, 420, 560], { aspectRatio: 4 / 3, quality: 68 })} sizes={moving ? "280px" : "(max-width: 768px) 100vw, 320px"} alt={product.nome} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
+        <img src={publicImageUrl(product.imagem_url, { width: 560, height: 420, quality: 68 })} srcSet={publicImageSrcSet(product.imagem_url, [320, 420, 560], { aspectRatio: 4 / 3, quality: 68 })} sizes={moving ? "280px" : "(max-width: 640px) 50vw, 320px"} alt={product.nome} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
       ) : (
         <div className="flex aspect-[4/3] items-center justify-center bg-[radial-gradient(circle,color-mix(in_srgb,var(--clinic-accent)_28%,transparent),transparent_68%)]"><ShoppingBag size={42} className="text-[var(--clinic-primary)]" /></div>
       )}
-      <div className="flex h-[310px] flex-col p-5">
-        <p className="text-[10px] font-black uppercase tracking-[0.22em] text-[var(--clinic-primary)]">{product.categoria || "Cuidados"}</p>
-        <h3 className="mt-3 h-14 overflow-hidden text-lg font-semibold text-[#181510]" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{product.nome}</h3>
-        <p className="mt-3 h-12 overflow-hidden text-sm leading-6 text-neutral-600" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{product.descricao || "Cuidado selecionado pela clínica para complementar sua rotina."}</p>
-        <div className="mt-auto border-t border-neutral-200 pt-4">
+      <div className={`flex flex-col ${compact ? "flex-1 p-3 sm:h-[310px] sm:flex-none sm:p-5" : "h-[310px] p-5"}`}>
+        <p className={`truncate text-[10px] font-black uppercase text-[var(--clinic-primary)] ${compact ? "tracking-[0.12em] sm:tracking-[0.22em]" : "tracking-[0.22em]"}`}>{product.categoria || "Cuidados"}</p>
+        <h3 className={`overflow-hidden font-semibold text-[#181510] ${compact ? "mt-1 h-10 text-sm leading-5 sm:mt-3 sm:h-14 sm:text-lg sm:leading-7" : "mt-3 h-14 text-lg"}`} style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{product.nome}</h3>
+        <div className={compact ? "hidden sm:block" : ""}><p className="mt-3 h-12 overflow-hidden text-sm leading-6 text-neutral-600" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{product.descricao || "Cuidado selecionado pela clínica para complementar sua rotina."}</p></div>
+        <div className={`mt-auto border-neutral-200 ${compact ? "pt-2 sm:border-t sm:pt-4" : "border-t pt-4"}`}>
           <div className="flex items-end justify-between gap-3">
-            <div><strong className="text-xl text-[var(--clinic-primary)]">{money(product.preco)}</strong><p className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-500">{available} em estoque</p></div>
-            <button type="button" onClick={() => onAdd(product)} disabled={!available} aria-label={"Adicionar " + product.nome + " ao carrinho"} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--clinic-primary)] text-white transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"><Plus size={18} /></button>
+            <div><strong className={`text-[var(--clinic-primary)] ${compact ? "text-lg sm:text-xl" : "text-xl"}`}>{money(product.preco)}</strong><p className="text-[10px] font-bold uppercase tracking-[0.08em] sm:mt-1 sm:tracking-[0.14em] text-neutral-500">{available} em estoque</p></div>
+            <button type="button" onClick={() => onAdd(product)} disabled={!available} aria-label={"Adicionar " + product.nome + " ao carrinho"} className={`${compact ? "hidden sm:flex" : "flex"} h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--clinic-primary)] text-white transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40`}><Plus size={18} /></button>
           </div>
-          <button type="button" onClick={() => onAdd(product)} disabled={!available} className="mt-4 w-full rounded-full border border-[var(--clinic-primary)] px-4 py-2.5 text-xs font-black uppercase tracking-[0.12em] text-[var(--clinic-primary)] transition hover:bg-[var(--clinic-primary)] hover:text-white disabled:cursor-not-allowed disabled:opacity-40">{available ? "Adicionar ao carrinho" : "Esgotado"}</button>
+          <button type="button" onClick={() => onAdd(product)} disabled={!available} className={`w-full rounded-full border border-[var(--clinic-primary)] text-xs font-black uppercase text-[var(--clinic-primary)] transition hover:bg-[var(--clinic-primary)] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 ${compact ? "mt-2 min-h-10 px-2 tracking-[0.06em] sm:mt-4 sm:px-4 sm:py-2.5 sm:tracking-[0.12em]" : "mt-4 px-4 py-2.5 tracking-[0.12em]"}`}>{available ? <>Adicionar<span className={compact ? "sr-only sm:not-sr-only" : ""}> ao carrinho</span></> : "Esgotado"}</button>
         </div>
       </div>
     </article>
@@ -68,16 +72,10 @@ export function PublicStorefront({ slug, products, recoveryToken = "", mode = "s
   const [selectedCategory, setSelectedCategory] = useState("todas");
   const recoveryAttempted = useRef(false);
 
-  const showcaseViewportRef = useRef(null);
-  const showcaseTrackRef = useRef(null);
-  const showcaseAnimationRef = useRef(null);
-  const showcaseHoverRef = useRef(false);
-  const showcaseDraggedRef = useRef(false);
-  const showcasePointerRef = useRef({ active: false, captured: false, startX: 0, startScrollLeft: 0 });
   const showcaseProducts = useMemo(() => products.slice(0, 12), [products]);
-  const showcaseRepeatCount = 3;
+  const { viewportRef: showcaseViewportRef, trackRef: showcaseTrackRef, draggedRef: showcaseDraggedRef, handlers: showcaseHandlers } = useAutoCarousel({ count: mode === "full" ? 0 : showcaseProducts.length, speed: 46, paused: open });
   const showcaseLoop = useMemo(
-    () => Array.from({ length: showcaseRepeatCount }).flatMap(() => showcaseProducts),
+    () => Array.from({ length: carouselCopies(showcaseProducts.length) }).flatMap(() => showcaseProducts),
     [showcaseProducts]
   );
   const categories = useMemo(() => Array.from(new Set(products.map((product) => String(product.categoria || "Cuidados").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "pt-BR")), [products]);
@@ -153,47 +151,6 @@ export function PublicStorefront({ slug, products, recoveryToken = "", mode = "s
   }, [hydrated, cartItems, sessionToken, slug]);
 
 
-  useEffect(() => {
-    if (mode === "full" || showcaseProducts.length === 0) return undefined;
-    const viewport = showcaseViewportRef.current;
-    const track = showcaseTrackRef.current;
-    if (!viewport || !track) return undefined;
-
-    const segmentWidth = () => track.scrollWidth / showcaseRepeatCount;
-    const setInitialPosition = () => {
-      const segment = segmentWidth();
-      if (segment) viewport.scrollLeft = segment;
-    };
-    const normalizePosition = () => {
-      const segment = segmentWidth();
-      if (!segment) return;
-      if (viewport.scrollLeft < segment * 0.5) viewport.scrollLeft += segment;
-      if (viewport.scrollLeft > segment * 1.5) viewport.scrollLeft -= segment;
-    };
-
-    const initialFrame = window.requestAnimationFrame(setInitialPosition);
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let lastTime = performance.now();
-
-    const animate = (time) => {
-      const delta = Math.min(64, time - lastTime);
-      lastTime = time;
-      if (!reducedMotion && !showcasePointerRef.current.active && !showcaseHoverRef.current) {
-        viewport.scrollLeft += (46 * delta) / 1000;
-        normalizePosition();
-      }
-      showcaseAnimationRef.current = window.requestAnimationFrame(animate);
-    };
-
-    showcaseAnimationRef.current = window.requestAnimationFrame(animate);
-    window.addEventListener("resize", setInitialPosition);
-    return () => {
-      window.cancelAnimationFrame(initialFrame);
-      if (showcaseAnimationRef.current) window.cancelAnimationFrame(showcaseAnimationRef.current);
-      window.removeEventListener("resize", setInitialPosition);
-    };
-  }, [mode, showcaseProducts]);
-
   const totalQuantity = cartItems.reduce((sum, item) => sum + Number(item.quantidade || 0), 0);
   const subtotal = cartItems.reduce((sum, item) => sum + Number(item.preco || 0) * Number(item.quantidade || 0), 0);
 
@@ -221,37 +178,6 @@ export function PublicStorefront({ slug, products, recoveryToken = "", mode = "s
     setItems((current) => current.filter((item) => item.id !== id));
   }
 
-
-  function handleShowcasePointerDown(event) {
-    if (mode === "full") return;
-    const viewport = showcaseViewportRef.current;
-    if (!viewport) return;
-    showcasePointerRef.current = { active: true, captured: false, startX: event.clientX, startScrollLeft: viewport.scrollLeft };
-    showcaseDraggedRef.current = false;
-  }
-
-  function handleShowcasePointerMove(event) {
-    const viewport = showcaseViewportRef.current;
-    const pointer = showcasePointerRef.current;
-    if (!viewport || !pointer.active) return;
-    const distance = event.clientX - pointer.startX;
-    if (Math.abs(distance) <= 6 && !showcaseDraggedRef.current) return;
-    showcaseDraggedRef.current = true;
-    if (!pointer.captured) {
-      viewport.setPointerCapture?.(event.pointerId);
-      showcasePointerRef.current.captured = true;
-    }
-    viewport.scrollLeft = pointer.startScrollLeft - distance;
-  }
-
-  function handleShowcasePointerUp(event) {
-    const viewport = showcaseViewportRef.current;
-    const wasCaptured = showcasePointerRef.current.captured;
-    showcasePointerRef.current.active = false;
-    showcasePointerRef.current.captured = false;
-    if (wasCaptured) viewport?.releasePointerCapture?.(event.pointerId);
-    window.setTimeout(() => { showcaseDraggedRef.current = false; }, 120);
-  }
 
   function addFromShowcase(product) {
     if (showcaseDraggedRef.current) return;
@@ -325,16 +251,16 @@ export function PublicStorefront({ slug, products, recoveryToken = "", mode = "s
 
   return (
     <>
-      <section id="loja" className={mode === "full" ? "mx-auto min-h-[calc(100vh-5rem)] max-w-7xl px-5 py-16 sm:px-8 sm:py-20" : "public-section-warm mx-auto max-w-7xl px-5 py-24 sm:px-8"}>
+      <section id="loja" className={mode === "full" ? "mx-auto min-h-[calc(100vh-5rem)] max-w-7xl px-4 py-8 sm:px-8 sm:py-20" : "public-section-warm mx-auto max-w-7xl px-5 py-24 sm:px-8"}>
         <div className="text-center">
           <p className="text-xs font-black uppercase tracking-[0.28em] text-[var(--clinic-primary)]">Lojinha</p>
-          <h1 className="mx-auto mt-4 max-w-3xl text-4xl font-semibold tracking-tight text-[#181510] sm:text-5xl">{mode === "full" ? "Loja completa" : "Cuidados para levar com você"}</h1>
-          <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-neutral-600">{mode === "full" ? "Encontre todos os produtos disponíveis e escolha seus cuidados com tranquilidade." : "Escolha seus produtos, compre com segurança e retire na clínica ou receba conforme a disponibilidade."}</p>
+          <h1 className={`mx-auto max-w-3xl font-semibold tracking-tight text-[#181510] sm:mt-4 sm:text-5xl ${mode === "full" ? "mt-2 text-3xl" : "mt-4 text-4xl"}`}>{mode === "full" ? "Loja completa" : "Cuidados para levar com você"}</h1>
+          <p className={`mx-auto max-w-2xl text-sm text-neutral-600 sm:mt-5 sm:leading-7 ${mode === "full" ? "mt-2 leading-6" : "mt-5 leading-7"}`}>{mode === "full" ? "Encontre todos os produtos disponíveis e escolha seus cuidados com tranquilidade." : "Escolha seus produtos, compre com segurança e retire na clínica ou receba conforme a disponibilidade."}</p>
         </div>
 
         {products.length ? mode === "full" ? (
           <>
-            <div className="mx-auto mt-9 grid max-w-5xl gap-3 rounded-[1.5rem] border border-white/60 bg-white/55 p-3 shadow-[0_18px_55px_rgba(23,19,15,0.08)] backdrop-blur-xl md:grid-cols-[1fr_240px]">
+            <div className="mx-auto mt-5 grid max-w-5xl gap-2 sm:mt-9 sm:gap-3 rounded-[1.5rem] border border-white/60 bg-white/55 p-3 shadow-[0_18px_55px_rgba(23,19,15,0.08)] backdrop-blur-xl md:grid-cols-[1fr_240px]">
               <label className="relative block">
                 <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
                 <input
@@ -360,7 +286,7 @@ export function PublicStorefront({ slug, products, recoveryToken = "", mode = "s
               {searchTerm || selectedCategory !== "todas" ? <button type="button" onClick={() => { setSearchTerm(""); setSelectedCategory("todas"); }} className="font-black text-[var(--clinic-primary)]">Limpar filtros</button> : null}
             </div>
             {filteredProducts.length ? (
-              <div className="mt-6 grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="mt-4 grid grid-cols-2 items-stretch gap-3 sm:mt-6 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
                 {filteredProducts.map((product, index) => <StoreProductCard key={product.id} product={product} index={index} onAdd={add} />)}
               </div>
             ) : (
@@ -376,15 +302,7 @@ export function PublicStorefront({ slug, products, recoveryToken = "", mode = "s
             <div
               ref={showcaseViewportRef}
               className="public-store-viewport relative mt-10 overflow-x-auto py-6"
-              onPointerDown={handleShowcasePointerDown}
-              onPointerMove={handleShowcasePointerMove}
-              onPointerUp={handleShowcasePointerUp}
-              onPointerCancel={handleShowcasePointerUp}
-              onMouseEnter={() => { showcaseHoverRef.current = true; }}
-              onMouseLeave={(event) => {
-                showcaseHoverRef.current = false;
-                if (showcasePointerRef.current.active) handleShowcasePointerUp(event);
-              }}
+              {...showcaseHandlers}
             >
               <div ref={showcaseTrackRef} className="public-store-track flex w-max items-stretch gap-5">
                 {showcaseLoop.map((product, index) => <StoreProductCard key={product.id + "-" + index} product={product} index={index} moving onAdd={addFromShowcase} />)}

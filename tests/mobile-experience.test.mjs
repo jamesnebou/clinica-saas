@@ -36,3 +36,20 @@ test("a cor da clínica é escolhida na tela e mantém o nome do campo", async (
   const page = await source("app/dashboard/configuracoes/page.js");
   for (const name of ["primary_color", "accent_color"]) assert.match(page, new RegExp(`<ColorField [^>]*name="${name}"`));
 });
+
+test("no site, o dedo usa a rolagem nativa do aparelho", async () => {
+  const hook = await source("app/c/[slug]/use-auto-carousel.js");
+  assert.match(hook, /onPointerDown\(event\) \{\n\s+if \(event\.pointerType !== "mouse"/);
+  const css = await source("app/globals.css");
+  assert.doesNotMatch(css, /touch-action: pan-y/);
+  assert.doesNotMatch(css, /public-services-marquee/);
+  for (const file of ["services-section", "store-cart"]) {
+    const content = await source(`app/c/[slug]/${file}.js`);
+    assert.match(content, /useAutoCarousel\(\{/, file);
+    assert.doesNotMatch(content, /setPointerCapture/, file);
+  }
+});
+
+test("a loja completa mostra duas colunas no celular", async () => {
+  assert.match(await source("app/c/[slug]/store-cart.js"), /grid grid-cols-2 items-stretch gap-3/);
+});

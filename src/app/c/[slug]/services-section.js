@@ -1,9 +1,10 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Star } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { publicImageSrcSet, publicImageUrl } from "@/lib/public-image";
+import { carouselCopies, useAutoCarousel } from "./use-auto-carousel";
 
 function money(value) {
   return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -33,20 +34,20 @@ function fallbackImage(label, dark = false) {
   return `https://placehold.co/1200x900/${bg}/${fg}?text=${encodeURIComponent(label)}`;
 }
 
+// Pixels por segundo: no celular o ritmo é fixo; no computador, uma volta completa leva 58 segundos.
+function servicesSpeed(period) {
+  return window.innerWidth < 640 ? 55 : period / 58;
+}
+
 export function PublicServicesSection({ procedimentos = [], terminology = {} }) {
   const serviceSingular = terminology.procedimento || "Procedimento";
   const servicePlural = terminology.procedimentos || "Procedimentos";
   const professionalLower = String(terminology.profissional || "Profissional").toLocaleLowerCase("pt-BR");
   const [selected, setSelected] = useState(null);
-  const viewportRef = useRef(null);
-  const trackRef = useRef(null);
-  const pointerRef = useRef({ active: false, captured: false, pointerId: null, startX: 0, startScrollLeft: 0 });
-  const draggedRef = useRef(false);
-  const navigationTimerRef = useRef(null);
-  const repeatCount = 2;
+  const { viewportRef, trackRef, draggedRef, handlers, navigate } = useAutoCarousel({ count: procedimentos.length, speed: servicesSpeed, paused: Boolean(selected) });
   const servicesLoop = useMemo(
-    () => Array.from({ length: repeatCount }).flatMap(() => procedimentos),
-    [procedimentos, repeatCount]
+    () => Array.from({ length: carouselCopies(procedimentos.length) }).flatMap(() => procedimentos),
+    [procedimentos]
   );
   const canUsePortal = typeof document !== "undefined";
 
@@ -66,114 +67,6 @@ export function PublicServicesSection({ procedimentos = [], terminology = {} }) 
     };
   }, [selected]);
 
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    const track = trackRef.current;
-    if (!viewport || !track || procedimentos.length === 0) return;
-
-    const segmentWidth = () => track.scrollWidth / repeatCount;
-    const setInitialPosition = () => {
-      viewport.scrollLeft = 0;
-    };
-
-    setInitialPosition();
-    window.addEventListener("resize", setInitialPosition);
-
-    return () => {
-      window.removeEventListener("resize", setInitialPosition);
-    };
-  }, [procedimentos, repeatCount]);
-
-  useEffect(() => () => {
-    if (navigationTimerRef.current) window.clearTimeout(navigationTimerRef.current);
-  }, []);
-
-  function handlePointerDown(event) {
-    const viewport = viewportRef.current;
-    if (!viewport) return;
-
-    viewport.classList.add("is-dragging");
-
-    pointerRef.current = {
-      active: true,
-      captured: false,
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startScrollLeft: viewport.scrollLeft,
-    };
-    draggedRef.current = false;
-  }
-
-  function handlePointerMove(event) {
-    const viewport = viewportRef.current;
-    const pointer = pointerRef.current;
-    if (!viewport || !pointer.active) return;
-
-    const distance = event.clientX - pointer.startX;
-    if (Math.abs(distance) <= 6 && !draggedRef.current) return;
-
-    draggedRef.current = true;
-    if (!pointer.captured) {
-      viewport.setPointerCapture?.(event.pointerId);
-      pointerRef.current.captured = true;
-    }
-    viewport.classList.add("is-dragging");
-    viewport.scrollLeft = pointer.startScrollLeft - distance;
-  }
-
-  function normalizeViewportPosition() {
-    const viewport = viewportRef.current;
-    const track = trackRef.current;
-    if (!viewport || !track) return;
-
-    const segment = track.scrollWidth / repeatCount;
-    if (!segment) return;
-
-    if (viewport.scrollLeft >= segment) viewport.scrollLeft -= segment;
-  }
-
-  function handlePointerUp(event) {
-    const wasCaptured = pointerRef.current.captured;
-    pointerRef.current.active = false;
-    pointerRef.current.captured = false;
-    pointerRef.current.pointerId = null;
-    viewportRef.current?.classList.remove("is-dragging");
-    if (wasCaptured) viewportRef.current?.releasePointerCapture?.(event.pointerId);
-    requestAnimationFrame(normalizeViewportPosition);
-
-    window.setTimeout(() => {
-      draggedRef.current = false;
-    }, 120);
-  }
-
-  function navigateServices(direction) {
-    const viewport = viewportRef.current;
-    const track = trackRef.current;
-    const firstCard = track?.querySelector(".public-service-card");
-    if (!viewport || !track || !firstCard) return;
-
-    const trackStyles = window.getComputedStyle(track);
-    const gap = Number.parseFloat(trackStyles.columnGap || trackStyles.gap || "0") || 0;
-    const step = firstCard.getBoundingClientRect().width + gap;
-    const segment = track.scrollWidth / repeatCount;
-
-    if (direction < 0 && viewport.scrollLeft < step) {
-      viewport.scrollLeft += segment;
-    } else if (direction > 0 && viewport.scrollLeft >= segment) {
-      viewport.scrollLeft -= segment;
-    }
-
-    viewport.classList.add("is-navigating");
-    viewport.scrollBy({ left: direction * step, behavior: "smooth" });
-
-    if (navigationTimerRef.current) window.clearTimeout(navigationTimerRef.current);
-    navigationTimerRef.current = window.setTimeout(() => {
-      normalizeViewportPosition();
-      viewport.classList.remove("is-navigating");
-      navigationTimerRef.current = null;
-    }, 650);
-  }
-
   function handleBookingClick(event) {
     event.preventDefault();
     setSelected(null);
@@ -187,7 +80,7 @@ export function PublicServicesSection({ procedimentos = [], terminology = {} }) 
   }
 
   return (
-    <section id="servicos" className="public-services-section relative overflow-hidden py-24 text-white">
+    <section id="servicos" className="public-services-section relative overflow-hidden py-16 text-white sm:py-24">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_22%_0%,color-mix(in_srgb,var(--clinic-accent)_22%,transparent),transparent_32rem),radial-gradient(circle_at_85%_18%,color-mix(in_srgb,var(--clinic-primary)_24%,transparent),transparent_30rem)]" />
       <div className="relative z-10">
         <div className="mx-auto max-w-3xl text-center">
@@ -200,14 +93,8 @@ export function PublicServicesSection({ procedimentos = [], terminology = {} }) 
       <div className="public-services-carousel relative z-10 mt-6">
         <div
           ref={viewportRef}
-          className="public-services-viewport relative overflow-x-auto py-23"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
-          onMouseLeave={(event) => {
-            if (pointerRef.current.active) handlePointerUp(event);
-          }}
+          className="public-services-viewport relative overflow-x-auto py-8 sm:py-23"
+          {...handlers}
         >
           <div ref={trackRef} className="public-services-track flex w-max items-start gap-5 px-16 sm:px-24">
           {servicesLoop.map((item, index) => {
@@ -221,15 +108,15 @@ export function PublicServicesSection({ procedimentos = [], terminology = {} }) 
                 if (draggedRef.current) return;
                 setSelected(item);
               }}
-              className={`group public-card-reveal public-reveal-up public-service-card public-service-card-dark w-[330px] shrink-0 overflow-hidden rounded-lg border p-0 text-left md:w-[390px] ${featured ? "public-service-card-featured text-[#17130f]" : "border-white/10 bg-white/[0.075] text-white backdrop-blur-2xl"}`}
+              className={`group public-card-reveal public-reveal-up public-service-card public-service-card-dark w-[15.5rem] shrink-0 sm:w-[330px] overflow-hidden rounded-lg border p-0 text-left md:w-[390px] ${featured ? "public-service-card-featured text-[#17130f]" : "border-white/10 bg-white/[0.075] text-white backdrop-blur-2xl"}`}
             >
-              <div className={`relative aspect-square w-full overflow-hidden border-b ${featured ? "border-black/10" : "border-white/10"} bg-black/20`}>
+              <div className={`relative aspect-[4/3] w-full sm:aspect-square overflow-hidden border-b ${featured ? "border-black/10" : "border-white/10"} bg-black/20`}>
                 {item.imagem_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={publicImageUrl(item.imagem_url, { width: 520, height: 520, quality: 68 })}
                     srcSet={publicImageSrcSet(item.imagem_url, [360, 520, 780], { aspectRatio: 1, quality: 68 })}
-                    sizes="(max-width: 640px) 330px, 390px"
+                    sizes="(max-width: 640px) 250px, 390px"
                     alt={item.nome}
                     loading="lazy"
                     decoding="async"
@@ -237,40 +124,41 @@ export function PublicServicesSection({ procedimentos = [], terminology = {} }) 
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
                   />
                 ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_30%_20%,color-mix(in_srgb,var(--clinic-accent)_20%,transparent),transparent_45%),linear-gradient(145deg,#17130f,#24201c)] px-10 text-center">
+                  <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_30%_20%,color-mix(in_srgb,var(--clinic-accent)_20%,transparent),transparent_45%),linear-gradient(145deg,#17130f,#24201c)] px-5 text-center sm:px-10">
                     <span className="text-xs font-black uppercase tracking-[0.28em] text-[var(--clinic-accent)]">{item.categoria || serviceSingular}</span>
-                    <strong className="mt-4 text-2xl font-semibold text-white/88">{item.nome}</strong>
+                    <strong className="mt-3 text-lg font-semibold text-white/88 sm:mt-4 sm:text-2xl">{item.nome}</strong>
                   </div>
                 )}
-                {featured ? <span className="absolute left-4 top-4 z-10 inline-flex items-center gap-1.5 rounded bg-[#17130f] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.08em] text-white shadow-lg"><Star size={13} className="text-[var(--clinic-accent)]" fill="currentColor" aria-hidden="true" /> Em destaque</span> : null}
+                {featured ? <span className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded bg-[#17130f] px-2 py-1.5 text-[10px] sm:left-4 sm:top-4 sm:px-3 sm:py-2 sm:text-[11px] font-bold uppercase tracking-[0.08em] text-white shadow-lg"><Star size={13} className="text-[var(--clinic-accent)]" fill="currentColor" aria-hidden="true" /> Em destaque</span> : null}
+                <span className="absolute bottom-3 right-3 z-10 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-bold text-white sm:hidden">{item.duracao_minutos} min</span>
                 {featured ? <span className="absolute inset-x-0 bottom-0 h-1 bg-[var(--clinic-primary)]" aria-hidden="true" /> : null}
               </div>
-              <div className="flex h-[370px] flex-col p-6">
+              <div className="flex h-[17rem] flex-col p-4 sm:h-[370px] sm:p-6">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <p className={`text-xs font-bold uppercase tracking-[0.22em] ${featured ? "public-service-featured-accent" : "text-[var(--clinic-accent)]"}`}>{item.categoria || serviceSingular}</p>
+                    <p className={`truncate text-[11px] font-bold uppercase tracking-[0.16em] sm:text-xs sm:tracking-[0.22em] ${featured ? "public-service-featured-accent" : "text-[var(--clinic-accent)]"}`}>{item.categoria || serviceSingular}</p>
                     <h3
-                      className={`mt-3 h-16 overflow-hidden text-2xl font-semibold ${featured ? "text-[#17130f]" : "text-white"}`}
+                      className={`mt-2 h-[3.25rem] overflow-hidden text-lg font-semibold leading-[1.625rem] sm:mt-3 sm:h-16 sm:text-2xl sm:leading-8 ${featured ? "text-[#17130f]" : "text-white"}`}
                       style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}
                     >
                       {item.nome}
                     </h3>
                   </div>
-                  <span className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${featured ? "border-black/10 bg-white/75 text-[#403b35]" : "border-white/10 bg-white/10 text-white/78"}`}>{item.duracao_minutos} min</span>
+                  <span className={`hidden shrink-0 whitespace-nowrap sm:inline rounded-full border px-3 py-1 text-xs font-bold ${featured ? "border-black/10 bg-white/75 text-[#403b35]" : "border-white/10 bg-white/10 text-white/78"}`}>{item.duracao_minutos} min</span>
                 </div>
                 <p
-                  className={`mt-5 h-[5.25rem] text-sm leading-7 ${featured ? "text-[#514b44]" : "text-white/62"}`}
+                  className={`mt-2 h-[3.75rem] text-[13px] leading-5 sm:mt-5 sm:h-[5.25rem] sm:text-sm sm:leading-7 ${featured ? "text-[#514b44]" : "text-white/62"}`}
                   style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 3, overflow: "hidden" }}
                 >
                   {item.descricao || `${serviceSingular} com avaliação e orientações personalizadas.`}
                 </p>
-                <span className={`mt-3 inline-flex text-xs font-black ${featured ? "public-service-featured-accent" : "text-[var(--clinic-accent)]"}`}>Ver mais...</span>
-                <div className={`mt-auto flex items-end justify-between gap-4 border-t pt-5 ${featured ? "border-black/10" : "border-white/10"}`}>
+                <span className={`mt-2 inline-flex text-xs font-black sm:mt-3 ${featured ? "public-service-featured-accent" : "text-[var(--clinic-accent)]"}`}>Ver mais...</span>
+                <div className={`mt-auto flex items-end justify-between gap-2 border-t pt-3 sm:gap-4 sm:pt-5 ${featured ? "border-black/10" : "border-white/10"}`}>
                   <div>
                     <p className={`text-xs ${featured ? "text-[#625950]" : "text-white/42"}`}>Valor</p>
-                    <strong className={`text-2xl ${featured ? "text-[#17130f]" : "text-white"}`}>{money(displayPrice(item))}</strong>
+                    <strong className={`whitespace-nowrap text-lg sm:text-2xl ${featured ? "text-[#17130f]" : "text-white"}`}>{money(displayPrice(item))}</strong>
                   </div>
-                  <p className={`max-w-36 text-right text-xs font-semibold ${featured ? "text-[#625950]" : "text-white/50"}`}>{serviceLabel(item)}</p>
+                  <p className={`max-w-36 text-right text-[11px] font-semibold leading-4 sm:text-xs ${featured ? "text-[#625950]" : "text-white/50"}`}>{serviceLabel(item)}</p>
                 </div>
               </div>
               </button>
@@ -283,16 +171,16 @@ export function PublicServicesSection({ procedimentos = [], terminology = {} }) 
           <div className="pointer-events-none absolute inset-x-0 top-1/2 z-30 flex -translate-y-1/2 items-center justify-between px-2 sm:px-5">
             <button
               type="button"
-              onClick={() => navigateServices(-1)}
-              className="public-services-arrow pointer-events-auto grid size-12 place-items-center rounded-full border border-white/15 bg-black/72 text-white shadow-[0_16px_42px_rgba(0,0,0,0.42)] backdrop-blur-xl sm:size-14"
+              onClick={() => navigate(-1)}
+              className="public-services-arrow pointer-events-auto grid size-10 place-items-center rounded-full border border-white/15 bg-black/72 text-white shadow-[0_16px_42px_rgba(0,0,0,0.42)] backdrop-blur-xl sm:size-14"
               aria-label={`Ver ${serviceSingular.toLocaleLowerCase("pt-BR")} anterior`}
             >
               <ChevronLeft className="size-6" aria-hidden="true" />
             </button>
             <button
               type="button"
-              onClick={() => navigateServices(1)}
-              className="public-services-arrow pointer-events-auto grid size-12 place-items-center rounded-full border border-white/15 bg-black/72 text-white shadow-[0_16px_42px_rgba(0,0,0,0.42)] backdrop-blur-xl sm:size-14"
+              onClick={() => navigate(1)}
+              className="public-services-arrow pointer-events-auto grid size-10 place-items-center rounded-full border border-white/15 bg-black/72 text-white shadow-[0_16px_42px_rgba(0,0,0,0.42)] backdrop-blur-xl sm:size-14"
               aria-label={`Ver próximo ${serviceSingular.toLocaleLowerCase("pt-BR")}`}
             >
               <ChevronRight className="size-6" aria-hidden="true" />
