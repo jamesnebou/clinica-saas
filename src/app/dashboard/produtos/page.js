@@ -44,7 +44,7 @@ export default async function ProdutosPage({ searchParams }) {
   }
 
   const lojinhaAtiva = activeClinic.metadata?.site_publico?.lojinha_ativa !== false;
-  const storeConfig = getStoreConfig(activeClinic.metadata?.site_publico);
+  const storeConfig = getStoreConfig(activeClinic.metadata?.site_publico, activeClinic.metadata?.primary_segment);
   const membership = memberships.find((item) => item.clinica_id === activeClinic.id);
   const podeConfigurarLojinha = ["owner", "admin"].includes(membership?.papel);
 

@@ -7,6 +7,7 @@ import { headers } from "next/headers";
 import { consumePublicRateLimit } from "@/lib/security/public-antiabuse";
 import { isUuid, isValidPublicSlug } from "@/lib/security/public-antiabuse-core.mjs";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { placeText } from "@/lib/public-site/place.mjs";
 import { ClearPurchasedCart } from "./order-complete-client";
 
 export const dynamic = "force-dynamic";
@@ -54,6 +55,7 @@ export default async function PublicOrderPage({ params }) {
   const primary = clinic.metadata?.primary_color || "#2e3a2d";
   const accent = clinic.metadata?.accent_color || "#d99bae";
   const brandName = clinic.metadata?.brand_name || clinic.nome;
+  const place = (value) => placeText(value, clinic.metadata?.primary_segment);
   const pickupAddress = [clinic.endereco, clinic.cidade, clinic.estado].filter(Boolean).join(" - ");
 
   return (
@@ -71,7 +73,7 @@ export default async function PublicOrderPage({ params }) {
               </div>
               <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/7 px-5 py-4"><StatusIcon className="text-[var(--clinic-accent)]" size={25} /><div><strong className="block">{statusLabel}</strong><span className="mt-1 block text-xs text-white/55">{order.pagamento_status === "pago" ? "Pagamento confirmado" : order.pagamento_status === "pagar_na_retirada" ? "Pagamento na retirada" : "Pagamento pendente"}</span></div></div>
             </div>
-            <p className="mt-6 max-w-2xl text-sm leading-7 text-white/65">{statusDescription}</p>
+            <p className="mt-6 max-w-2xl text-sm leading-7 text-white/65">{place(statusDescription)}</p>
             {order.status === "aguardando_pagamento" && order.expiracao_reserva_em ? <p className="mt-3 text-xs font-bold text-amber-200">Reserva válida até {dateTime(order.expiracao_reserva_em)}.</p> : null}
             {order.invoice_url && order.pagamento_status === "pendente" ? <a href={order.invoice_url} className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--clinic-accent)] px-6 py-3 text-sm font-black text-[#17130f]"><CreditCard size={18} /> Continuar pagamento</a> : null}
           </div>
@@ -88,7 +90,7 @@ export default async function PublicOrderPage({ params }) {
               </div>
               <div className="mt-4 rounded-2xl border border-neutral-200 bg-white p-5">
                 <h2 className="flex items-center gap-2 text-sm font-black"><MapPin size={17} className="text-[var(--clinic-primary)]" />{order.entrega_tipo === "entrega" ? "Endereço de entrega" : "Retirada"}</h2>
-                <p className="mt-3 text-sm leading-6 text-neutral-600">{order.entrega_tipo === "entrega" ? [order.endereco, order.numero_endereco, order.complemento, order.bairro, order.cidade, order.estado, order.cep].filter(Boolean).join(" - ") : pickupAddress || "Confirme o endereço com a clínica."}</p>
+                <p className="mt-3 text-sm leading-6 text-neutral-600">{order.entrega_tipo === "entrega" ? [order.endereco, order.numero_endereco, order.complemento, order.bairro, order.cidade, order.estado, order.cep].filter(Boolean).join(" - ") : pickupAddress || place("Confirme o endereço com a clínica.")}</p>
               </div>
               <a href={`/c/${slug}/pedido/${token}`} className="mt-4 flex items-center justify-center gap-2 rounded-full border border-neutral-300 px-5 py-3 text-sm font-bold text-neutral-700"><RefreshCw size={16} /> Atualizar status</a>
             </aside>

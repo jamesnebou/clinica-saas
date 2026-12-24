@@ -16,6 +16,7 @@ import {
   monthKeyFromDateKey,
   shiftMonthKey,
 } from "@/lib/public-booking/calendar-core.mjs";
+import { usePlaceText } from "./place-context";
 
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -81,6 +82,7 @@ function ReviewConfirmButton({ formId, label, onFinished }) {
 }
 
 export function PublicBookingForm({ slug, procedimentos, profissionais, query, timeZone = "America/Bahia", terminology = {}, primaryColor = "#6f5434", accentColor = "#d9ad4e", returnTo = "", firstDate = "", lastDate = "", previewMode = false }) {
+  const place = usePlaceText();
   const formId = useId();
   const formRef = useRef(null);
   const resultRef = useRef(null);
@@ -543,7 +545,7 @@ export function PublicBookingForm({ slug, procedimentos, profissionais, query, t
 
       <label className="mt-5 flex items-start gap-3 text-sm text-white/70">
         <input type="checkbox" name="consentimento_lgpd" required className="mt-1" />
-        Aceito que meus dados sejam usados para contato, agendamento e atendimento, conforme política de privacidade da clínica.
+        {place("Aceito que meus dados sejam usados para contato, agendamento e atendimento, conforme política de privacidade da clínica.")}
       </label>
       <label className="mt-3 flex items-start gap-3 text-sm text-white/70">
         <input type="checkbox" name="whatsapp_transactional_opt_in" className="mt-1" />

@@ -1,3 +1,4 @@
+import { placeText } from "../public-site/place.mjs";
 import {
   DEFAULT_CLINIC_TIME_ZONE,
   dateFromClinicLocal,
@@ -150,10 +151,10 @@ export function slotsForDate({ date, metadata = {}, timeZone = DEFAULT_CLINIC_TI
   const schedule = metadata?.horario_funcionamento || {};
   if (lastDate && date > lastDate) return { slots: [], message: "Esta data ainda não está aberta para agendamento." };
   const inactiveDate = inactiveDateFor(schedule, date, timeZone);
-  if (inactiveDate) return { slots: [], message: inactiveDate.motivo || "Clínica sem atendimento nesta data." };
+  if (inactiveDate) return { slots: [], message: inactiveDate.motivo || placeText("Clínica sem atendimento nesta data.", metadata?.primary_segment) };
 
   const periods = getWorkingPeriods(schedule, weekdayFromDateKey(date));
-  if (!periods.length) return { slots: [], message: "A clínica não atende nesta data." };
+  if (!periods.length) return { slots: [], message: placeText("A clínica não atende nesta data.", metadata?.primary_segment) };
   if (!periods.some((period) => period.end >= period.start + duration)) {
     return { slots: [], message: "Expediente insuficiente para os procedimentos selecionados." };
   }

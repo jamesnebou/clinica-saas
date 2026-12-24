@@ -1,5 +1,6 @@
 "use server";
 
+import { placeText } from "@/lib/public-site/place.mjs";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -134,7 +135,7 @@ function assertWorkingHours({ clinic, start, end, slug, timeZone, returnTo }) {
   const schedule = clinic?.metadata?.horario_funcionamento || {};
 
   if (!isWithinWorkingPeriods({ schedule, startDate: start, endDate: end, timeZone })) {
-    publicRedirect(slug, { erro: "agenda", mensagem: "Este horário está fora do expediente da clínica." }, returnTo);
+    publicRedirect(slug, { erro: "agenda", mensagem: placeText("Este horário está fora do expediente da clínica.", clinic.metadata?.primary_segment) }, returnTo);
   }
 }
 
@@ -195,7 +196,7 @@ export async function createPublicBookingAction(formData) {
     .maybeSingle();
 
   if (clinicError) throw clinicError;
-  if (!canAcceptPublicOperation(clinic)) publicRedirect(slug, { erro: "clínica", mensagem: "Clínica indisponível para agendamento online." }, returnTo);
+  if (!canAcceptPublicOperation(clinic)) publicRedirect(slug, { erro: "clínica", mensagem: "Agendamento online indisponível no momento." }, returnTo);
 
   const bookingRateLimit = await consumePublicRateLimit({
     scope: "booking_create",
@@ -220,7 +221,7 @@ export async function createPublicBookingAction(formData) {
 
   const siteConfig = clinic.metadata?.site_publico || {};
   if (siteConfig.publicado === false) {
-    publicRedirect(slug, { erro: "site", mensagem: "O agendamento online desta clínica ainda nao esta publicado." }, returnTo);
+    publicRedirect(slug, { erro: "site", mensagem: placeText("O agendamento online desta clínica ainda não está publicado.", clinic.metadata?.primary_segment) }, returnTo);
   }
 
   const selectedIds = procedimentoIds.length ? procedimentoIds : [procedimentoId];
@@ -263,7 +264,7 @@ export async function createPublicBookingAction(formData) {
 
   const bookingWindow = onlineBookingWindow({ metadata: clinic.metadata, timeZone });
   if (start < bookingWindow.minStart || (bookingWindow.lastDate && dateKeyInTimeZone(start, timeZone) > bookingWindow.lastDate)) {
-    publicRedirect(slug, { erro: "agenda", mensagem: "Este horário está fora do prazo de agendamento online da clínica." }, returnTo);
+    publicRedirect(slug, { erro: "agenda", mensagem: placeText("Este horário está fora do prazo de agendamento online da clínica.", clinic.metadata?.primary_segment) }, returnTo);
   }
   if (!isProfessionalOnline(clinic.metadata, profissionalId)
     || !canPerformProcedures(professionalConfig(clinic.metadata, profissionalId), selectedIds)
@@ -279,7 +280,7 @@ export async function createPublicBookingAction(formData) {
       .select("invoice_url, pagamento_status").eq("clinica_id", clinic.id).eq("id", publicBookingId).maybeSingle();
     if (error) throw error;
     if (existing?.invoice_url && existing.pagamento_status === "pendente") redirect(existing.invoice_url);
-    publicRedirect(slug, { ok: "agendamento", mensagem: "Solicitação já recebida. Consulte a clínica para acompanhar." }, returnTo);
+    publicRedirect(slug, { ok: "agendamento", mensagem: placeText("Solicitação já recebida. Consulte a clínica para acompanhar.", clinic.metadata?.primary_segment) }, returnTo);
   };
   const { data: previous, error: previousError } = await supabaseAdmin.from("agenda_booking_operations")
     .select("public_booking_id").eq("clinica_id", clinic.id).eq("idempotency_key", operationKey).maybeSingle();
@@ -300,7 +301,7 @@ export async function createPublicBookingAction(formData) {
   const pagamentoStatus = valorSinal > 0 ? "pendente" : "sem_sinal";
 
   if (valorSinal > 0 && !paymentProvider) {
-    publicRedirect(slug, { erro: "pagamento", mensagem: "Checkout online indisponível no momento. A clínica precisa conectar Asaas ou InfinitePay para receber o sinal pelo site." }, returnTo);
+    publicRedirect(slug, { erro: "pagamento", mensagem: placeText("Checkout online indisponível no momento. A clínica precisa conectar Asaas ou InfinitePay para receber o sinal pelo site.", clinic.metadata?.primary_segment) }, returnTo);
   }
 
   const publicPayload = {
@@ -376,7 +377,7 @@ export async function createPublicBookingAction(formData) {
       }
     } catch {
       await supabaseAdmin.from("site_agendamentos_publicos").update({ pagamento_status: "erro" }).eq("clinica_id", clinic.id).eq("id", publicBookingId);
-      publicRedirect(slug, { erro: "pagamento", mensagem: "Não foi possível gerar o checkout do sinal. Consulte a clínica antes de tentar novamente." }, returnTo);
+      publicRedirect(slug, { erro: "pagamento", mensagem: placeText("Não foi possível gerar o checkout do sinal. Consulte a clínica antes de tentar novamente.", clinic.metadata?.primary_segment) }, returnTo);
     }
   }
 
@@ -481,7 +482,7 @@ export async function createPublicLeadAction(formData) {
     .maybeSingle();
 
   if (clinicError) throw clinicError;
-  if (!canAcceptPublicOperation(clinic)) publicLeadRedirect(slug, { lead_erro: "clinica", mensagem: "Clínica indisponível para receber solicitações agora." });
+  if (!canAcceptPublicOperation(clinic)) publicLeadRedirect(slug, { lead_erro: "clinica", mensagem: "Não estamos recebendo solicitações agora." });
 
   const leadRateLimit = await consumePublicRateLimit({
     scope: "clinic_lead_create",
@@ -495,7 +496,7 @@ export async function createPublicLeadAction(formData) {
 
   const siteConfig = clinic.metadata?.site_publico || {};
   if (siteConfig.publicado === false) {
-    publicLeadRedirect(slug, { lead_erro: "site", mensagem: "O site desta clínica ainda não está publicado." });
+    publicLeadRedirect(slug, { lead_erro: "site", mensagem: placeText("O site desta clínica ainda não está publicado.", clinic.metadata?.primary_segment) });
   }
 
   let contactQuery = supabaseAdmin.from("clientes").select("id").eq("clinica_id", clinic.id).limit(1);

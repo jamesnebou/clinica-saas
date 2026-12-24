@@ -7,6 +7,7 @@ import { ArrowLeft, CreditCard, MapPin, PackageCheck, ShieldCheck, ShoppingBag, 
 import { useEffect, useMemo, useState } from "react";
 import { createPublicStoreOrderAction } from "../store-actions";
 import { PublicFormGuard } from "@/components/public-site/public-form-guard";
+import { usePlaceText } from "../place-context";
 
 function money(value) {
   return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -17,6 +18,7 @@ function storageKey(slug) {
 }
 
 export function StoreCheckout({ slug, brandName, config, onlinePaymentAvailable, paymentProvider = "pagamento online", cartToken = "", query = {} }) {
+  const place = usePlaceText();
   const [items, setItems] = useState([]);
   const [sessionToken, setSessionToken] = useState(cartToken);
   const [deliveryType, setDeliveryType] = useState(config.retiradaAtiva ? "retirada" : "entrega");
@@ -107,7 +109,7 @@ export function StoreCheckout({ slug, brandName, config, onlinePaymentAvailable,
                 <fieldset>
                   <legend className="text-sm font-black text-neutral-900">Como deseja receber?</legend>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    {config.retiradaAtiva ? <label className={`flex cursor-pointer gap-3 rounded-2xl border p-4 ${deliveryType === "retirada" ? "border-[var(--clinic-primary)] bg-[color-mix(in_srgb,var(--clinic-primary)_7%,white)]" : "border-neutral-200"}`}><input type="radio" name="entrega_tipo" value="retirada" checked={deliveryType === "retirada"} onChange={() => setDeliveryType("retirada")} /><PackageCheck className="text-[var(--clinic-primary)]" size={21} /><span><strong className="block text-sm">Retirar na clínica</strong><small className="mt-1 block text-neutral-500">Sem taxa de entrega</small></span></label> : null}
+                    {config.retiradaAtiva ? <label className={`flex cursor-pointer gap-3 rounded-2xl border p-4 ${deliveryType === "retirada" ? "border-[var(--clinic-primary)] bg-[color-mix(in_srgb,var(--clinic-primary)_7%,white)]" : "border-neutral-200"}`}><input type="radio" name="entrega_tipo" value="retirada" checked={deliveryType === "retirada"} onChange={() => setDeliveryType("retirada")} /><PackageCheck className="text-[var(--clinic-primary)]" size={21} /><span><strong className="block text-sm">{place("Retirar na clínica")}</strong><small className="mt-1 block text-neutral-500">Sem taxa de entrega</small></span></label> : null}
                     {config.entregaAtiva ? <label className={`flex cursor-pointer gap-3 rounded-2xl border p-4 ${deliveryType === "entrega" ? "border-[var(--clinic-primary)] bg-[color-mix(in_srgb,var(--clinic-primary)_7%,white)]" : "border-neutral-200"}`}><input type="radio" name="entrega_tipo" value="entrega" checked={deliveryType === "entrega"} onChange={() => setDeliveryType("entrega")} /><Truck className="text-[var(--clinic-primary)]" size={21} /><span><strong className="block text-sm">Receber no endereço</strong><small className="mt-1 block text-neutral-500">{config.freteGratisAcima > 0 ? `${money(config.taxaEntrega)} · grátis acima de ${money(config.freteGratisAcima)}` : `Taxa de ${money(config.taxaEntrega)}`}</small></span></label> : null}
                   </div>
                 </fieldset>
@@ -130,7 +132,7 @@ export function StoreCheckout({ slug, brandName, config, onlinePaymentAvailable,
                 <label className="flex items-start gap-3 text-sm leading-6 text-neutral-600"><input type="checkbox" name="consentimento_lgpd" required className="mt-1" /><span>Concordo com o uso dos meus dados para processar o pedido, pagamento, entrega e atendimento, conforme a política de privacidade.</span></label>
                 <label className="flex items-start gap-3 text-sm leading-6 text-neutral-600"><input type="checkbox" checked={form.consentimentoRecuperacao} onChange={(event) => setForm((current) => ({ ...current, consentimentoRecuperacao: event.target.checked }))} className="mt-1" /><span>Aceito receber um lembrete sobre este carrinho caso eu não conclua a compra.</span></label>
 
-                {!canPay ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Nenhuma forma de pagamento está disponível. Fale com a clínica.</div> : null}
+                {!canPay ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{place("Nenhuma forma de pagamento está disponível. Fale com a clínica.")}</div> : null}
                 <ActionButton type="submit" disabled={!canPay} className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--clinic-primary)] px-6 py-4 text-sm font-black text-white shadow-[0_18px_46px_color-mix(in_srgb,var(--clinic-primary)_24%,transparent)] disabled:cursor-not-allowed disabled:opacity-50"><CreditCard size={19} /> Finalizar pedido</ActionButton>
                 <p className="flex items-center justify-center gap-2 text-center text-xs text-neutral-500"><ShieldCheck size={15} /> O valor e o estoque são validados no servidor. Dados de cartão não passam pelo nosso sistema.</p>
               </form>

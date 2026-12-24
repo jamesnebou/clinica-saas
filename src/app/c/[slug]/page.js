@@ -8,6 +8,7 @@ import { PublicLeadForm } from "./lead-form";
 import { PublicAnalyticsTracker } from "@/components/public-site/attribution-fields";
 import { PublicMobileMenu } from "./mobile-menu";
 import { SimpleTestimonialsSection } from "./simple-testimonials-section";
+import { PlaceProvider } from "./place-context";
 import { PublicScrollEffects } from "./scroll-effects";
 import { PublicServicesSection } from "./services-section";
 import { PublicStorefront } from "./store-cart";
@@ -15,6 +16,7 @@ import { availableProductStock } from "@/lib/store/config";
 import { publicImageSrcSet, publicImageUrl } from "@/lib/public-image";
 import { clinicTimeZone, describeSchedule } from "@/lib/clinic/schedule";
 import { onlineBookingWindow, onlineProfessionals, professionalConfig } from "@/lib/clinic/booking-rules";
+import { placeText } from "@/lib/public-site/place.mjs";
 import { normalizeSectionOrder } from "@/lib/public-site/sections.mjs";
 import { isValidSitePreviewToken } from "@/lib/public-site/preview-token.mjs";
 import { getSegmentDefinition } from "@/lib/segments/registry";
@@ -259,6 +261,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
   const accentColor = safeColor(demo && meta.accent_color === "#111111" ? "#ffcc7a" : meta.accent_color, "#d99bae");
   const segment = await getPrimaryClinicSegment(clinic.id, supabaseAdmin);
   const terminology = segment.labels;
+  const place = (value) => placeText(value, segment.slug);
   const procedimentoLower = terminology.procedimento.toLocaleLowerCase("pt-BR");
   const procedimentosLower = terminology.procedimentos.toLocaleLowerCase("pt-BR");
   const profissionalLower = terminology.profissional.toLocaleLowerCase("pt-BR");
@@ -309,7 +312,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
   const mobileHeroImage = site.hero_mobile_image_url || heroImage;
   const professionalImage = site.profissional_image_url || site.hero_image_url || fallbackImage(professionalName);
   const clinicPhotos = [site.clinica_foto_1, site.clinica_foto_2, site.clinica_foto_3].filter(Boolean);
-  const gallery = clinicPhotos.length ? clinicPhotos : [heroImage, professionalImage, fallbackImage("Clínica")];
+  const gallery = clinicPhotos.length ? clinicPhotos : [heroImage, professionalImage, fallbackImage(place("Clínica"))];
   const address = [clinic.endereco, clinic.cidade, clinic.estado].filter(Boolean).join(" - ");
   const year = new Date().getFullYear();
 
@@ -379,7 +382,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
             <div className="grid gap-10 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-center lg:gap-14">
               <div className="public-card-reveal public-reveal-left lg:py-8">
                 <SectionHeading eyebrow="Campanha" title={site.campanha_titulo || `${terminology.procedimento} em campanha`} description={site.campanha_subtitulo || "Uma condição especial para iniciar seu cuidado com orientação profissional."} tone="dark" />
-                <RichText text={site.campanha_texto || "Destaque aqui o produto, serviço ou protocolo que a clínica deseja vender mais neste momento."} className="mt-6 text-base leading-8 text-white/70" />
+                <RichText text={site.campanha_texto || place("Destaque aqui o produto, serviço ou protocolo que a clínica deseja vender mais neste momento.")} className="mt-6 text-base leading-8 text-white/70" />
                 <a href={campaignCtaHref} data-lead-popup={campaignCtaOpensLead ? "true" : undefined} className="mt-8 inline-flex items-center gap-3 rounded-md bg-white px-6 py-3.5 text-sm font-bold text-[#17130f] transition hover:bg-[#e8f0ec]">
                   {site.campanha_cta_label || "Quero saber mais"} <ArrowUpRight size={18} aria-hidden="true" />
                 </a>
@@ -396,13 +399,13 @@ export default async function PublicClinicPage({ params, searchParams }) {
       ) : null,
     clinica: (
       <section className="public-section-warm mx-auto max-w-7xl px-5 py-24 sm:px-8">
-        <SectionHeading eyebrow="A clínica" title="Ambiente pensado para acolher, cuidar e transformar" description="O nosso espaço foi feito para o seu conforto e aconchego, com ambientes pensados para bem-estar, privacidade e segurança." center />
+        <SectionHeading eyebrow={place("A clínica")} title="Ambiente pensado para acolher, cuidar e transformar" description="O nosso espaço foi feito para o seu conforto e aconchego, com ambientes pensados para bem-estar, privacidade e segurança." center />
         <div className="mt-10 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={publicImageUrl(gallery[0], { width: 960, height: 700, quality: 72 })} srcSet={publicImageSrcSet(gallery[0], [480, 720, 960], { aspectRatio: 1.37, quality: 72 })} sizes="(max-width: 1024px) 100vw, 58vw" alt="clínica" loading="lazy" decoding="async" className="public-card-reveal public-reveal-left h-[460px] w-full rounded-[2rem] object-cover shadow-[0_24px_70px_rgba(23,19,15,0.16)]" />
+          <img src={publicImageUrl(gallery[0], { width: 960, height: 700, quality: 72 })} srcSet={publicImageSrcSet(gallery[0], [480, 720, 960], { aspectRatio: 1.37, quality: 72 })} sizes="(max-width: 1024px) 100vw, 58vw" alt={place("Espaço da clínica")} loading="lazy" decoding="async" className="public-card-reveal public-reveal-left h-[460px] w-full rounded-[2rem] object-cover shadow-[0_24px_70px_rgba(23,19,15,0.16)]" />
           <div className="grid gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={publicImageUrl(gallery[1], { width: 720, height: 440, quality: 70 })} srcSet={publicImageSrcSet(gallery[1], [420, 560, 720], { aspectRatio: 1.64, quality: 70 })} sizes="(max-width: 1024px) 100vw, 40vw" alt="Espaço da clínica" loading="lazy" decoding="async" className="public-card-reveal public-reveal-right h-[222px] w-full rounded-[2rem] object-cover shadow-[0_20px_54px_rgba(23,19,15,0.12)]" />
+            <img src={publicImageUrl(gallery[1], { width: 720, height: 440, quality: 70 })} srcSet={publicImageSrcSet(gallery[1], [420, 560, 720], { aspectRatio: 1.64, quality: 70 })} sizes="(max-width: 1024px) 100vw, 40vw" alt={place("Espaço da clínica")} loading="lazy" decoding="async" className="public-card-reveal public-reveal-right h-[222px] w-full rounded-[2rem] object-cover shadow-[0_20px_54px_rgba(23,19,15,0.12)]" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={publicImageUrl(gallery[2], { width: 720, height: 440, quality: 70 })} srcSet={publicImageSrcSet(gallery[2], [420, 560, 720], { aspectRatio: 1.64, quality: 70 })} sizes="(max-width: 1024px) 100vw, 40vw" alt="Atendimento" loading="lazy" decoding="async" className="public-card-reveal public-reveal-up h-[222px] w-full rounded-[2rem] object-cover shadow-[0_20px_54px_rgba(23,19,15,0.12)]" />
           </div>
@@ -418,7 +421,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
         <section className="site-video-section px-5 py-16 sm:px-8 sm:py-24">
           <div className="relative mx-auto max-w-7xl">
             <div className="public-card-reveal public-reveal-up flex flex-col gap-8 border-b border-[#273d38]/20 pb-8 lg:flex-row lg:items-end lg:justify-between">
-              <SectionHeading eyebrow="Por dentro da clínica" title={site.video_titulo || "Conheça a clínica"} description={site.video_subtitulo || "Veja de perto a estrutura, a abordagem e os cuidados que tornam a experiência mais segura e personalizada."} />
+              <SectionHeading eyebrow={place("Por dentro da clínica")} title={site.video_titulo || place("Conheça a clínica")} description={site.video_subtitulo || "Veja de perto a estrutura, a abordagem e os cuidados que tornam a experiência mais segura e personalizada."} />
               <a href={videoCtaUrl || "#agendar"} data-lead-popup={videoCtaOpensLead ? "true" : undefined} className="inline-flex shrink-0 items-center justify-center gap-3 self-start rounded-md bg-[#18352e] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#285044] lg:self-auto">
                 {site.video_cta_label || "Agendar avaliação"} <ArrowUpRight size={18} aria-hidden="true" />
               </a>
@@ -458,11 +461,11 @@ export default async function PublicClinicPage({ params, searchParams }) {
     agendar: (
       <section id="agendar" className="public-booking-section mx-auto grid max-w-7xl gap-8 px-5 py-24 sm:px-8 lg:grid-cols-[0.9fr_1.1fr]">
         <div className="public-card-reveal public-reveal-left public-hover-card rounded-[1.75rem] border border-white/70 bg-white/72 p-7 shadow-[0_20px_54px_rgba(20,18,15,0.09)] backdrop-blur">
-          <SectionHeading eyebrow="Agendamento" title="Reserve seu horário" description={`Escolha ${procedimentoLower}, ${profissionalLower} e horário. A disponibilidade é validada com a agenda real da clínica.`} />
+          <SectionHeading eyebrow="Agendamento" title="Reserve seu horário" description={`Escolha ${procedimentoLower}, ${profissionalLower} e horário. ${place("A disponibilidade é validada com a agenda real da clínica.")}`} />
           <div className="mt-8 space-y-4 text-sm text-neutral-700">
-            <p className="flex gap-3"><Clock size={18} className="text-[var(--clinic-primary)]" /> {scheduleSummary ? `Atendimento: ${scheduleSummary}, conforme disponibilidade.` : "Consulte a clínica sobre os horários de atendimento."}</p>
+            <p className="flex gap-3"><Clock size={18} className="text-[var(--clinic-primary)]" /> {scheduleSummary ? `Atendimento: ${scheduleSummary}, conforme disponibilidade.` : place("Consulte a clínica sobre os horários de atendimento.")}</p>
             <p className="flex gap-3"><CreditCard size={18} className="text-[var(--clinic-primary)]" /> Quando houver sinal, você será direcionado para um checkout seguro.</p>
-            <p className="flex gap-3"><ShieldCheck size={18} className="text-[var(--clinic-primary)]" /> Seus dados entram na agenda da clínica automaticamente.</p>
+            <p className="flex gap-3"><ShieldCheck size={18} className="text-[var(--clinic-primary)]" /> {place("Seus dados entram na agenda da clínica automaticamente.")}</p>
             {address ? <p className="flex gap-3"><MapPin size={18} className="text-[var(--clinic-primary)]" /> {address}</p> : null}
           </div>
         </div>
@@ -475,7 +478,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
     localizacao: (
       <section id="localizacao" className="public-section-soft mx-auto grid max-w-7xl gap-8 px-5 py-24 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
         <div className="public-card-reveal public-reveal-left public-hover-card rounded-[2rem] border border-white/70 bg-white/72 p-7 shadow-[0_20px_54px_rgba(20,18,15,0.08)] backdrop-blur">
-          <SectionHeading eyebrow="Localização" title="Como chegar?" description="Use o mapa para chegar até a clínica ou fale com a equipe pelo WhatsApp antes do atendimento." />
+          <SectionHeading eyebrow="Localização" title="Como chegar?" description={place("Use o mapa para chegar até a clínica ou fale com a equipe pelo WhatsApp antes do atendimento.")} />
           <div className="mt-8 space-y-4 text-sm leading-7 text-neutral-700">
             {address ? <p className="flex gap-3"><MapPin size={19} className="mt-1 shrink-0 text-[var(--clinic-primary)]" /> <span>{address}</span></p> : null}
             {clinic.telefone ? <p className="flex gap-3"><MessageCircle size={19} className="mt-1 shrink-0 text-[var(--clinic-primary)]" /> <span>{clinic.telefone}</span></p> : null}
@@ -494,6 +497,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
   };
 
   return (
+    <PlaceProvider segment={segment.slug}>
     <main
       className="public-site-shell min-h-screen overflow-hidden text-[#17130f]"
       style={{
@@ -525,7 +529,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
             <a href="popup">Quero saber mais</a>
           </nav>
           <div className="flex items-center gap-2 pr-16 lg:pr-0">
-            <a href="/login-cliente" className="hidden rounded-full border border-white/20 px-4 py-2 text-xs font-bold text-white/60 transition hover:bg-white/10 hover:text-white sm:inline-flex">Área da clínica</a>
+            <a href="/login-cliente" className="hidden rounded-full border border-white/20 px-4 py-2 text-xs font-bold text-white/60 transition hover:bg-white/10 hover:text-white sm:inline-flex">{place("Área da clínica")}</a>
             <a href="#agendar" className="hidden rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#17130f] lg:inline-flex">Agendar</a>
             {lojinhaAtiva && publicProducts.length ? <div id="public-cart-slot" className="flex shrink-0 items-center" /> : null}
           </div>
@@ -553,7 +557,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
             {site.titulo_hero || `Cuidado especializado em ${brandName}`}
           </h1>
           <p className="mx-auto mt-4 max-w-3xl text-base leading-7 text-white/82 sm:mt-6 sm:text-lg sm:leading-8">
-            {site.subtitulo_hero || `Conheça a clínica, veja os ${procedimentosLower} e reserve seu horário online com segurança.`}
+            {site.subtitulo_hero || `${place("Conheça a clínica")}, veja os ${procedimentosLower} e reserve seu horário online com segurança.`}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3 sm:mt-8">
             <a href="#agendar" className="rounded-full border border-white bg-white px-7 py-4 text-sm font-bold text-[#17130f] shadow-[0_20px_48px_rgba(0,0,0,0.24)] transition hover:bg-[#f5eee8]">Agendar {procedimentoLower}</a>
@@ -591,7 +595,7 @@ export default async function PublicClinicPage({ params, searchParams }) {
               <a href="#localizacao">Localização</a>
               <a href="/termos">Termos de uso</a>
               <a href="/privacidade">Privacidade</a>
-              <a href="/login-cliente">Área da clínica</a>
+              <a href="/login-cliente">{place("Área da clínica")}</a>
             </div>
           </div>
           <div>
@@ -625,5 +629,6 @@ export default async function PublicClinicPage({ params, searchParams }) {
       {previewMode ? null : <PublicAnalyticsTracker slug={clinic.slug} />}
       <PublicMobileMenu lojinhaAtiva={lojinhaAtiva} depoimentosAtivos={showTestimonials} equipeAtiva={teamVisible} />
     </main>
+    </PlaceProvider>
   );
 }

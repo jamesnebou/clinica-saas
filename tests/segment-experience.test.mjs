@@ -65,3 +65,24 @@ test("painel usa palavra neutra para salão, manicure e clínica", async () => {
   const onboarding = load(new URL("../src/app/onboarding/actions.js", import.meta.url), "utf8");
   assert.match(onboarding, /primarySegment === "estetica" \? \{ site_publico: \{ eyebrow: "Atendimento com hora marcada" \} \}/);
 });
+
+test("site público fala em espaço para beleza e mantém clínica na saúde", async () => {
+  const { readdirSync, readFileSync: load } = await import("node:fs");
+  const { placeText } = await import("../src/lib/public-site/place.mjs");
+  const { getStoreConfig } = await import("../src/lib/store/config.js");
+  const root = new URL("../src/app/c/", import.meta.url);
+  const texts = [];
+  for (const file of readdirSync(root, { recursive: true }).filter((name) => name.endsWith(".js"))) {
+    const source = load(new URL(file.replaceAll("\\", "/").replaceAll("[", "%5B").replaceAll("]", "%5D"), root), "utf8");
+    texts.push(...[...source.matchAll(/place(?:Text)?\("([^"]+)"/g)].map((match) => match[1]));
+  }
+  assert.ok(texts.length >= 25, String(texts.length));
+  for (const text of texts) {
+    assert.doesNotMatch(placeText(text, "estetica"), /clínica/i, text);
+    assert.equal(placeText(text, "odontologia"), text);
+  }
+  assert.equal(placeText("Retirar na clínica"), "Retirar no espaço");
+  assert.equal(getStoreConfig({}, "estetica").mensagemEntrega, "A equipe confirmará o envio pelo WhatsApp.");
+  assert.equal(getStoreConfig({}, "medicina").mensagemEntrega, "A clínica confirmará o envio pelo WhatsApp.");
+  assert.equal(getStoreConfig({ lojinha_config: { mensagem_entrega: "A clínica da Ana envia." } }, "estetica").mensagemEntrega, "A clínica da Ana envia.");
+});

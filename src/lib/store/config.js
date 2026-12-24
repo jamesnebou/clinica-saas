@@ -1,4 +1,6 @@
-export function getStoreConfig(site = {}) {
+import { placeText } from "../public-site/place.mjs";
+
+export function getStoreConfig(site = {}, segment = "estetica") {
   const config = site?.lojinha_config || {};
   const number = (value, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) => {
     const parsed = Number(value);
@@ -21,8 +23,8 @@ export function getStoreConfig(site = {}) {
     cartaoAtivo: config.cartao_ativo !== false,
     reservaMinutos: number(config.reserva_minutos, 30, 10, 240),
     mensagemRetirada: String(config.mensagem_retirada || "Avisaremos quando o pedido estiver pronto para retirada.").trim(),
-    prazoEntrega: String(config.prazo_entrega || "Entrega combinada diretamente com a clínica.").trim(),
-    mensagemEntrega: String(config.mensagem_entrega || "A clínica confirmará o envio pelo WhatsApp.").trim(),
+    prazoEntrega: String(config.prazo_entrega || placeText("Entrega combinada diretamente com a clínica.", segment)).trim(),
+    mensagemEntrega: String(config.mensagem_entrega || placeText("A clínica confirmará o envio pelo WhatsApp.", segment)).trim(),
     entregaCidade: String(config.entrega_cidade || "").trim(),
     bairrosEntrega: neighborhoods.map((item) => String(item || "").trim()).filter(Boolean),
   };

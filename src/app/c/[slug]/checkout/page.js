@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { decryptClinicSecrets } from "@/lib/security/clinic-secrets";
 import { resolveClinicPaymentProvider, paymentProviderLabel } from "@/lib/payments/provider";
 import { getStoreConfig } from "@/lib/store/config";
+import { PlaceProvider } from "../place-context";
 import { StoreCheckout } from "./checkout-client";
 import { canAcceptPublicOperation } from "@/lib/saas/public-access.mjs";
 
@@ -38,15 +39,17 @@ export default async function StoreCheckoutPage({ params, searchParams }) {
 
   return (
     <div style={{ "--clinic-primary": primary, "--clinic-accent": accent }}>
+      <PlaceProvider segment={clinic.metadata?.primary_segment}>
       <StoreCheckout
         slug={slug}
         brandName={clinic.metadata?.brand_name || clinic.nome}
-        config={getStoreConfig(site)}
-        onlinePaymentAvailable={getStoreConfig(site).checkoutAsaasAtivo && Boolean(paymentProvider)}
+        config={getStoreConfig(site, clinic.metadata?.primary_segment)}
+        onlinePaymentAvailable={getStoreConfig(site, clinic.metadata?.primary_segment).checkoutAsaasAtivo && Boolean(paymentProvider)}
         paymentProvider={paymentProviderLabel(paymentProvider)}
         cartToken={query?.cart || ""}
         query={query || {}}
       />
+      </PlaceProvider>
     </div>
   );
 }

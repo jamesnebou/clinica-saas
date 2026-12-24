@@ -7,6 +7,7 @@ import * as schedule from "../src/lib/clinic/schedule.js";
 import * as bookingRules from "../src/lib/clinic/booking-rules.js";
 import { totalAppointmentMinutes } from "../src/lib/domain/schedule-core.mjs";
 import { getStoreConfig } from "../src/lib/store/config.js";
+import { placeText } from "../src/lib/public-site/place.mjs";
 import { canAcceptPublicOperation } from "../src/lib/saas/public-access.mjs";
 
 process.env.NODE_ENV = "test";
@@ -14,7 +15,8 @@ const id = (n) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
 const source = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 function load(path, name, deps) {
   const code = source(path).replace(/^import[\s\S]*?;\r?$/gm, "").replace(/^export /gm, "");
-  return new Function(...Object.keys(deps), code + "\nreturn " + name)(...Object.values(deps));
+  const scope = { placeText, ...deps };
+  return new Function(...Object.keys(scope), code + "\nreturn " + name)(...Object.values(scope));
 }
 const redirect = (url) => { throw Object.assign(new Error("redirect"), { url }); };
 async function run(action, form) {

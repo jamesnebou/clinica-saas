@@ -2,7 +2,7 @@ export const PUBLIC_SITE_SECTIONS = Object.freeze([
   ["sobre", "Sobre a profissional"],
   ["equipe", "Equipe"],
   ["campanha", "Campanha"],
-  ["clinica", "Fotos da clínica"],
+  ["clinica", "Fotos do espaço"],
   ["servicos", "Serviços"],
   ["loja", "Lojinha"],
   ["depoimentos", "Depoimentos"],

@@ -41,7 +41,7 @@ export async function GET(request) {
 
   if (clinicError) throw clinicError;
   if (!canAcceptPublicOperation(clinic) || clinic.metadata?.site_publico?.publicado === false) {
-    return noStoreJson({ slots: [], message: "Clínica indisponível." }, { status: 404 });
+    return noStoreJson({ slots: [], message: "Agendamento online indisponível no momento." }, { status: 404 });
   }
 
   const rateLimit = await consumePublicRateLimit({ scope: "availability", headers: request.headers, tenantId: clinic.id });

@@ -1,5 +1,6 @@
 "use server";
 
+import { placeText } from "@/lib/public-site/place.mjs";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -175,7 +176,7 @@ export async function createPublicStoreOrderAction(formData) {
   if (existingOrderError) throw existingOrderError;
   if (existingOrder) redirectExistingOrder(slug, existingOrder);
 
-  const config = getStoreConfig(clinic.metadata?.site_publico);
+  const config = getStoreConfig(clinic.metadata?.site_publico, clinic.metadata?.primary_segment);
   if (entregaTipo === "retirada" && !config.retiradaAtiva) redirectCheckout(slug, "entrega", "A retirada não está disponível.");
   if (entregaTipo === "entrega" && !config.entregaAtiva) redirectCheckout(slug, "entrega", "A entrega não está disponível.");
   if (formaPagamento === "PAGAR_NA_RETIRADA" && (!config.pagamentoRetiradaAtivo || entregaTipo !== "retirada")) {
@@ -203,7 +204,7 @@ export async function createPublicStoreOrderAction(formData) {
     redirectCheckout(slug, "entrega", `A entrega está disponível somente em ${config.entregaCidade}.`);
   }
   if (entregaTipo === "entrega" && config.bairrosEntrega.length && !config.bairrosEntrega.some((bairro) => normalizeLocation(bairro) === normalizeLocation(address.bairro))) {
-    redirectCheckout(slug, "entrega", "O bairro informado ainda não está na área de entrega da clínica.");
+    redirectCheckout(slug, "entrega", placeText("O bairro informado ainda não está na área de entrega da clínica.", clinic.metadata?.primary_segment));
   }
 
   const { data: products, error: productsError } = await supabaseAdmin
@@ -292,7 +293,7 @@ export async function createPublicStoreOrderAction(formData) {
   const paymentProvider = resolveClinicPaymentProvider(integration);
   if (!config.checkoutAsaasAtivo || !paymentProvider) {
     await supabaseAdmin.rpc("cancelar_pedido_loja", { p_pedido_id: order.pedido_id, p_motivo: "Checkout online indisponível." });
-    redirectCheckout(slug, "pagamento", "O pagamento online está indisponível. Escolha pagar na retirada ou fale com a clínica.");
+    redirectCheckout(slug, "pagamento", placeText("O pagamento online está indisponível. Escolha pagar na retirada ou fale com a clínica.", clinic.metadata?.primary_segment));
   }
 
   let paymentRedirectUrl = orderUrl;
@@ -345,7 +346,7 @@ export async function createPublicStoreOrderAction(formData) {
     paymentRedirectUrl = checkoutUrl;
   } catch {
     await supabaseAdmin.rpc("cancelar_pedido_loja", { p_pedido_id: order.pedido_id, p_motivo: `Falha ao gerar checkout ${paymentProvider}.` });
-    redirectCheckout(slug, "pagamento", "Não foi possível gerar o pagamento. Consulte a clínica antes de tentar novamente.");
+    redirectCheckout(slug, "pagamento", placeText("Não foi possível gerar o pagamento. Consulte a clínica antes de tentar novamente.", clinic.metadata?.primary_segment));
   }
 
   redirect(paymentRedirectUrl);

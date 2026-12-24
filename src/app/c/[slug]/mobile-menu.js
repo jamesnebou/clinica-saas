@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
+import { usePlaceText } from "./place-context";
 
 export function PublicMobileMenu({ lojinhaAtiva = false, depoimentosAtivos = false, equipeAtiva = false }) {
+  const place = usePlaceText();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -44,7 +46,7 @@ export function PublicMobileMenu({ lojinhaAtiva = false, depoimentosAtivos = fal
             {depoimentosAtivos ? <a href="#depoimentos" onClick={close}>Depoimentos</a> : null}
             <a href="#localizacao" onClick={close}>Localização</a>
             <a href="popup" onClick={close}>Quero saber mais</a>
-            <a href="/login-cliente" onClick={close}>Área da clínica</a>
+            <a href="/login-cliente" onClick={close}>{place("Área da clínica")}</a>
           </nav>
         </div>
       ) : null}

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { publicImageSrcSet, publicImageUrl } from "@/lib/public-image";
 import { carouselCopies, useAutoCarousel } from "./use-auto-carousel";
+import { usePlaceText } from "./place-context";
 
 function money(value) {
   return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -40,6 +41,7 @@ function servicesSpeed(period) {
 }
 
 export function PublicServicesSection({ procedimentos = [], terminology = {} }) {
+  const place = usePlaceText();
   const serviceSingular = terminology.procedimento || "Procedimento";
   const servicePlural = terminology.procedimentos || "Procedimentos";
   const professionalLower = String(terminology.profissional || "Profissional").toLocaleLowerCase("pt-BR");
@@ -223,7 +225,7 @@ export function PublicServicesSection({ procedimentos = [], terminology = {} }) 
                 <div className="mt-6 grid gap-4 sm:grid-cols-2">
                   <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
                     <p className="text-xs uppercase tracking-[0.18em] text-white/42">Cuidados antes</p>
-                    <p className="mt-2 whitespace-pre-line text-sm leading-6 text-white/72">{selected.cuidados_antes || "A clínica orientará os cuidados necessários durante a avaliação."}</p>
+                    <p className="mt-2 whitespace-pre-line text-sm leading-6 text-white/72">{selected.cuidados_antes || place("A clínica orientará os cuidados necessários durante a avaliação.")}</p>
                   </div>
                   <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
                     <p className="text-xs uppercase tracking-[0.18em] text-white/42">Cuidados depois</p>

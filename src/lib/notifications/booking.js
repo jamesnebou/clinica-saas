@@ -1,3 +1,4 @@
+import { placeText } from "@/lib/public-site/place.mjs";
 import { clinicTimeZone } from "@/lib/clinic/schedule";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -31,7 +32,7 @@ function procedureName(booking, procedimento) {
 
 function detailsText({ clinic, booking, procedimento }) {
   return [
-    `Clínica: ${clinic.nome}`,
+    `Local: ${clinic.nome}`,
     `Procedimento: ${procedureName(booking, procedimento)}`,
     `Data: ${formatDateTime(booking.data_hora, clinic)}`,
     `Valor total: ${formatMoney(booking.valor_total)}`,
@@ -41,7 +42,7 @@ function detailsText({ clinic, booking, procedimento }) {
 
 function detailsHtml({ clinic, booking, procedimento }) {
   const rows = [
-    ["Clínica", clinic.nome],
+    ["Local", clinic.nome],
     ["Procedimento", procedureName(booking, procedimento)],
     ["Data e horário", formatDateTime(booking.data_hora, clinic)],
     ["Valor total", formatMoney(booking.valor_total)],
@@ -105,7 +106,7 @@ async function sendResendEmail({ to, replyTo, subject, text, html, idempotencyKe
   return response.json().catch(() => ({ ok: true }));
 }
 
-function customerBookingCopy({ booking, invoiceUrl }) {
+function customerBookingCopy({ clinic, booking, invoiceUrl }) {
   if (Number(booking.valor_sinal || 0) > 0) {
     return {
       title: "Reserva recebida. Pagamento pendente.",
@@ -116,7 +117,7 @@ function customerBookingCopy({ booking, invoiceUrl }) {
 
   return {
     title: "Solicitação de agendamento recebida.",
-    intro: "A clínica recebeu sua solicitação e poderá entrar em contato para confirmar os detalhes do atendimento.",
+    intro: placeText("A clínica recebeu sua solicitação e poderá entrar em contato para confirmar os detalhes do atendimento.", clinic.metadata?.primary_segment),
     actionLabel: null,
   };
 }
@@ -124,7 +125,7 @@ function customerBookingCopy({ booking, invoiceUrl }) {
 async function sendCreatedEmails({ clinic, booking, procedimento, invoiceUrl, integration }) {
   if (!integration?.email_ativo) return [{ status: "fulfilled", value: { skipped: true } }];
   const clinicEmail = integration.email_destino || clinic.email;
-  const copy = customerBookingCopy({ booking, invoiceUrl });
+  const copy = customerBookingCopy({ clinic, booking, invoiceUrl });
   const tasks = [];
 
   if (clinicEmail) {
@@ -136,7 +137,7 @@ async function sendCreatedEmails({ clinic, booking, procedimento, invoiceUrl, in
       html: emailShell({
         eyebrow: "Novo agendamento pelo site",
         title: booking.nome,
-        intro: `${booking.nome} solicitou um atendimento pela página pública da clínica.`,
+        intro: `${booking.nome} solicitou um atendimento pelo seu site.`,
         content: detailsHtml({ clinic, booking, procedimento }),
         actionUrl: invoiceUrl,
         actionLabel: invoiceUrl ? "Abrir checkout" : null,
@@ -228,7 +229,7 @@ export async function sendEmailIntegrationTest({ clinic, integration }) {
   }
 
   const to = integration.email_destino || clinic.email;
-  if (!to) throw new Error("Informe o e-mail operacional da clínica.");
+  if (!to) throw new Error("Informe o e-mail operacional do negócio.");
 
   return sendResendEmail({
     to,

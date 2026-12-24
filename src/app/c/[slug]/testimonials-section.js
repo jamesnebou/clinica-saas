@@ -4,8 +4,10 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { testimonialRating } from "@/lib/public-testimonials.mjs";
+import { usePlaceText } from "./place-context";
 
 export function TestimonialsSection({ slug, connected, manual, clientLabel }) {
+  const place = usePlaceText();
   const sectionRef = useRef(null);
   const trackRef = useRef(null);
   const [reviews, setReviews] = useState(null);
@@ -90,7 +92,7 @@ export function TestimonialsSection({ slug, connected, manual, clientLabel }) {
       ) : connected && !loaded && !manualItems.length ? <p className="mt-10 text-center text-sm text-neutral-500" role="status">Carregando avaliações...</p> : null}
 
       {manualItems.length ? <div className={hasGoogle ? "mt-10 border-t border-neutral-200 pt-8" : "mt-10"}>
-        {hasGoogle ? <h3 className="mb-5 text-lg font-semibold text-neutral-900">Depoimentos da clínica</h3> : null}
+        {hasGoogle ? <h3 className="mb-5 text-lg font-semibold text-neutral-900">{place("Depoimentos da clínica")}</h3> : null}
         <div className="grid gap-5 md:grid-cols-2">
           {manualItems.map((item, index) => <article key={`${item.nome || "depoimento"}-${index}`} className="rounded-md border border-neutral-200 bg-white/80 p-6 shadow-sm">
             <p className="text-sm leading-7 text-neutral-700">{item.texto}</p>

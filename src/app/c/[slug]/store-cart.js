@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { publicImageSrcSet, publicImageUrl } from "@/lib/public-image";
 import { normalizePublicCartItems } from "@/lib/store/public-cart.mjs";
 import { carouselCopies, useAutoCarousel } from "./use-auto-carousel";
+import { usePlaceText } from "./place-context";
 
 function money(value) {
   return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -31,6 +32,7 @@ function getSessionToken(slug) {
 }
 
 function StoreProductCard({ product, onAdd, moving = false, index = 0 }) {
+  const place = usePlaceText();
   const available = Number(product.estoque_disponivel || 0);
   // Na loja completa, o celular mostra duas colunas com cartões enxutos.
   const compact = !moving;
@@ -50,7 +52,7 @@ function StoreProductCard({ product, onAdd, moving = false, index = 0 }) {
       <div className={`flex flex-col ${compact ? "flex-1 p-3 sm:h-[310px] sm:flex-none sm:p-5" : "h-[310px] p-5"}`}>
         <p className={`truncate text-[10px] font-black uppercase text-[var(--clinic-primary)] ${compact ? "tracking-[0.12em] sm:tracking-[0.22em]" : "tracking-[0.22em]"}`}>{product.categoria || "Cuidados"}</p>
         <h3 className={`overflow-hidden font-semibold text-[#181510] ${compact ? "mt-1 h-10 text-sm leading-5 sm:mt-3 sm:h-14 sm:text-lg sm:leading-7" : "mt-3 h-14 text-lg"}`} style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{product.nome}</h3>
-        <div className={compact ? "hidden sm:block" : ""}><p className="mt-3 h-12 overflow-hidden text-sm leading-6 text-neutral-600" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{product.descricao || "Cuidado selecionado pela clínica para complementar sua rotina."}</p></div>
+        <div className={compact ? "hidden sm:block" : ""}><p className="mt-3 h-12 overflow-hidden text-sm leading-6 text-neutral-600" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{product.descricao || place("Cuidado selecionado pela clínica para complementar sua rotina.")}</p></div>
         <div className={`mt-auto border-neutral-200 ${compact ? "pt-2 sm:border-t sm:pt-4" : "border-t pt-4"}`}>
           <div className="flex items-end justify-between gap-3">
             <div><strong className={`text-[var(--clinic-primary)] ${compact ? "text-lg sm:text-xl" : "text-xl"}`}>{money(product.preco)}</strong><p className="text-[10px] font-bold uppercase tracking-[0.08em] sm:mt-1 sm:tracking-[0.14em] text-neutral-500">{available} em estoque</p></div>
@@ -64,6 +66,7 @@ function StoreProductCard({ product, onAdd, moving = false, index = 0 }) {
 }
 
 export function PublicStorefront({ slug, products, recoveryToken = "", mode = "showcase" }) {
+  const place = usePlaceText();
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
@@ -255,7 +258,7 @@ export function PublicStorefront({ slug, products, recoveryToken = "", mode = "s
         <div className="text-center">
           <p className="text-xs font-black uppercase tracking-[0.28em] text-[var(--clinic-primary)]">Lojinha</p>
           <h1 className={`mx-auto max-w-3xl font-semibold tracking-tight text-[#181510] sm:mt-4 sm:text-5xl ${mode === "full" ? "mt-2 text-3xl" : "mt-4 text-4xl"}`}>{mode === "full" ? "Loja completa" : "Cuidados para levar com você"}</h1>
-          <p className={`mx-auto max-w-2xl text-sm text-neutral-600 sm:mt-5 sm:leading-7 ${mode === "full" ? "mt-2 leading-6" : "mt-5 leading-7"}`}>{mode === "full" ? "Encontre todos os produtos disponíveis e escolha seus cuidados com tranquilidade." : "Escolha seus produtos, compre com segurança e retire na clínica ou receba conforme a disponibilidade."}</p>
+          <p className={`mx-auto max-w-2xl text-sm text-neutral-600 sm:mt-5 sm:leading-7 ${mode === "full" ? "mt-2 leading-6" : "mt-5 leading-7"}`}>{mode === "full" ? "Encontre todos os produtos disponíveis e escolha seus cuidados com tranquilidade." : place("Escolha seus produtos, compre com segurança e retire na clínica ou receba conforme a disponibilidade.")}</p>
         </div>
 
         {products.length ? mode === "full" ? (

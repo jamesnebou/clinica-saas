@@ -6,6 +6,8 @@ import { onlineBookingWindow, onlineProfessionals, professionalConfig } from "@/
 import { publicImageSrcSet, publicImageUrl } from "@/lib/public-image";
 import { getPrimaryClinicSegment } from "@/lib/segments/service";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { PlaceProvider } from "../place-context";
+import { placeText } from "@/lib/public-site/place.mjs";
 import { PublicBookingForm } from "../booking-form";
 import { canAcceptPublicOperation } from "@/lib/saas/public-access.mjs";
 
@@ -74,6 +76,7 @@ export default async function DirectBookingPage({ params, searchParams }) {
   const accentColor = safeColor(metadata.accent_color, "#d99bae");
   const heroImage = site.hero_image_url || site.profissional_image_url || "/marketing/multisegment-hero.jpg";
   const address = [clinic.endereco, clinic.cidade, clinic.estado].filter(Boolean).join(" - ");
+  const place = (value) => placeText(value, segment.slug);
   const procedureLabel = segment.labels.procedimento.toLocaleLowerCase("pt-BR");
 
   return (
@@ -104,7 +107,7 @@ export default async function DirectBookingPage({ params, searchParams }) {
         <div className="mx-auto max-w-7xl">
           <p className="text-xs font-black uppercase text-white/75">Agendamento online</p>
           <h1 className="mt-3 max-w-3xl text-4xl font-black leading-tight sm:text-5xl">Seu próximo horário começa aqui.</h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-white/82 sm:text-lg">Escolha o {procedureLabel}, a profissional e o melhor horário. A confirmação entra diretamente na agenda da clínica.</p>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-white/82 sm:text-lg">Escolha o {procedureLabel}, a profissional e o melhor horário. {place("A confirmação entra diretamente na agenda da clínica.")}</p>
         </div>
       </section>
 
@@ -120,6 +123,7 @@ export default async function DirectBookingPage({ params, searchParams }) {
           </div>
         </div>
 
+        <PlaceProvider segment={segment.slug}>
         <PublicBookingForm
           slug={slug}
           procedimentos={procedimentos}
@@ -133,6 +137,7 @@ export default async function DirectBookingPage({ params, searchParams }) {
           accentColor={accentColor}
           returnTo="agendamento"
         />
+        </PlaceProvider>
       </section>
     </main>
   );
