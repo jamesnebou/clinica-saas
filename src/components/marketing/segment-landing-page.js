@@ -52,8 +52,8 @@ function Header({ segment }) {
         </nav>
         <div className="flex items-center gap-2">
           <Link href="/login-cliente" className="hidden rounded-md border border-black/10 px-4 py-2.5 text-sm font-bold text-neutral-700 transition active:scale-[0.98] sm:inline-flex">Entrar</Link>
-          <TrackedLink href="#contato" eventName="cta_click" eventData={{ location: "header", segment }} className="inline-flex h-11 items-center gap-2 rounded-md bg-[#ed7009] px-4 text-sm font-black text-white transition active:scale-[0.98]">
-            Falar com especialista <ArrowRight size={16} />
+          <TrackedLink href={segment === "estetica" ? "/teste-gratis" : `/cadastro?plan=growth&segment=${segment}`} eventName="signup_click" eventData={{ location: "header", segment }} className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-md bg-[#c4570a] px-4 text-sm font-black text-white transition active:scale-[0.98]">
+            Testar grátis
           </TrackedLink>
           <details className="relative lg:hidden">
             <summary className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-md border border-black/10 bg-white" aria-label="Abrir menu"><Menu size={20} /></summary>

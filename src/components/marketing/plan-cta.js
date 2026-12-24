@@ -13,7 +13,7 @@ function rememberPlan(plan, segment, eventNames = ["pricing_click"]) {
   eventNames.forEach((eventName) => trackMarketingEvent(eventName, pricingEventData(plan, segment)));
 }
 
-export function PlanCta({ plan, segment, featured = false, className }) {
+export function PlanCta({ plan, segment, featured = false, className, label = "Quero este plano" }) {
   function choosePlan() {
     rememberPlan(plan, segment);
   }
@@ -24,7 +24,7 @@ export function PlanCta({ plan, segment, featured = false, className }) {
       onClick={choosePlan}
       className={className || `mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-black transition hover:-translate-y-0.5 ${featured ? "bg-[var(--nexawi-primary)] text-white shadow-[0_18px_42px_var(--nexawi-primary-glow)]" : "bg-[#1c1c1c] text-white"}`}
     >
-      Quero este plano <ArrowRight size={16} />
+      {label} <ArrowRight size={16} />
     </a>
   );
 }

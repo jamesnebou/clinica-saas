@@ -19,6 +19,7 @@ import {
 import { LeadCaptureForm } from "@/components/marketing/lead-capture-form";
 import { MarketingTracking } from "@/components/marketing/marketing-tracking";
 import { PlanCta } from "@/components/marketing/plan-cta";
+import { COMPANY } from "@/lib/company.mjs";
 import { TrackedLink } from "@/components/marketing/tracked-link";
 
 const segmentIcons = {
@@ -44,7 +45,7 @@ function PortalHeader() {
         <nav className="hidden items-center gap-7 text-sm font-bold text-white/70 lg:flex" aria-label="Navegação principal"><a href="#segmentos">Especialidades</a><a href="#plataforma">Plataforma</a><a href="#planos">Planos</a><a href="#contato">Contato</a></nav>
         <div className="flex items-center gap-2">
           <Link href="/login-cliente" className="hidden rounded-md border border-white/20 px-4 py-2.5 text-sm font-bold sm:inline-flex">Entrar</Link>
-          <TrackedLink href="/cadastro" eventName="signup_click" eventData={{ location: "portal_header", segment: "geral" }} className="inline-flex h-11 items-center gap-2 rounded-md bg-[#ed7009] px-4 text-sm font-black text-white transition active:scale-[0.98]">Começar agora <ArrowRight size={16} /></TrackedLink>
+          <TrackedLink href="/cadastro" eventName="signup_click" eventData={{ location: "portal_header", segment: "geral" }} className="inline-flex h-11 items-center gap-2 rounded-md bg-[#ed7009] px-4 text-sm font-black text-white transition active:scale-[0.98]"><span className="whitespace-nowrap">Testar grátis</span></TrackedLink>
           <details className="relative lg:hidden"><summary className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-md border border-white/20" aria-label="Abrir menu"><Menu size={20} /></summary><nav className="absolute right-0 top-13 grid w-52 gap-1 rounded-lg border border-black/10 bg-white p-2 text-sm font-bold text-neutral-900 shadow-xl"><a href="#segmentos" className="rounded-md px-3 py-3 hover:bg-neutral-100">Especialidades</a><a href="#plataforma" className="rounded-md px-3 py-3 hover:bg-neutral-100">Plataforma</a><a href="#planos" className="rounded-md px-3 py-3 hover:bg-neutral-100">Planos</a></nav></details>
         </div>
       </div>
@@ -66,7 +67,8 @@ export function MarketingPortal({ segments, plans }) {
             <p className="text-sm font-black uppercase text-orange-300">Uma plataforma, diferentes rotinas clínicas</p>
             <h1 className="mt-5 text-4xl font-black leading-[1.04] sm:text-6xl lg:text-7xl">Gestão que entende a especialidade sem fragmentar a clínica.</h1>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-white/82 sm:text-xl">Agenda, pacientes, CRM, prontuário, financeiro, site e automações conectados em uma estrutura adaptável à forma como sua equipe atende.</p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row"><TrackedLink href="#segmentos" eventName="cta_click" eventData={{ location: "portal_hero", segment: "geral" }} className="inline-flex h-13 items-center justify-center gap-2 rounded-md bg-[#ed7009] px-6 text-sm font-black transition active:scale-[0.98]">Encontrar minha especialidade <ArrowRight size={17} /></TrackedLink><TrackedLink href="/demo" prefetch={false} eventName="demo_click" eventData={{ location: "portal_hero", segment: "geral" }} className="inline-flex h-13 items-center justify-center rounded-md border border-white/30 bg-black/25 px-6 text-sm font-black backdrop-blur transition active:scale-[0.98]">Ver demonstração</TrackedLink></div>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row"><TrackedLink href="/cadastro?plan=growth" eventName="signup_click" eventData={{ location: "portal_hero", segment: "geral" }} className="inline-flex h-13 items-center justify-center gap-2 rounded-md bg-[#ed7009] px-6 text-sm font-black transition active:scale-[0.98]">Testar 14 dias grátis <ArrowRight size={17} /></TrackedLink><TrackedLink href="/demo" prefetch={false} eventName="demo_click" eventData={{ location: "portal_hero", segment: "geral" }} className="inline-flex h-13 items-center justify-center rounded-md border border-white/30 bg-black/25 px-6 text-sm font-black backdrop-blur transition active:scale-[0.98]">Ver demonstração</TrackedLink></div>
+            <p className="mt-4 text-sm font-semibold text-white/80">Sem cartão. Você só paga se decidir assinar depois do teste.</p>
           </div>
         </div>
       </section>
@@ -106,7 +108,7 @@ export function MarketingPortal({ segments, plans }) {
 
       <LeadCaptureForm segment="geral" eyebrow="Conversa comercial" title="Mostre como sua clínica funciona. A NexaWi mostra como organizar." description="Informe sua equipe e o segmento no nome da clínica. A conversa parte do seu cenário, sem demonstração genérica." />
 
-      <footer className="border-t border-white/10 bg-[#171717] px-5 py-10 text-white sm:px-8 lg:px-10"><div className="mx-auto flex max-w-7xl flex-col gap-6 sm:flex-row sm:items-center sm:justify-between"><Brand/><div className="flex flex-wrap gap-5 text-sm font-bold text-white/60"><Link href="/privacidade">Privacidade</Link><Link href="/termos">Termos</Link><Link href="/exclusao-de-dados">Exclusão de dados</Link></div></div></footer>
+      <footer className="border-t border-white/10 bg-[#171717] px-5 py-10 text-white sm:px-8 lg:px-10"><div className="mx-auto flex max-w-7xl flex-col gap-6 sm:flex-row sm:items-center sm:justify-between"><Brand/><div className="flex flex-wrap gap-5 text-sm font-bold text-white/60"><Link href="/privacidade">Privacidade</Link><Link href="/termos">Termos</Link><Link href="/exclusao-de-dados">Exclusão de dados</Link></div></div><p className="mx-auto mt-6 max-w-7xl text-xs leading-5 text-white/60">{COMPANY.productName}, CNPJ {COMPANY.document}. {COMPANY.contactEmail}, WhatsApp {COMPANY.whatsapp}.</p></footer>
     </main>
   );
 }

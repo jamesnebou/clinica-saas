@@ -14,7 +14,7 @@ export const metadata = {
 
 export default async function CadastroPage({ searchParams }) {
   const params = await searchParams;
-  const selectedPlan = normalizeSelectedPlan(params?.plan);
+  const selectedPlan = normalizeSelectedPlan(params?.plan || "growth");
   const { user, activeClinic } = await getUserClinics();
 
   if (user && isDemoLoginEmail(user.email)) {
@@ -32,12 +32,12 @@ export default async function CadastroPage({ searchParams }) {
           <span className="text-sm font-bold uppercase tracking-[0.18em]">NexaWi Clínicas</span>
         </Link>
         <div className="max-w-xl">
-          <p className="text-xs font-black uppercase tracking-[0.22em] text-orange-300">Sua operação começa aqui</p>
-          <h1 className="mt-4 text-5xl font-black leading-tight">Estruture sua clínica para vender e atender melhor.</h1>
-          <p className="mt-5 text-base leading-8 text-white/68">Crie sua credencial agora. A clínica será configurada com segurança na próxima etapa.</p>
+          <p className="text-xs font-black uppercase tracking-[0.22em] text-orange-300">14 dias grátis</p>
+          <h1 className="mt-4 text-5xl font-black leading-tight">Sua clínica organizada, da agenda ao caixa.</h1>
+          <p className="mt-5 text-base leading-8 text-white/68">Crie o seu acesso agora. Os dados da clínica ficam para a próxima etapa.</p>
           <div className="mt-8 grid gap-3">
             <div className="flex gap-3 rounded-lg border border-white/10 bg-white/[0.06] p-4"><CalendarCheck className="shrink-0 text-orange-300" size={22} /><p className="text-sm leading-6 text-white/72">Agenda, CRM, prontuário, financeiro e site integrados.</p></div>
-            <div className="flex gap-3 rounded-lg border border-white/10 bg-white/[0.06] p-4"><ChartNoAxesCombined className="shrink-0 text-orange-300" size={22} /><p className="text-sm leading-6 text-white/72">Trial organizado sem ativar cobrança automaticamente.</p></div>
+            <div className="flex gap-3 rounded-lg border border-white/10 bg-white/[0.06] p-4"><ChartNoAxesCombined className="shrink-0 text-orange-300" size={22} /><p className="text-sm leading-6 text-white/72">O teste termina sozinho. Só há cobrança se você assinar.</p></div>
           </div>
         </div>
         <p className="text-xs text-white/45">Seus dados de acesso não são compartilhados com outras clínicas.</p>
@@ -48,9 +48,9 @@ export default async function CadastroPage({ searchParams }) {
           <Link href="/" className="mb-8 flex items-center gap-2 text-[#ed7009] lg:hidden"><Sparkles size={19} /><span className="text-sm font-bold uppercase tracking-[0.18em]">NexaWi Clínicas</span></Link>
           <div className="rounded-lg border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
             <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-orange-50 text-[#ed7009]"><BadgeCheck size={21} /></div>
-            <p className="mt-5 text-xs font-black uppercase tracking-[0.22em] text-[#ed7009]">Novo Cadastro</p>
-            <h2 className="mt-2 text-3xl font-black tracking-tight">Crie sua conta NexaWi Clínicas</h2>
-            <p className="mt-3 text-sm leading-6 text-neutral-600">Depois do cadastro, você informará os dados da clínica e entrará no dashboard.</p>
+            <p className="mt-5 text-xs font-black uppercase tracking-[0.22em] text-[#ed7009]">Criar conta</p>
+            <h2 className="mt-2 text-3xl font-black tracking-tight">Teste grátis por 14 dias</h2>
+            <p className="mt-3 text-sm leading-6 text-neutral-600">Você vai testar o plano <strong className="capitalize text-neutral-950">{selectedPlan}</strong>. Não pedimos cartão e nada é cobrado durante o teste.</p>
             <CadastroForm selectedPlan={selectedPlan} />
           </div>
           <p className="mt-5 text-center text-sm text-neutral-600">Já tem uma conta? <Link href="/login-cliente" className="font-black text-[#ed7009]">Entrar</Link></p>

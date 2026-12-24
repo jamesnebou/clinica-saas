@@ -4,9 +4,10 @@ import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { signOutAction } from "@/app/login/actions";
 import { AdminMobileMenu, AdminSidebarNav } from "@/app/dashboard-admin/admin-sidebar-nav";
+import { countWaitingLeads } from "@/lib/admin/growth-service";
 import { requireInternalAdmin } from "@/lib/auth/session";
 
-function DashboardAdminSidebar({ user }) {
+function DashboardAdminSidebar({ user, waiting }) {
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 border-r border-white/10 bg-[#1c1c1c] text-white shadow-[24px_0_90px_rgba(28,28,28,0.18)] lg:flex lg:flex-col">
@@ -17,7 +18,7 @@ function DashboardAdminSidebar({ user }) {
           </Link>
         </div>
 
-        <AdminSidebarNav />
+        <AdminSidebarNav waiting={waiting} />
 
         <div className="border-t border-white/10 p-4">
           <div className="rounded-2xl bg-white/[0.07] p-4">
@@ -42,7 +43,7 @@ function DashboardAdminSidebar({ user }) {
           <Link href="/dashboard-admin" className="flex min-w-0 items-center">
             <Image src="/nexawi-clinicas.png" alt="NexaWi Clínicas" width={156} height={42} priority className="h-9 w-auto max-w-[150px] object-contain" />
           </Link>
-          <AdminMobileMenu />
+          <AdminMobileMenu waiting={waiting} />
         </div>
       </header>
     </>
@@ -51,10 +52,11 @@ function DashboardAdminSidebar({ user }) {
 
 export default async function DashboardAdminLayout({ children }) {
   const user = await requireInternalAdmin();
+  const waiting = await countWaitingLeads();
 
   return (
     <main className="premium-shell min-h-screen overflow-x-hidden text-neutral-950" style={{ "--clinic-primary": "#ed7009", "--clinic-accent": "#ffb25b" }}>
-      <DashboardAdminSidebar user={user} />
+      <DashboardAdminSidebar user={user} waiting={waiting} />
       <section className="min-w-0 lg:pl-72">
         <div className="mx-auto w-full max-w-7xl min-w-0 px-5 pb-10 pt-24 sm:px-8 lg:px-10 lg:pt-8">{children}</div>
       </section>

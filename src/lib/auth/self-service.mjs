@@ -1,5 +1,6 @@
 const DEFAULT_PLAN = "starter";
-const KNOWN_PLAN_SLUGS = new Set(["starter", "growth", "premium", "ilimitado"]);
+// O plano interno sem limites nunca pode ser escolhido pela URL ou pelo formulário público.
+const KNOWN_PLAN_SLUGS = new Set(["starter", "growth", "premium"]);
 
 export function normalizeSignupEmail(value) {
   return String(value || "").trim().toLowerCase().slice(0, 320);
@@ -64,7 +65,7 @@ export function validateSelfServiceSignup(input = {}, { demoEmail = "", internal
   const email = normalizeSignupEmail(input.email);
   const phone = normalizeSignupPhone(input.phone);
   const password = String(input.password || "");
-  const passwordConfirm = String(input.passwordConfirm || "");
+  const passwordConfirm = input.passwordConfirm == null ? password : String(input.passwordConfirm);
   const acceptedTerms = input.acceptedTerms === true || input.acceptedTerms === "on";
   const reservedEmails = new Set([
     normalizeSignupEmail(demoEmail),

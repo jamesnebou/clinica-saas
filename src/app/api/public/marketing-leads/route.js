@@ -22,6 +22,7 @@ import {
   enqueueMetaConversionEvent,
   queueAndDeliverMetaConversionEvent,
 } from "@/lib/tracking/service";
+import { addLeadHistory, findRecentLead, notifyNewLead } from "@/lib/admin/lead-lifecycle";
 import { hasContactConsent } from "@/lib/tracking/marketing-lead.mjs";
 
 export const runtime = "nodejs";
@@ -78,7 +79,9 @@ export async function POST(request) {
 
     const requestedEventId = cleanText(body.meta_event_id, 160);
     const preInsertEventId = isValidMetaEventId(requestedEventId) ? requestedEventId : null;
-    const { data, error } = await supabaseAdmin.from("clinica_marketing_leads").insert({
+    // Quem envia de novo continua sendo o mesmo contato, sem duplicar a fila comercial.
+    const known = await findRecentLead({ whatsapp, email });
+    const { data, error } = known ? { data: known, error: null } : await supabaseAdmin.from("clinica_marketing_leads").insert({
       nome,
       whatsapp,
       email,
@@ -113,9 +116,16 @@ export async function POST(request) {
     }).select("id").single();
 
     if (error) throw error;
+    if (known) {
+      if (known.status === "perdido") await supabaseAdmin.from("clinica_marketing_leads").update({ status: "novo", motivo_perda: null, primeiro_contato_em: null, proxima_acao: null, proxima_acao_em: null }).eq("id", known.id);
+      await addLeadHistory(data.id, "retorno", "Enviou o formulário do site de novo.");
+    } else {
+      await addLeadHistory(data.id, "entrada", "Chegou pelo formulário do site.");
+      after(() => notifyNewLead({ id: data.id, nome, whatsapp, clinica_nome: cleanText(body.clinic_name, 120), profissionais_qtd: profissionais, utm_campaign: attribution.utm_campaign }));
+    }
 
     const eventId = preInsertEventId || deterministicMetaEventId("lead", data.id);
-    if (!preInsertEventId) {
+    if (!known && !preInsertEventId) {
       await supabaseAdmin.from("clinica_marketing_leads").update({ meta_lead_event_id: eventId }).eq("id", data.id);
     }
 

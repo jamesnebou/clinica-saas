@@ -7,6 +7,7 @@ import { after } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { normalizeSelectedPlan, normalizeSignupPhone } from "@/lib/auth/self-service.mjs";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { markLeadTrial } from "@/lib/admin/lead-lifecycle";
 import { SEGMENT_OPTIONS } from "@/lib/segments/registry";
 import { deterministicMetaEventId, resolveOnboardingMarketingAttribution } from "@/lib/tracking/core.mjs";
 import { deliverMetaConversionRecord, enqueueClinicLifecycleMetaEvent, queueAndDeliverMetaConversionEvent, saveClinicMarketingAttribution } from "@/lib/tracking/service";
@@ -102,7 +103,8 @@ export async function createClinicAction(_prevState, formData) {
       estado: text(formData, "estado") || null,
       documento: text(formData, "documento") || null,
       status: "trial",
-      plano: "starter",
+      // O teste já abre o plano escolhido, para a clínica experimentar o que vai assinar.
+      plano: selectedPlan,
       assinatura_status: "trial",
       trial_ends_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
       billing_email: email,
@@ -193,6 +195,7 @@ export async function createClinicAction(_prevState, formData) {
     scheduleTrackingDelivery(tracking, "meta_capi_registration_delivery_failed");
 
     if (savedAttribution?.leadId) {
+      await markLeadTrial(savedAttribution.leadId, nome);
       await supabaseAdmin.from("clinica_marketing_eventos").insert({
         event_name: "registration_complete",
         lead_id: savedAttribution.leadId,

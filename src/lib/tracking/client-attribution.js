@@ -4,6 +4,8 @@ import { buildFbc, GOOGLE_CLICK_ID_KEYS, normalizeMarketingAttribution, UTM_KEYS
 import { getTrackingConsent } from "./consent";
 
 const ATTRIBUTION_KEY = "nexawi_marketing_attribution";
+// Rótulos da campanha (utm_*) aguardam a escolha de privacidade só nesta aba. Recusou, são apagados.
+const PENDING_KEY = "nexawi_marketing_pending";
 const SESSION_KEY = "nexawi_marketing_session";
 
 function safeStorage(storage, key) {
@@ -96,7 +98,8 @@ export function getMarketingSessionId() {
 export function getMarketingAttribution() {
   if (typeof window === "undefined") return {};
   try {
-    return normalizeMarketingAttribution(JSON.parse(safeStorage(window.localStorage, ATTRIBUTION_KEY) || "{}") || {});
+    const stored = safeStorage(window.localStorage, ATTRIBUTION_KEY) || safeStorage(window.sessionStorage, PENDING_KEY);
+    return normalizeMarketingAttribution(JSON.parse(stored || "{}") || {});
   } catch {
     return {};
   }
@@ -109,7 +112,20 @@ export function captureMarketingAttribution(context = {}) {
   const consent = getTrackingConsent();
   if (!consent.analytics && !consent.marketing) {
     removeStorage(window.localStorage, ATTRIBUTION_KEY);
-    return normalizeMarketingAttribution({ segment: context.segment, page_type: context.pageType, consent });
+    if (consent.decided) {
+      removeStorage(window.sessionStorage, PENDING_KEY);
+      return normalizeMarketingAttribution({ segment: context.segment, page_type: context.pageType, consent });
+    }
+    const labels = Object.fromEntries(UTM_KEYS.map((key) => [key, touch[key]]).filter(([, value]) => value));
+    const pending = normalizeMarketingAttribution({
+      ...(Object.keys(labels).length ? labels : Object.fromEntries(UTM_KEYS.map((key) => [key, previous[key]]).filter(([, value]) => value))),
+      landing_page: previous.first_page || window.location.pathname,
+      segment: context.segment,
+      page_type: context.pageType,
+      consent,
+    });
+    saveStorage(window.sessionStorage, PENDING_KEY, JSON.stringify(pending));
+    return pending;
   }
   const permittedTouch = {
     landing_page: touch.landing_page,
@@ -142,6 +158,7 @@ export function captureMarketingAttribution(context = {}) {
     consent,
   });
 
+  removeStorage(window.sessionStorage, PENDING_KEY);
   saveStorage(window.localStorage, ATTRIBUTION_KEY, JSON.stringify(attribution));
   return attribution;
 }

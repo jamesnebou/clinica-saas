@@ -33,6 +33,15 @@ const EVENTS = new Set([
   "signup_click",
   "signup_started",
   "signup_completed",
+  "lead_form_start",
+  "hero_primary_cta_click",
+  "pricing_view",
+  "faq_open",
+  "product_gallery_tab",
+  "plan_comparison_view",
+  "plan_comparison_interaction",
+  "plan_recommendation_click",
+  "segment_landing_click",
 ]);
 
 function sourceUrl(request, page) {

@@ -2233,3 +2233,13 @@ body:has([data-crm-overlay]) .dashboard-theme-toggle {
     outline: none;
   }
 }
+
+
+/* A barra de privacidade tem prioridade sobre botões fixos enquanto a pessoa não escolhe. */
+body.consent-pending .hide-while-consent {
+  display: none;
+}
+
+body.consent-pending {
+  padding-bottom: 8rem;
+}

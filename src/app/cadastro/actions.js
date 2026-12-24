@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { DEMO_EMAIL } from "@/lib/demo/demo-account";
 import {
   buildSelfServiceUserMetadata,
@@ -13,6 +14,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { cleanText, normalizeMarketingAttribution } from "@/lib/tracking/core.mjs";
 import { getTrustedAppOrigin } from "@/lib/security/app-origin";
+import { notifyNewLead, registerSignupLead } from "@/lib/admin/lead-lifecycle";
 import { consumePublicRateLimit, publicRequestFingerprint } from "@/lib/security/public-antiabuse";
 import { looksLikeAutomatedForm, validPublicForm } from "@/lib/security/public-antiabuse-core.mjs";
 
@@ -132,6 +134,12 @@ export async function signUpAction(_previousState, formData) {
     userAgent: context.userAgent,
     authUserId: data.user?.id || null,
   });
+
+  // Conta que já existia volta sem identidade nova: nesse caso não há contato novo para registrar.
+  if (data.user?.identities?.length !== 0) {
+    const leadId = await registerSignupLead({ name, email, phone, plan: selectedPlan, attribution, sessionId, ipHash: context.ipHash });
+    if (leadId) after(() => notifyNewLead({ id: leadId, nome: name, whatsapp: phone, utm_campaign: attribution.utm_campaign }));
+  }
 
   if (data.session) redirect(onboardingPath);
 

@@ -1,5 +1,7 @@
-const WHATSAPP_NUMBER = "5577988656394";
+const WHATSAPP_NUMBER = "5577999358704";
 const segmentMessages = {
+  demo: "Olá, testei a demo da NexaWi Clínicas e quero saber mais.",
+  teste: "Olá, quero ajuda para começar o teste grátis da NexaWi Clínicas.",
   odontologia: "Olá, quero conhecer a NexaWi para minha clínica odontológica.",
 };
 export function marketingSignupHref(plan, segment) {

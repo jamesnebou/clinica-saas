@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  AlertTriangle,
   Bell,
   BarChart3,
   BookOpenCheck,
   Building2,
   CreditCard,
+  Hourglass,
   LineChart,
+  Magnet,
+  Megaphone,
   Menu,
-  MousePointerClick,
   Settings,
   UserCheck,
   X,
@@ -20,10 +21,11 @@ import { useState } from "react";
 
 export const adminNavItems = [
   { href: "/dashboard-admin", label: "Visão geral", icon: LineChart },
-  { href: "/dashboard-admin/metricas", label: "Métricas", icon: BarChart3 },
-  { href: "/dashboard-admin/funil", label: "Funil comercial", icon: MousePointerClick },
+  { href: "/dashboard-admin/leads", label: "Leads", icon: Magnet, badge: true },
+  { href: "/dashboard-admin/testes", label: "Testes grátis", icon: Hourglass },
+  { href: "/dashboard-admin/campanhas", label: "Campanhas", icon: Megaphone },
   { href: "/dashboard-admin/clinicas", label: "Clínicas", icon: Building2 },
-  { href: "/dashboard-admin/alertas", label: "Alertas", icon: AlertTriangle },
+  { href: "/dashboard-admin/metricas", label: "Receita", icon: BarChart3 },
   { href: "/dashboard-admin/comunicados", label: "Comunicados", icon: Bell },
   { href: "/dashboard-admin/nova-alerta", label: "Nova clínica", icon: UserCheck },
   { href: "/dashboard-admin/planos", label: "Planos", icon: CreditCard },
@@ -31,16 +33,21 @@ export const adminNavItems = [
   { href: "/dashboard-admin/configuracoes", label: "Configurações", icon: Settings },
 ];
 
+function WaitingBadge({ count }) {
+  if (!count) return null;
+  return <span className="relative ml-auto rounded-full bg-white px-2 py-0.5 text-xs font-black text-[#1c1c1c]">{count > 99 ? "99+" : count}<span className="sr-only"> sem resposta</span></span>;
+}
+
 function isActivePath(pathname, href) {
   if (href === "/dashboard-admin") return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AdminSidebarNav() {
+export function AdminSidebarNav({ waiting = 0 }) {
   const pathname = usePathname();
 
   return (
-    <nav className="flex-1 space-y-1 px-4 py-5">
+    <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-4 py-5">
       {adminNavItems.map((item) => {
         const Icon = item.icon;
         const active = isActivePath(pathname, item.href);
@@ -51,7 +58,7 @@ export function AdminSidebarNav() {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={[
-              "group relative flex items-center gap-3 overflow-hidden rounded-2xl px-4 py-3 text-sm font-bold transition",
+              "group relative flex items-center gap-3 overflow-hidden rounded-2xl px-4 py-2 text-sm font-bold transition",
               active ? "bg-white/[0.09] text-white shadow-[0_18px_45px_rgba(237,112,9,0.18)]" : "text-white/70 hover:bg-white/10 hover:text-white",
             ].join(" ")}
           >
@@ -66,6 +73,7 @@ export function AdminSidebarNav() {
               <Icon size={17} />
             </span>
             <span className="relative">{item.label}</span>
+            {item.badge ? <WaitingBadge count={waiting} /> : null}
           </Link>
         );
       })}
@@ -73,7 +81,7 @@ export function AdminSidebarNav() {
   );
 }
 
-export function AdminMobileMenu() {
+export function AdminMobileMenu({ waiting = 0 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -128,6 +136,7 @@ export function AdminMobileMenu() {
                       <Icon size={17} />
                     </span>
                     {item.label}
+                    {item.badge ? <WaitingBadge count={waiting} /> : null}
                   </Link>
                 );
               })}

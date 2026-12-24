@@ -8,7 +8,7 @@ const company = {
   document: "54.954.915/0001-65",
   contactEmail: "contato@nexawi.com.br",
   commercialEmail: "contato@nexawi.com.br",
-  whatsapp: "(77) 9 8865-6394",
+  whatsapp: "(77) 99935-8704",
 };
 
 const sections = [

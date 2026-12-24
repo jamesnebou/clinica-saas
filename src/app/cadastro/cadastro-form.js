@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { MarketingAttributionHiddenFields } from "@/components/marketing/attribution-hidden-fields";
 import { signUpAction } from "./actions";
@@ -15,7 +15,7 @@ function SubmitButton() {
   const { pending } = useFormStatus();
   return (
     <button type="submit" disabled={pending} className="h-12 w-full rounded-lg bg-neutral-950 px-5 text-sm font-bold text-white transition hover:bg-neutral-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60">
-      {pending ? "Criando sua conta..." : "Criar minha conta"}
+      {pending ? "Criando sua conta..." : "Começar meu teste"}
     </button>
   );
 }
@@ -23,6 +23,19 @@ function SubmitButton() {
 export default function CadastroForm({ selectedPlan }) {
   const [state, formAction] = useActionState(signUpAction, initialState);
   const completedRef = useRef(false);
+  const formRef = useRef(null);
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Quem acabou de preencher a página de teste não digita nome e WhatsApp de novo.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.sessionStorage.getItem("nexawi_signup_prefill") || "null");
+      for (const key of ["name", "phone"]) {
+        const input = formRef.current?.elements?.namedItem(key);
+        if (input && !input.value && typeof saved?.[key] === "string") input.value = saved[key];
+      }
+    } catch {}
+  }, []);
 
   useEffect(() => {
     if (!state?.ok || !state?.requiresEmailConfirmation || completedRef.current) return;
@@ -50,7 +63,7 @@ export default function CadastroForm({ selectedPlan }) {
   }
 
   return (
-    <form action={formAction} onSubmit={handleSubmit} className="mt-6 space-y-4">
+    <form ref={formRef} action={formAction} onSubmit={handleSubmit} className="mt-6 space-y-4">
       <MarketingAttributionHiddenFields pageType="self_service_signup" includeRegistrationEvent={false} includeSession />
       <input type="hidden" name="selected_plan" value={selectedPlan} />
       <PublicFormGuard />
@@ -71,15 +84,15 @@ export default function CadastroForm({ selectedPlan }) {
         </label>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div>
         <label className="block">
-          <span className="text-sm font-semibold text-neutral-700">Senha</span>
-          <input className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm outline-none transition focus:border-[#ed7009]" name="password" type="password" autoComplete="new-password" minLength={8} required />
+          <span className="text-sm font-semibold text-neutral-700">Crie uma senha</span>
+          <input className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm outline-none transition focus:border-[#ed7009]" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={8} required aria-describedby="password-help" />
         </label>
-        <label className="block">
-          <span className="text-sm font-semibold text-neutral-700">Confirmar senha</span>
-          <input className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm outline-none transition focus:border-[#ed7009]" name="password_confirm" type="password" autoComplete="new-password" minLength={8} required />
-        </label>
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 text-sm text-neutral-600">
+          <span id="password-help">Pelo menos 8 caracteres.</span>
+          <label className="inline-flex min-h-10 items-center gap-2 font-semibold"><input type="checkbox" checked={showPassword} onChange={(event) => setShowPassword(event.target.checked)} className="h-4 w-4 accent-[#ed7009]" />Mostrar senha</label>
+        </div>
       </div>
 
       <label className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-sm leading-6 text-neutral-600">

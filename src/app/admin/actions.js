@@ -420,38 +420,6 @@ export async function deleteClinicTutorialAction(formData) {
   redirect("/dashboard-admin/tutoriais?ok=excluido");
 }
 
-export async function updateMarketingLeadStatusAction(formData) {
-  await requireInternalAdmin();
-  const id = requireValue(text(formData, "id"), "Lead não informado.");
-  const status = text(formData, "status");
-  const allowed = new Set(["novo", "contatado", "qualificado", "convertido", "perdido"]);
-  if (!allowed.has(status)) throw new Error("Status comercial inválido.");
-
-  const { data: lead, error: leadError } = await supabaseAdmin.from("clinica_marketing_leads").select("id, status, email, whatsapp, nome, first_touch, last_touch, utm_source, utm_medium, utm_campaign, utm_content, utm_term, gclid, gbraid, wbraid, consent, registered_clinica_id").eq("id", id).maybeSingle();
-  if (leadError) throw leadError;
-
-  const { error } = await supabaseAdmin
-    .from("clinica_marketing_leads")
-    .update({
-      status,
-      observacoes: nullableText(formData, "observacoes"),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
-
-  if (error) throw error;
-  if (status === "qualificado" && lead && !["qualificado", "convertido"].includes(lead.status)) {
-    try {
-      const attribution = normalizeMarketingAttribution(lead);
-      await enqueueGoogleOfflineConversion({ clinicId: lead.registered_clinica_id, marketingLeadId: lead.id, sourceType: "marketing_lead_mql", sourceId: lead.id, eventName: "MQL", eventId: deterministicMetaEventId("mql", lead.id), eventTime: new Date(), attribution, contactEmail: lead.email, contactPhone: lead.whatsapp, fullName: lead.nome });
-    } catch (trackingError) {
-      console.error("google_mql_enqueue_failed", { code: trackingError?.code || "unknown" });
-    }
-  }
-  revalidatePath("/dashboard-admin");
-  revalidatePath("/dashboard-admin/funil");
-}
-
 export async function updateInternalAdminCredentialsAction(formData) {
   const user = await requireInternalAdmin();
   const email = normalizeEmail(text(formData, "new_email"));

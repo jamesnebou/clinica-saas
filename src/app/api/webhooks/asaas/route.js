@@ -15,6 +15,7 @@ import {
 } from "@/lib/finance/canonical";
 import { closeDirectSaleOpportunityFromBooking } from "@/lib/crm/payments";
 import { deliverMetaConversionRecord, enqueueClinicLifecycleMetaEvent, queueAndDeliverMetaConversionEvent } from "@/lib/tracking/service";
+import { markLeadCustomer } from "@/lib/admin/lead-lifecycle";
 import { buildSaasPurchaseDecision, normalizeAsaasPaymentStatus, saasPaymentActivation } from "@/lib/saas/payment-tracking.mjs";
 
 export const runtime = "nodejs";
@@ -401,6 +402,8 @@ export async function POST(request) {
     }
   }
 
+
+  if (isPaidBillingStatus(effectivePaymentStatus)) await markLeadCustomer(clinic.id);
 
   // Purchase Meta representa somente receita do SaaS NexaWi. Pedidos da lojinha e sinais de pacientes
   // retornam antes deste bloco e nunca alimentam o Dataset de aquisição da plataforma.
