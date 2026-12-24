@@ -53,3 +53,9 @@ test("no site, o dedo usa a rolagem nativa do aparelho", async () => {
 test("a loja completa mostra duas colunas no celular", async () => {
   assert.match(await source("app/c/[slug]/store-cart.js"), /grid grid-cols-2 items-stretch gap-3/);
 });
+
+test("a equipe do site fica em duas colunas, com o último sozinho no centro", async () => {
+  const page = await source("app/c/[slug]/page.js");
+  assert.match(page, /mt-8 grid grid-cols-2 gap-3/);
+  assert.match(page, /max-sm:last:odd:col-span-2 .*max-sm:last:odd:justify-self-center/);
+});

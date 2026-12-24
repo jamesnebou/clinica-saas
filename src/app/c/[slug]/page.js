@@ -347,22 +347,22 @@ export default async function PublicClinicPage({ params, searchParams }) {
       </section>
     ),
     equipe: teamVisible ? (
-        <section id="equipe" className="mx-auto max-w-7xl px-5 py-20 sm:px-8">
+        <section id="equipe" className="mx-auto max-w-7xl px-4 py-14 sm:py-20 sm:px-8">
           <SectionHeading eyebrow={demo ? "Equipe demonstrativa" : "Equipe"} title={demo ? "Conheça as profissionais" : "Conheça quem cuida de você"} description={demo ? "Perfis e retratos fictícios para mostrar como a equipe aparece no site de uma clínica." : ""} />
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-5 lg:grid-cols-3">
             {publicProfessionals.map((professional) => (
-              <article key={professional.id} className="overflow-hidden rounded-lg bg-white shadow-[0_14px_42px_rgba(23,19,15,0.08)]">
+              <article key={professional.id} className="min-w-0 overflow-hidden rounded-lg max-sm:last:odd:col-span-2 max-sm:last:odd:w-[calc(50%-0.375rem)] max-sm:last:odd:justify-self-center bg-white shadow-[0_14px_42px_rgba(23,19,15,0.08)]">
                 <div className="demo-professional-photo">
                   {professional.imagem_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={professional.imagem_url} alt={`Retrato ilustrativo de ${professional.nome}`} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover" />
                   ) : (
-                    <div aria-hidden="true" className="flex aspect-[4/5] w-full items-center justify-center bg-[color-mix(in_srgb,var(--clinic-primary)_10%,white)] text-5xl font-black text-[var(--clinic-primary)]">
+                    <div aria-hidden="true" className="flex aspect-[4/5] w-full items-center justify-center bg-[color-mix(in_srgb,var(--clinic-primary)_10%,white)] text-4xl font-black text-[var(--clinic-primary)] sm:text-5xl">
                       {String(professional.nome || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toLocaleUpperCase("pt-BR")).join("") || "?"}
                     </div>
                   )}
                 </div>
-                <div className="p-5"><h3 className="text-lg font-bold text-[#181510]">{professional.nome}</h3><p className="mt-1 text-sm text-neutral-600">{professional.especialidade}</p></div>
+                <div className="p-3 sm:p-5"><h3 className="break-words text-sm font-bold text-[#181510] sm:text-lg">{professional.nome}</h3><p className="mt-1 break-words text-xs text-neutral-600 sm:text-sm">{professional.especialidade}</p></div>
               </article>
             ))}
           </div>
