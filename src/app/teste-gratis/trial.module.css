@@ -6,7 +6,7 @@
 .slots i { position: absolute; left: calc(var(--x) * var(--w) + 5px); top: calc(var(--y) * var(--h) + 5px); width: calc(var(--w) - 9px); height: calc(var(--h) - 9px); border-radius: 7px; background: #ed7009; opacity: 0; animation: slot 11s var(--d) infinite; }
 @keyframes slot { 0%, 100% { opacity: 0; transform: scale(.8); } 6%, 55% { opacity: .2; transform: none; } 70% { opacity: 0; transform: none; } }
 
-.stage { position: relative; height: 262px; max-width: 580px; color: #1a1817; font-size: 13px; line-height: 1.25; }
+.stage { position: relative; height: 266px; max-width: 580px; color: #1a1817; font-size: 13px; line-height: 1.25; }
 .agenda { position: absolute; left: 0; top: 0; width: 78%; padding: 12px; border-radius: 16px; background: #fff; box-shadow: 0 24px 50px rgb(0 0 0 / 45%); }
 .agendaTitle { margin-bottom: 8px; font-weight: 800; font-size: 14px; }
 .row { display: flex; align-items: center; gap: 9px; height: 46px; margin-bottom: 5px; padding: 0 9px; border-radius: 9px; background: #f2f1ef; transition: background .35s; }
@@ -19,8 +19,8 @@
 .rowFree { background: transparent; box-shadow: inset 0 0 0 1.5px #cfcac4; color: #6b6661; }
 .rowBooked { background: #fff0e3; animation: land .5s cubic-bezier(.2, 1.5, .4, 1); }
 @keyframes land { from { transform: scale(.94); background: #ffb070; } }
-.cash { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; padding: 0 3px; }
-.cash strong { font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; transition: color .3s; }
+.cash { margin-top: 10px; padding: 0 3px; }
+.cash strong { display: block; width: max-content; transform-origin: 0 50%; font-size: 26px; line-height: 1.15; font-weight: 900; font-variant-numeric: tabular-nums; transition: color .3s; }
 .cashIn strong { color: #0b7a48; animation: bump .5s; }
 @keyframes bump { 45% { transform: scale(1.16); } }
 
@@ -37,7 +37,7 @@
 .stage[data-step="2"] .book { transform: scale(.94); }
 .tap { position: absolute; left: 0; top: 0; width: 28px; height: 28px; border: 2px solid #fff; border-radius: 50%; background: rgb(255 255 255 / 30%); opacity: 0; transform: translate(52px, 150px); transition: transform .55s cubic-bezier(.5, 0, .2, 1), opacity .3s; }
 .stage[data-step="0"] .tap { opacity: 1; transition-delay: .4s; }
-.stage[data-step="1"] .tap { opacity: 1; transform: translate(84px, 73px) scale(.85); }
+.stage[data-step="1"] .tap { opacity: 1; transform: translate(84px, 64px) scale(.85); }
 .stage[data-step="2"] .tap { opacity: 1; transform: translate(52px, 140px) scale(.85); }
 
 .flying { position: absolute; right: 14px; top: 150px; padding: 8px 11px; border-radius: 9px; background: #ed7009; color: #1a1817; font-weight: 800; white-space: nowrap; opacity: 0; transform: scale(.7); pointer-events: none; }
@@ -53,13 +53,13 @@
 @keyframes swap { from { opacity: 0; transform: translateY(7px); } }
 
 @media (min-width: 640px) {
-  .stage { height: 292px; font-size: 14px; }
+  .stage { height: 304px; font-size: 14px; }
   .agenda { width: 74%; padding: 16px; }
   .row { height: 50px; }
   .phone { top: 22px; width: 176px; padding: 24px 14px 16px; }
   .stage { --fly: -330px; }
   .tap { transform: translate(66px, 165px); }
-  .stage[data-step="1"] .tap { transform: translate(104px, 82px) scale(.85); }
+  .stage[data-step="1"] .tap { transform: translate(104px, 72px) scale(.85); }
   .stage[data-step="2"] .tap { transform: translate(66px, 157px) scale(.85); }
 }
 /* O selo do lado direito só cabe quando o celular não cobre a agenda. */
@@ -89,7 +89,6 @@
 @media (min-width: 1024px) { .track::before, .track::after { left: 0; right: 0; top: 21px; bottom: auto; width: auto; height: 3px; } }
 
 @media (prefers-reduced-motion: no-preference) {
-  .plus { transition: transform .25s; }
   .plan { transition: transform .25s, box-shadow .25s; }
   .plan:hover { transform: translateY(-6px); box-shadow: 0 22px 44px rgb(0 0 0 / 13%); }
   /* As telas se endireitam conforme a pessoa rola. Sem suporte, já aparecem retas. */
