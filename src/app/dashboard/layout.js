@@ -237,8 +237,8 @@ export default async function DashboardLayout({ children }) {
       <section className="min-w-0">
         <SystemAnnouncementBanner key={`${user.id}:${activeClinic.id}:${systemAnnouncements.map((item) => item.id).join(",")}`} announcements={systemAnnouncements} hasClinicSwitcher={clinicOptions.length > 1} />
         {isDemo ? (
-          <div className="border-b border-orange-400/25 bg-[#1c1c1c] px-5 py-3 text-sm text-orange-100 shadow-sm backdrop-blur sm:px-8 lg:px-10">
-            <strong>Ambiente demonstrativo.</strong> Explore à vontade. A base original é restaurada com segurança no início de cada nova demonstração.
+          <div className="border-b border-orange-400/25 bg-[#1c1c1c] px-5 py-3 text-sm text-orange-100 shadow-sm backdrop-blur sm:px-8 md:pr-48 lg:pl-10">
+            <strong>Ambiente demonstrativo.</strong> Mexa à vontade: tudo volta ao normal na próxima visita.
           </div>
         ) : null}
         {billingState.level !== "ok" ? (
