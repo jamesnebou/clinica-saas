@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Settings2, X } from "lucide-react";
 import { getTrackingConsent, saveTrackingConsent } from "@/lib/tracking/consent";
 
@@ -30,7 +31,8 @@ export function ConsentManager() {
     setOpen(false);
   }
 
-  return (
+  // Fica no fim da página: o link de preferências vem depois do rodapé, não antes do cabeçalho.
+  return createPortal(
     <>
       {asking ? (
         <section aria-label="Privacidade" className="fixed inset-x-0 bottom-0 z-[100] border-t border-neutral-200 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 text-neutral-950 shadow-[0_-12px_40px_rgba(0,0,0,0.14)]">
@@ -62,6 +64,7 @@ export function ConsentManager() {
       {consent.decided && !open ? (
         <div className="flex justify-center bg-[#141414] px-4 pb-4 pt-2"><button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 items-center gap-2 px-3 text-xs font-semibold text-white/75 underline"><Settings2 size={14} aria-hidden="true" /> Preferências de privacidade</button></div>
       ) : null}
-    </>
+    </>,
+    document.body,
   );
 }

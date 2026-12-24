@@ -108,7 +108,7 @@ export default async function TrialLandingPage() {
         </div>
       </section>
 
-      <footer className="bg-[#141414] px-5 pb-6 pt-10 text-sm text-white/75 sm:px-8">
+      <footer className="bg-[#141414] px-5 pb-28 pt-10 lg:pb-6 text-sm text-white/75 sm:px-8">
         <div className="mx-auto flex max-w-6xl flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <p className="leading-6">{COMPANY.productName}<br />CNPJ {COMPANY.document}<br />{COMPANY.contactEmail}<br />WhatsApp {COMPANY.whatsapp}</p>
           <nav aria-label="Rodapé" className="flex flex-wrap gap-x-5 gap-y-1">{[["/demo", "Ver demonstração"], ["/privacidade", "Privacidade"], ["/termos", "Termos"]].map(([href, label]) => <TrackedLink key={href} href={href} prefetch={false} eventName={href === "/demo" ? "demo_click" : "cta_click"} eventData={{ location: "teste_gratis_rodape" }} className="inline-flex min-h-11 items-center underline">{label}</TrackedLink>)}</nav>

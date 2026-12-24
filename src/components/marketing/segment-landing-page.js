@@ -41,23 +41,23 @@ function Brand() {
 
 function Header({ segment }) {
   return (
-    <header className="sticky top-0 z-50 border-b border-black/10 bg-white/95 shadow-sm backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#171717]/95 text-white shadow-sm backdrop-blur">
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
         <Link href="/" aria-label="Voltar para NexaWi Clínicas"><Brand /></Link>
-        <nav className="hidden items-center gap-7 text-sm font-bold text-neutral-600 lg:flex" aria-label="Navegação principal">
-          <a href="#solucao" className="hover:text-black">Solução</a>
-          <a href="#recursos" className="hover:text-black">Recursos</a>
-          <a href="#planos" className="hover:text-black">Planos</a>
-          <a href="#faq" className="hover:text-black">FAQ</a>
+        <nav className="hidden items-center gap-7 text-sm font-bold text-white/75 lg:flex" aria-label="Navegação principal">
+          <a href="#solucao" className="hover:text-white">Solução</a>
+          <a href="#recursos" className="hover:text-white">Recursos</a>
+          <a href="#planos" className="hover:text-white">Planos</a>
+          <a href="#faq" className="hover:text-white">FAQ</a>
         </nav>
         <div className="flex items-center gap-2">
-          <Link href="/login-cliente" className="hidden rounded-md border border-black/10 px-4 py-2.5 text-sm font-bold text-neutral-700 transition active:scale-[0.98] sm:inline-flex">Entrar</Link>
+          <Link href="/login-cliente" className="hidden rounded-md border border-white/20 px-4 py-2.5 text-sm font-bold text-white transition active:scale-[0.98] sm:inline-flex">Entrar</Link>
           <TrackedLink href={segment === "estetica" ? "/teste-gratis" : `/cadastro?plan=growth&segment=${segment}`} eventName="signup_click" eventData={{ location: "header", segment }} className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-md bg-[#c4570a] px-4 text-sm font-black text-white transition active:scale-[0.98]">
             Testar grátis
           </TrackedLink>
           <details className="relative lg:hidden">
-            <summary className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-md border border-black/10 bg-white" aria-label="Abrir menu"><Menu size={20} /></summary>
-            <nav className="absolute right-0 top-13 grid w-52 gap-1 rounded-lg border border-black/10 bg-white p-2 text-sm font-bold shadow-xl" aria-label="Navegação móvel">
+            <summary className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-md border border-white/20" aria-label="Abrir menu"><Menu size={20} /></summary>
+            <nav className="absolute right-0 top-13 grid w-52 gap-1 rounded-lg border border-black/10 bg-white p-2 text-sm font-bold text-neutral-900 shadow-xl" aria-label="Navegação móvel">
               <a href="#solucao" className="rounded-md px-3 py-3 hover:bg-neutral-100">Solução</a>
               <a href="#recursos" className="rounded-md px-3 py-3 hover:bg-neutral-100">Recursos</a>
               <a href="#planos" className="rounded-md px-3 py-3 hover:bg-neutral-100">Planos</a>

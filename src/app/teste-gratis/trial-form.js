@@ -10,7 +10,7 @@ import { buildMarketingLeadPayload } from "@/lib/tracking/marketing-lead.mjs";
 import { marketingSignupHref, marketingWhatsAppHref } from "@/lib/marketing/commercial-links.mjs";
 import { PublicFormGuard } from "@/components/public-site/public-form-guard";
 
-const field = "mt-1.5 h-12 w-full rounded-lg border border-neutral-400 bg-white px-3.5 text-base text-neutral-950 outline-none placeholder:text-neutral-500 focus:border-[#c4570a] focus:ring-2 focus:ring-[#ed7009]/30";
+const field = "mt-1.5 h-12 w-full rounded-lg border border-neutral-400 bg-white px-3.5 text-base font-normal text-neutral-950 outline-none placeholder:text-neutral-500 focus:border-[#c4570a] focus:ring-2 focus:ring-[#ed7009]/30";
 
 export function TrialForm() {
   const [state, setState] = useState({ status: "idle" });
@@ -54,7 +54,7 @@ export function TrialForm() {
     return (
       <div ref={doneRef} tabIndex={-1} className="outline-none">
         <h2 className="text-2xl font-black">Pronto, {state.name}.</h2>
-        <p className="mt-2 text-base leading-7 text-neutral-700">Falta só criar o seu acesso. Leva cerca de 2 minutos e o teste começa na hora.</p>
+        <p className="mt-2 text-base leading-7 text-neutral-700">Falta só criar o seu acesso. São cerca de 2 minutos: você cria uma senha e confirma o seu e-mail.</p>
         <Link href={marketingSignupHref("growth", "estetica")} onClick={() => trackMarketingEvent("signup_click", { location: "teste_gratis_obrigado", segment: "estetica" })} className="mt-5 flex min-h-13 w-full items-center justify-center gap-2 rounded-lg bg-[#c4570a] px-5 text-base font-bold text-white hover:bg-[#a94a07]">Criar meu acesso <ArrowRight size={18} aria-hidden="true" /></Link>
         <a href={marketingWhatsAppHref("teste")} target="_blank" rel="noopener noreferrer" onClick={() => trackMarketingEvent("whatsapp_click", { location: "teste_gratis_obrigado" })} className="mt-3 flex min-h-13 w-full items-center justify-center gap-2 rounded-lg border border-neutral-400 px-5 text-base font-bold"><MessageCircle size={18} aria-hidden="true" />Prefiro ajuda no WhatsApp</a>
       </div>
