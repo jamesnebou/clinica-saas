@@ -9,7 +9,7 @@ import { LinkBuilder } from "./link-builder";
 
 export const metadata = { title: "Campanhas | NexaWi Clínicas" };
 const SITE = "https://clinicas.nexawi.com.br";
-const PAGES = [{ label: "Teste grátis, todos os públicos", url: `${SITE}/teste-gratis` }, ...TRIAL_AUDIENCES.map((item) => ({ label: `Teste grátis, ${item.label}`, url: `${SITE}/teste-gratis?para=${item.id}` })), { label: "Página inicial", url: `${SITE}/` }, { label: "Estética", url: `${SITE}/estetica` }, { label: "Odontologia", url: `${SITE}/odontologia` }];
+const PAGES = [{ label: "Teste grátis, todos os públicos", url: `${SITE}/teste-gratis` }, ...TRIAL_AUDIENCES.map((item) => ({ label: `Teste grátis, ${item.label}`, url: `${SITE}/teste-gratis?para=${item.id}` })), { label: "Teste grátis 2 (cinema)", url: `${SITE}/teste-gratis2` }, { label: "Página inicial", url: `${SITE}/` }, { label: "Estética", url: `${SITE}/estetica` }, { label: "Odontologia", url: `${SITE}/odontologia` }];
 const cost = (value) => value === null ? "–" : money(value);
 
 export default async function CampaignsPage({ searchParams }) {
