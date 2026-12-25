@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BadgeCheck, CalendarCheck, ChartNoAxesCombined, Sparkles } from "lucide-react";
 import { MarketingTracking } from "@/components/marketing/marketing-tracking";
-import { getUserClinics } from "@/lib/auth/session";
+import { getUserClinics, pathWithoutClinic } from "@/lib/auth/session";
 import { isDemoLoginEmail } from "@/lib/demo/demo-account";
 import { normalizeSelectedPlan } from "@/lib/auth/self-service.mjs";
 import CadastroForm from "./cadastro-form";
@@ -15,12 +15,14 @@ export const metadata = {
 export default async function CadastroPage({ searchParams }) {
   const params = await searchParams;
   const selectedPlan = normalizeSelectedPlan(params?.plan || "growth");
-  const { user, activeClinic } = await getUserClinics();
+  const context = await getUserClinics();
+  const { user, activeClinic } = context;
 
   if (user && isDemoLoginEmail(user.email)) {
     redirect(`/auth/leave-demo?next=${encodeURIComponent(`/cadastro?plan=${selectedPlan}`)}`);
   }
   if (user && activeClinic) redirect("/dashboard");
+  if (user && pathWithoutClinic(context) !== "/onboarding") redirect(pathWithoutClinic(context));
   if (user) redirect(`/onboarding?plan=${selectedPlan}`);
 
   return (

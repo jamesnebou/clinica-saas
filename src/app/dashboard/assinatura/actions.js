@@ -80,6 +80,11 @@ function safeErrorMessage(error) {
   if (error?.code === "ASAAS_DUPLICATE_SUBSCRIPTIONS") return "Foram encontradas múltiplas assinaturas reutilizáveis no Asaas. Faça a conciliação antes de alterar a recorrência.";
   if (error?.code === "ASAAS_SUBSCRIPTION_NOT_FOUND") return "Nenhuma assinatura reutilizável foi encontrada no Asaas.";
   if (error?.code === "DEMO_SUBSCRIPTION_FORBIDDEN") return "Este negócio possui acesso integral ou isento e não pode alterar cobranças recorrentes.";
+  if (error?.name === "AsaasApiError" && [401, 403].includes(error.status)) {
+    // Chave de cobrança recusada: problema nosso, não do cliente.
+    console.error("asaas_credentials_rejected", { status: error.status, code: error.payload?.errors?.[0]?.code || "unknown" });
+    return "O pagamento está fora do ar no momento e nada foi cobrado. Tente mais tarde ou fale com a gente no WhatsApp.";
+  }
   return error?.message || "Não foi possível processar a assinatura agora.";
 }
 

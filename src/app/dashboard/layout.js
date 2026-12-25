@@ -2,7 +2,7 @@ import { ActionButton } from "@/components/app-shell/form-buttons";
 import { createHash } from "node:crypto";
 import { redirect } from "next/navigation";
 import { LogOut, Sparkles } from "lucide-react";
-import { requireClinic } from "@/lib/auth/session";
+import { pathWithoutClinic, requireClinic } from "@/lib/auth/session";
 import { signOutAction } from "@/app/login/actions";
 import { getClinicBillingState, getClinicPlan } from "@/lib/saas/plans";
 import { MobileSidebarMenu, SidebarNav } from "@/components/app-shell/sidebar-nav";
@@ -126,7 +126,7 @@ export default async function DashboardLayout({ children }) {
   const { user, activeClinic } = context;
 
   if (!activeClinic) {
-    redirect("/onboarding");
+    redirect(pathWithoutClinic(context));
   }
 
   const metadata = activeClinic.metadata || {};

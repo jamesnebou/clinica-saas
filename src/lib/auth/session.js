@@ -45,11 +45,19 @@ export async function getUserClinics() {
     return { user: null, memberships: [], activeClinic: null };
   }
 
-  const { data, error } = await supabase
+  const loadMemberships = () => supabase
     .from("usuarios_clinica")
     .select("id, clinica_id, user_id, papel, nome, email, ativo, permissoes, clinicas(id, nome, slug, documento, telefone, email, cidade, estado, status, plano, metadata, trial_ends_at, billing_email, asaas_customer_id, asaas_subscription_id, assinatura_status, proxima_cobranca_em, bloqueada_em, bloqueio_motivo)")
     .eq("ativo", true)
     .order("created_at", { ascending: true });
+
+  // Logo depois de renovar a sessão, o banco pode recusar o token por um instante. Falha não significa "sem negócio".
+  let { data, error } = await loadMemberships();
+  for (const wait of [400, 1200]) {
+    if (!error) break;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    ({ data, error } = await loadMemberships());
+  }
 
   if (error) {
     console.error("Erro ao carregar clinicas do usuario:", error);
@@ -79,6 +87,12 @@ export async function getUserClinics() {
   const activeClinic = selectedMembership?.clinicas || memberships[0]?.clinicas || null;
 
   return { user, memberships, activeClinic, isInternalAdmin: isInternalAdminUser(user) };
+}
+
+// Só vai para o cadastro do negócio quem realmente ainda não tem um. Falha de leitura e conta interna voltam ao login.
+export function pathWithoutClinic(context) {
+  if (context?.error) return "/login-cliente?erro=sessao";
+  return context?.isInternalAdmin ? "/login-cliente" : "/onboarding";
 }
 
 export async function requireClinic() {

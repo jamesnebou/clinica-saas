@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getUserClinics, requireUser } from "@/lib/auth/session";
+import { getUserClinics, pathWithoutClinic, requireUser } from "@/lib/auth/session";
 import { normalizeSelectedPlan } from "@/lib/auth/self-service.mjs";
 import ClinicForm from "./clinic-form";
 import { MarketingTracking } from "@/components/marketing/marketing-tracking";
@@ -10,12 +10,15 @@ export const metadata = { title: "Seu negócio | NexaWi Clínicas" };
 export default async function OnboardingPage({ searchParams }) {
   const params = await searchParams;
   const user = await requireUser("/login-cliente");
-  const { activeClinic } = await getUserClinics();
+  const context = await getUserClinics();
+  const { activeClinic } = context;
   const selectedPlan = normalizeSelectedPlan(params?.plan || user.user_metadata?.selected_plan);
 
   if (activeClinic) {
     redirect("/dashboard");
   }
+  const fallbackPath = pathWithoutClinic(context);
+  if (fallbackPath !== "/onboarding") redirect(fallbackPath);
 
   return (
     <main className="min-h-screen bg-[#f7f7f4] px-5 py-10 text-neutral-950">

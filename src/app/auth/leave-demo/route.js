@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getUserClinics } from "@/lib/auth/session";
+import { getUserClinics, pathWithoutClinic } from "@/lib/auth/session";
 import { isDemoLoginEmail } from "@/lib/demo/demo-account";
 import { safeInternalNext } from "@/lib/auth/self-service.mjs";
 import { createClient } from "@/lib/supabase/server";
@@ -17,8 +17,8 @@ export async function GET(request) {
   }
 
   if (user) {
-    const { activeClinic } = await getUserClinics();
-    return NextResponse.redirect(new URL(activeClinic ? "/dashboard" : "/onboarding", requestUrl.origin));
+    const context = await getUserClinics();
+    return NextResponse.redirect(new URL(context.activeClinic ? "/dashboard" : pathWithoutClinic(context), requestUrl.origin));
   }
 
   return NextResponse.redirect(new URL(next, requestUrl.origin));

@@ -66,6 +66,16 @@ export async function createClinicAction(_prevState, formData) {
     redirect("/login-cliente");
   }
 
+  // Quem já tem negócio não cria outro por engano se cair aqui.
+  const { data: memberships, error: membershipsError } = await supabaseAdmin
+    .from("usuarios_clinica")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("ativo", true)
+    .limit(1);
+  if (membershipsError) return { ok: false, message: "Não foi possível confirmar o seu acesso agora. Tente novamente em instantes." };
+  if (memberships?.length) redirect("/dashboard");
+
   const nome = text(formData, "nome");
   const email = text(formData, "email") || user.email;
   const selectedPlan = normalizeSelectedPlan(formData.get("selected_plan") || user.user_metadata?.selected_plan);
