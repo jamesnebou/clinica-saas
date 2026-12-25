@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  --nexawi-primary: #c4570a;
+  --nexawi-primary-glow: rgba(196, 87, 10, 0.28);
   --background: #f5f4f0;
   --foreground: #141412;
   --surface: rgba(255, 255, 255, 0.96);

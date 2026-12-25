@@ -5,7 +5,7 @@ import { LogOut, Sparkles } from "lucide-react";
 import { pathWithoutClinic, requireClinic } from "@/lib/auth/session";
 import { signOutAction } from "@/app/login/actions";
 import { getClinicBillingState, getClinicPlan, getSystemPlans } from "@/lib/saas/plans";
-import { describeLock, lockedSectionCapability } from "@/lib/saas/plan-entitlements.mjs";
+import { buildPlanCards, describeLock, lockedSectionCapability } from "@/lib/saas/plan-entitlements.mjs";
 import { MobileSidebarMenu, SidebarNav } from "@/components/app-shell/sidebar-nav";
 import { canAccessSection, getCurrentMembership, sectionHasCapability } from "@/lib/auth/permissions";
 import { getClinicCapabilities, getClinicTerminology } from "@/lib/segments/service";
@@ -161,7 +161,7 @@ export default async function DashboardLayout({ children }) {
   const lockedSections = new Map(navItems
     .map((item) => [item.section, lockedSectionCapability(activeClinic, item.section)])
     .filter(([, capability]) => capability));
-  const systemPlans = lockedSections.size ? await getSystemPlans() : [];
+  const planCards = lockedSections.size ? buildPlanCards(await getSystemPlans(), activeClinic.plano) : [];
   const canUpgrade = canAccessSection(role, "assinatura", membership);
   const disabledCapabilities = new Set(capabilities.overrides.filter((item) => !item.habilitada).map((item) => item.capability));
   const allowedNavItems = navItems
@@ -169,7 +169,7 @@ export default async function DashboardLayout({ children }) {
       && canAccessSection(role, item.section, membership) && (sectionHasCapability(item.section, capabilities.effective)
         || (lockedSections.has(item.section) && !disabledCapabilities.has(lockedSections.get(item.section))
           && sectionHasCapability(item.section, capabilities.segment))))
-    .map((item) => lockedSections.has(item.section) ? { ...item, lock: describeLock(lockedSections.get(item.section), { plans: systemPlans, canUpgrade }) } : item)
+    .map((item) => lockedSections.has(item.section) ? { ...item, lock: describeLock(lockedSections.get(item.section), { cards: planCards, canUpgrade }) } : item)
     .map((item) => terminologyBySection[item.section] ? { ...item, label: terminologyBySection[item.section] } : item)
     .map((item) => item.section === "notificacoes" && notificationCount > 0 ? { ...item, badge: notificationCount } : item);
   const clinicOptions = context.memberships

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { describeLock, lockedSectionCapability } from "../src/lib/saas/plan-entitlements.mjs";
+import { buildPlanCards, describeLock, lockedSectionCapability } from "../src/lib/saas/plan-entitlements.mjs";
 
 const read = async (path) => (await readFile(new URL(`../${path}`, import.meta.url), "utf8")).replaceAll("\r\n", "\n");
 const clinic = (plano, extra = {}) => ({ id: "a", plano, plan_entitlements_mode: "catalog_v1", plan_entitlements_version: 1, ...extra });
@@ -22,12 +22,24 @@ test("vitalício, demonstração, plano antigo e falha de leitura não trancam",
   assert.deepEqual(locked(null), []);
 });
 
-test("popup informa o plano e o preço atual", () => {
-  const lock = describeLock("ecommerce", { plans: [{ slug: "premium", nome: "Premium", preco_mensal: 397 }], canUpgrade: true });
-  assert.equal(lock.planName, "Premium");
-  assert.match(lock.price, /397,00/);
-  assert.equal(describeLock("crm").price, null);
+test("popup compara os planos com o que cada um tem e o preço atual", () => {
+  const plans = [
+    { slug: "premium", nome: "Premium", preco_mensal: 397, limite_usuarios: 15 },
+    { slug: "starter", nome: "Starter", preco_mensal: 69, limite_usuarios: 1 },
+    { slug: "ilimitado", nome: "Ilimitado", preco_mensal: 0 },
+  ];
+  const cards = buildPlanCards(plans, "starter");
+  assert.deepEqual(cards.map((card) => [card.slug, card.current]), [["starter", true], ["premium", false]]);
+  assert.match(cards[0].price, /69/);
+  assert.equal(cards[0].limits[0], "1 usuário");
+  assert.ok(cards[1].highlights.includes("Lojinha, pedidos e estoque"));
+  const lock = describeLock("ecommerce", { cards, canUpgrade: true });
+  assert.deepEqual([lock.planSlug, lock.planName], ["premium", "Premium"]);
   assert.equal(describeLock("crm").canUpgrade, false);
+});
+
+test("cor da marca usada nos botões do site está definida", async () => {
+  assert.match(await read("src/app/globals.css"), /--nexawi-primary: #[0-9a-f]{6};/);
 });
 
 test("a tela também é bloqueada, não só o menu", async () => {

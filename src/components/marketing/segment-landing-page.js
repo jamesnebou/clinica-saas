@@ -272,7 +272,7 @@ function PlansSection({ plans }) {
               <p className={`mt-4 min-h-14 text-sm leading-7 ${plan.highlight ? "text-white/68" : "text-neutral-600"}`}>{plan.description}</p>
               <p className="mt-7 text-4xl font-black">{plan.price}<span className={`text-sm ${plan.highlight ? "text-white/55" : "text-neutral-500"}`}>/mês</span></p>
               <ul className={`mt-7 space-y-3 border-t pt-6 text-sm ${plan.highlight ? "border-white/12 text-white/78" : "border-black/10 text-neutral-700"}`}>
-                {plan.limits.map((limit) => <li key={limit} className="flex gap-2"><Check size={17} className="shrink-0 text-emerald-500" />{limit}</li>)}
+                {[...plan.highlights, ...plan.limits].map((limit) => <li key={limit} className="flex gap-2"><Check size={17} className="shrink-0 text-emerald-500" />{limit}</li>)}
               </ul>
               <p className={`mt-6 text-sm leading-6 ${plan.highlight ? "text-white/68" : "text-neutral-600"}`}>{plan.summary}</p>
               <PlanCta plan={plan.slug} featured={plan.highlight} />

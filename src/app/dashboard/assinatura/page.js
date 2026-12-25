@@ -1,11 +1,11 @@
 import { ActionButton } from "@/components/app-shell/form-buttons";
 import { randomUUID } from "node:crypto";
-import { AlertTriangle, CheckCircle2, CreditCard, ReceiptText, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, CreditCard, ReceiptText, ShieldCheck } from "lucide-react";
 import { Field, PageHeader, SubmitButton } from "@/components/app-shell/ui";
 import { requireClinicSection } from "@/lib/auth/session";
 import { getClinicBillingState, getClinicPlan, getClinicUsage, getLimitRows, getSystemPlans } from "@/lib/saas/plans";
 import { filterOperationalCharges, formatBillingDate as formatDate } from "@/lib/saas/subscription-lifecycle.mjs";
-import { entitlementUpgradeMessage, isFullAccessClinic, REGISTERED_CAPABILITIES } from "@/lib/saas/plan-entitlements.mjs";
+import { entitlementUpgradeMessage, isFullAccessClinic, PLAN_HIGHLIGHTS, REGISTERED_CAPABILITIES } from "@/lib/saas/plan-entitlements.mjs";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { PendingPaymentCard } from "./pending-payment-card";
 import { ManageSubscriptionCard } from "./manage-subscription-card";
@@ -205,7 +205,7 @@ export default async function AssinaturaPage({ searchParams }) {
                 {plans.map((plan) => {
                   const buttonState = planButtonState({ plan, currentPlan, assinaturaStatus, hasSubscription, isExempt });
                   return (
-                  <form key={plan.slug} action={startSubscriptionAction} className={`min-w-0 overflow-hidden rounded-lg border p-4 ${plan.slug === currentPlan.slug ? "border-[color-mix(in_srgb,var(--clinic-primary)_38%,#d4d4d4)] bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)]" : "border-neutral-200 bg-white"}`}>
+                  <form key={plan.slug} id={`plano-${plan.slug}`} action={startSubscriptionAction} className={`scroll-mt-24 min-w-0 overflow-hidden rounded-lg border p-4 ${plan.slug === currentPlan.slug ? "border-[color-mix(in_srgb,var(--clinic-primary)_38%,#d4d4d4)] bg-[color-mix(in_srgb,var(--clinic-accent)_10%,white)]" : "border-neutral-200 bg-white"}`}>
                     <input type="hidden" name="plano" value={plan.slug} />
                     <input type="hidden" name="billing_email" value={activeClinic.billing_email || activeClinic.email || ""} />
                     <input type="hidden" name="operation_key" value={randomUUID()} />
@@ -220,6 +220,9 @@ export default async function AssinaturaPage({ searchParams }) {
                         {String(plan.slug).toLowerCase() === selectedPlanIntent ? <span className="rounded-full bg-orange-50 px-2 py-1 text-xs font-bold text-[#ed7009]">Escolhido no cadastro</span> : null}
                       </div>
                     </div>
+                    <ul className="mt-3 space-y-1.5 text-sm text-neutral-700">
+                      {(PLAN_HIGHLIGHTS[plan.slug] || []).map((item) => <li key={item} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden="true" />{item}</li>)}
+                    </ul>
                     <div className="mt-4">
                       <SelectField label="Forma de cobrança" name="billing_type" defaultValue={activeClinic.metadata?.asaas_billing_type || "UNDEFINED"}>
                         <option value="UNDEFINED">Forma de pagamento: Pix, boleto ou cartão</option>

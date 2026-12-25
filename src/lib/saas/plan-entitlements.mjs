@@ -195,15 +195,43 @@ const CAPABILITY_BENEFIT = Object.freeze({
   dre: "Veja o resultado do mês: o que entrou, o que saiu e o que sobrou.",
 });
 
+// O que cada plano acrescenta, em linguagem de cliente. Acompanha PLAN_ENTITLEMENTS.
+export const PLAN_HIGHLIGHTS = Object.freeze({
+  starter: Object.freeze(["Agenda, clientes e prontuário", "Site com agendamento online", "Financeiro essencial"]),
+  growth: Object.freeze(["Tudo do Starter", "CRM e WhatsApp", "Automações e relatórios", "Comissões e permissões da equipe", "Financeiro avançado", "Domínio próprio"]),
+  premium: Object.freeze(["Tudo do Growth", "Lojinha, pedidos e estoque", "Resultado do mês (DRE)", "Mais automações"]),
+});
+
+// Cartões de plano dentro do sistema, na ordem do catálogo.
+export function buildPlanCards(plans = [], currentSlug = "") {
+  return Object.keys(PLAN_HIGHLIGHTS).flatMap((slug) => {
+    const plan = plans.find((item) => normalizeSlug(item.slug) === slug);
+    if (!plan) return [];
+    return [{
+      slug,
+      name: plan.nome,
+      price: Number(plan.preco_mensal || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0, maximumFractionDigits: 2 }),
+      current: slug === normalizeSlug(currentSlug),
+      highlights: PLAN_HIGHLIGHTS[slug],
+      limits: [
+        formatPlanLimit(plan.limite_usuarios, "usuário"),
+        formatPlanLimit(plan.limite_profissionais, "profissional", "profissionais"),
+        formatPlanLimit(plan.limite_clientes, "cliente"),
+        formatPlanLimit(plan.limite_agendamentos_mes, "agendamento/mês", "agendamentos/mês"),
+      ],
+    }];
+  });
+}
+
 // Tudo que o popup precisa para explicar o bloqueio.
-export function describeLock(capability, { plans = [], canUpgrade = false } = {}) {
+export function describeLock(capability, { cards = [], canUpgrade = false } = {}) {
   const slug = minimumPlanFor(capability);
-  const plan = plans.find((item) => normalizeSlug(item.slug) === slug);
-  const price = Number(plan?.preco_mensal || 0);
+  const plan = cards.find((item) => item.slug === slug);
   return {
     capability,
-    planName: plan?.nome || (slug === "premium" ? "Premium" : "Growth"),
-    price: price > 0 ? price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : null,
+    planSlug: slug,
+    planName: plan?.name || (slug === "premium" ? "Premium" : "Growth"),
+    cards,
     benefit: CAPABILITY_BENEFIT[capability] || "",
     canUpgrade,
   };

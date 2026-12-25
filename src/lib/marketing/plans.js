@@ -1,4 +1,4 @@
-import { formatPlanLimit } from "../saas/plan-entitlements.mjs";
+import { formatPlanLimit, PLAN_HIGHLIGHTS } from "../saas/plan-entitlements.mjs";
 
 const planPresentation = {
   starter: {
@@ -41,6 +41,7 @@ export function toMarketingPlans(systemPlans) {
       description: presentation.description,
       summary: presentation.summary,
       highlight: plan.metadata?.marketing?.highlight ?? presentation.highlight ?? index === 1,
+      highlights: PLAN_HIGHLIGHTS[slug] || [],
       limits: [
         formatPlanLimit(plan.limite_usuarios, "usuário"),
         formatPlanLimit(plan.limite_profissionais, "profissional", "profissionais"),
