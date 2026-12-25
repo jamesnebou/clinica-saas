@@ -37,7 +37,7 @@ async function bookingContext(event) {
     .select("id,clinica_id,cliente_id,inicio,fim,status,valor,pagamento_status,clientes(id,nome,telefone),clinicas(id,nome,metadata)")
     .eq("id", event.aggregate_id).eq("clinica_id", event.clinica_id).maybeSingle();
   if (error) throw error;
-  if (!booking) throw new Error("Agendamento do evento não encontrado.");
+  if (!booking) throw Object.assign(new Error("Agendamento do evento não encontrado."), { code: "BOOKING_MISSING" });
   const { data: publicBooking } = await supabaseAdmin.from("site_agendamentos_publicos")
     .select("id,valor_sinal,pagamento_status,invoice_url,created_at")
     .eq("agendamento_id", booking.id).eq("clinica_id", event.clinica_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -115,6 +115,13 @@ export async function processOutboxEvent(event) {
     await supabaseAdmin.from("domain_outbox_events").update({ status: "processed", processed_at: new Date().toISOString(), locked_at: null, locked_by: null, last_error: null }).eq("id", event.id);
     return { jobs: jobs.length };
   } catch (error) {
+    // Agendamento excluído (ou apagado ao restaurar a demonstração): não há o que avisar, nem por que tentar de novo.
+    if (error?.code === "BOOKING_MISSING") {
+      await cancelPendingBookingJobs(event);
+      const { error: closeError } = await supabaseAdmin.from("domain_outbox_events").update({ status: "processed", processed_at: new Date().toISOString(), locked_at: null, locked_by: null, last_error: safeError(error) }).eq("id", event.id).eq("clinica_id", event.clinica_id);
+      if (closeError) throw closeError;
+      return { skipped: true, reason: "BOOKING_MISSING" };
+    }
     const permanent = Number(event.attempts || 0) >= 5;
     const { error: updateError } = await supabaseAdmin.from("domain_outbox_events").update({ status: permanent ? "failed" : "retry", available_at: nextRetryAt(event.attempts), locked_at: null, locked_by: null, last_error: safeError(error) }).eq("id", event.id);
     if (updateError) throw updateError;
@@ -273,6 +280,11 @@ export async function processNotificationJob(job, { provider = new MetaCloudProv
     if (["booking_payment_pending","payment_expiring"].includes(job.template_purpose) && context.publicBooking?.invoice_url) await analytics(job.clinica_id, "payment_link_sent", { message_id: stored.id, agendamento_id: context.booking.id });
     return { id: stored.id, metaId };
   } catch (error) {
+    if (error?.code === "BOOKING_MISSING") {
+      const { error: cancelError } = await supabaseAdmin.from("notification_jobs").update({ status: "cancelled", cancelled_at: new Date().toISOString(), locked_at: null, locked_by: null, last_error: safeError(error) }).eq("id", job.id);
+      if (cancelError) throw cancelError;
+      return { cancelled: true, reason: "BOOKING_MISSING" };
+    }
     const permanent = error?.permanent === true || error?.transient === false || Number(job.attempt_count || 0) >= Number(job.max_attempts || 5);
     const message = sanitizeMetaError(error);
     const { error: updateError } = await supabaseAdmin.from("notification_jobs").update({ status: permanent ? "failed" : "retry", scheduled_at: permanent ? job.scheduled_at : nextRetryAt(job.attempt_count), locked_at: null, locked_by: null, last_error: message }).eq("id", job.id);

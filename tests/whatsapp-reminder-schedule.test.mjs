@@ -57,3 +57,9 @@ test("rotina de cinco minutos está pronta, mas só entra com o plano Pro", () =
   assert.deepEqual(pro.crons.slice(1).map((item) => item.path), ["notifications", "store-expirations", "automations", "meta-capi"].map((name) => `/api/cron/${name}`));
   assert.deepEqual(pro.crons[0], read("../vercel.json").crons[0]);
 });
+test("agendamento apagado encerra o aviso sem repetir nem acusar falha", () => {
+  const source = readFileSync(new URL("../src/lib/whatsapp/engine.js", import.meta.url), "utf8");
+  assert.equal(source.match(/error\?\.code === "BOOKING_MISSING"/g).length, 2);
+  assert.ok(source.indexOf('return { skipped: true, reason: "BOOKING_MISSING" }') < source.indexOf("const permanent = Number(event.attempts"));
+  assert.ok(source.indexOf('return { cancelled: true, reason: "BOOKING_MISSING" }') < source.indexOf("const permanent = error?.permanent === true"));
+});
