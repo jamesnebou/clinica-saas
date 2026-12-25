@@ -7,6 +7,7 @@ import { getClinicBillingState, getClinicPlan, getClinicUsage, getLimitRows, get
 import { filterOperationalCharges } from "@/lib/saas/subscription-lifecycle.mjs";
 import { entitlementUpgradeMessage, isFullAccessClinic, REGISTERED_CAPABILITIES } from "@/lib/saas/plan-entitlements.mjs";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { PendingPaymentCard } from "./pending-payment-card";
 import { cancelSubscriptionAction, pauseSubscriptionAction, startSubscriptionAction, updateBillingEmailAction } from "./actions";
 
 export const metadata = { title: "Assinatura | NexaWi Clínicas" };
@@ -98,7 +99,7 @@ export default async function AssinaturaPage({ searchParams }) {
   const intentPlan = plans.find((plan) => String(plan.slug || "").toLowerCase() === selectedPlanIntent) || null;
   const nextBillingDate = assinaturaStatus === "isenta"
     ? null
-    : activeClinic.proxima_cobranca_em || openCharge?.vencimento || latestCharge?.vencimento || null;
+    : openCharge?.vencimento || activeClinic.proxima_cobranca_em || latestCharge?.vencimento || null;
 
   return (
     <main className="min-w-0 w-full px-4 py-8 sm:px-6 lg:px-8">
@@ -111,7 +112,7 @@ export default async function AssinaturaPage({ searchParams }) {
 
         {REGISTERED_CAPABILITIES.includes(params?.recurso) ? <Notice>{entitlementUpgradeMessage(params.recurso)} Compare os planos abaixo.</Notice> : null}
 
-        {params?.ok === "assinatura" ? <Notice>Assinatura criada no Asaas. O acesso pago será ativado após a confirmação do pagamento.</Notice> : null}
+        {params?.ok === "assinatura" && !openCharge ? <Notice>Assinatura criada no Asaas. O acesso pago será ativado após a confirmação do pagamento.</Notice> : null}
         {params?.ok === "reactivate" ? <Notice type="success">A cobrança recorrente foi reativada na mesma assinatura Asaas.</Notice> : null}
         {params?.ok === "update" ? <Notice type="success">O plano foi atualizado na assinatura existente. Cobranças já emitidas não foram alteradas.</Notice> : null}
         {params?.ok === "synchronize" ? <Notice>Assinatura sincronizada sem criar outra recorrência. Consulte o status da cobrança abaixo.</Notice> : null}
@@ -126,9 +127,12 @@ export default async function AssinaturaPage({ searchParams }) {
         {params?.erro === "plano" ? <Notice>Plano não encontrado ou inativo. Revise os planos no painel interno.</Notice> : null}
         {intentPlan && String(intentPlan.slug).toLowerCase() !== String(currentPlan.slug).toLowerCase() ? <Notice>Você demonstrou interesse no plano <strong>{intentPlan.nome}</strong> durante o cadastro. Revise as condições abaixo antes de ativar a cobrança.</Notice> : null}
         {openCharge ? (
-          <Notice>
-            Existe uma cobrança de {formatMoney(openCharge.valor)} com vencimento em {formatDate(openCharge.vencimento)} aguardando pagamento. Se ela vencer, o sistema pode ser marcado como inadimplente e novas operações podem ser bloqueadas automaticamente.
-          </Notice>
+          <PendingPaymentCard
+            amount={formatMoney(openCharge.valor)}
+            dueDate={formatDate(openCharge.vencimento)}
+            overdue={["overdue", "vencido"].includes(String(openCharge.status).toLowerCase())}
+            invoiceUrl={openCharge.invoice_url}
+          />
         ) : null}
 
         <div className="mt-8 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">

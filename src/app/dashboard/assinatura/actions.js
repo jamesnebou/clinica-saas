@@ -27,6 +27,7 @@ import {
   decideSubscriptionMutation,
   isPaidAsaasCharge,
   nextSubscriptionDueDate,
+  openInvoiceUrl,
   normalizeAsaasSubscriptionStatus,
   selectReusableAsaasSubscription,
 } from "@/lib/saas/subscription-lifecycle.mjs";
@@ -299,6 +300,7 @@ export async function startSubscriptionAction(formData) {
   let subscription;
   let createdSubscription = false;
   let mutationType = "synchronize";
+  let checkoutUrl = null;
 
   try {
     clinic = await getFullClinic(clinic.id);
@@ -363,7 +365,14 @@ export async function startSubscriptionAction(formData) {
     }).eq("id", clinic.id);
     if (clinicError) throw clinicError;
 
-    const syncedPayments = await syncSubscriptionPayments({ clinic, subscription, plan });
+    let syncedPayments = await syncSubscriptionPayments({ clinic, subscription, plan });
+    const goesToCheckout = createdSubscription || mutationType === "reactivate";
+    if (goesToCheckout && !syncedPayments.length) {
+      // A Asaas pode levar um instante para emitir a primeira cobrança.
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      syncedPayments = await syncSubscriptionPayments({ clinic, subscription, plan });
+    }
+    if (goesToCheckout) checkoutUrl = openInvoiceUrl(syncedPayments);
     if (createdSubscription && !keepPaidAccess) {
       const activationClinic = {
         ...clinic,
@@ -434,6 +443,7 @@ export async function startSubscriptionAction(formData) {
 
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/assinatura");
+  if (checkoutUrl) redirect(checkoutUrl);
   redirect(`/dashboard/assinatura?ok=${createdSubscription ? "assinatura" : mutationType}`);
 }
 

@@ -40,6 +40,20 @@ export function selectReusableAsaasSubscription({ localSubscriptionId, subscript
   };
 }
 
+// Link da primeira cobrança em aberto. Só aceita endereço da própria Asaas, porque a cliente é levada direto para ele.
+export function openInvoiceUrl(payments) {
+  const open = (payments || [])
+    .filter((item) => ["PENDING", "OVERDUE"].includes(String(item?.status || "").toUpperCase()) && item.invoiceUrl)
+    .sort((a, b) => String(a.dueDate || "").localeCompare(String(b.dueDate || "")));
+  for (const item of open) {
+    try {
+      const url = new URL(item.invoiceUrl);
+      if (url.protocol === "https:" && (url.hostname === "asaas.com" || url.hostname.endsWith(".asaas.com"))) return url.toString();
+    } catch { /* link inválido: tenta a próxima */ }
+  }
+  return null;
+}
+
 export function nextSubscriptionDueDate(now = new Date()) {
   const date = new Date(now);
   date.setUTCDate(date.getUTCDate() + 1);
