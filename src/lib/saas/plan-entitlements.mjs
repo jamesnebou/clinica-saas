@@ -170,6 +170,45 @@ export function entitlementUpgradeMessage(capability) {
   return plan === "premium" ? "Recurso exclusivo do plano Premium." : "Disponível a partir do plano Growth.";
 }
 
+// Capability que falta no plano para abrir a seção, ou null quando ela está liberada.
+// Só bloqueia quem está comprovadamente num plano do catálogo: falha de leitura não pode trancar quem paga.
+export function lockedCapability(clinic, capability) {
+  if (!clinic?.id || !REGISTERED_CAPABILITIES.includes(capability)) return null;
+  if (clinic.plan_entitlements_mode !== "catalog_v1" || clinic.plan_entitlements_version !== ENTITLEMENTS_VERSION) return null;
+  if (!getPlanEntitlements(clinic.plano)) return null;
+  return planHasEntitlement(clinic.plano, capability) ? null : capability;
+}
+
+export function lockedSectionCapability(clinic, section) {
+  return lockedCapability(clinic, SECTION_ENTITLEMENT[section]);
+}
+
+const CAPABILITY_BENEFIT = Object.freeze({
+  crm: "Acompanhe cada interessada, do primeiro contato até o horário marcado.",
+  bi: "Veja em gráficos o que está crescendo e o que precisa de atenção.",
+  whatsapp: "Envie confirmações e lembretes pelo WhatsApp da clínica.",
+  automacoes: "Deixe avisos e tarefas de rotina acontecendo sozinhos.",
+  ecommerce: "Venda produtos no seu site e acompanhe os pedidos.",
+  financeiro_avancado: "Controle contas a pagar, pacotes, parcelas e fluxo de caixa.",
+  comissoes: "Calcule a comissão de cada profissional.",
+  conciliacao: "Confira se o que entrou bate com o que foi vendido.",
+  dre: "Veja o resultado do mês: o que entrou, o que saiu e o que sobrou.",
+});
+
+// Tudo que o popup precisa para explicar o bloqueio.
+export function describeLock(capability, { plans = [], canUpgrade = false } = {}) {
+  const slug = minimumPlanFor(capability);
+  const plan = plans.find((item) => normalizeSlug(item.slug) === slug);
+  const price = Number(plan?.preco_mensal || 0);
+  return {
+    capability,
+    planName: plan?.nome || (slug === "premium" ? "Premium" : "Growth"),
+    price: price > 0 ? price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : null,
+    benefit: CAPABILITY_BENEFIT[capability] || "",
+    canUpgrade,
+  };
+}
+
 export function assertPlanEntitlement(clinic, capability) {
   if (clinicHasEntitlement(clinic, capability)) return;
   const plan = minimumPlanFor(capability);

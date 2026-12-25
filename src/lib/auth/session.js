@@ -6,7 +6,7 @@ import { canAccessSection, getCurrentMembership } from "@/lib/auth/permissions";
 import { sectionHasCapability } from "@/lib/auth/permissions";
 import { getClinicCapabilities } from "@/lib/segments/service";
 import { getClinicPlan } from "@/lib/saas/plans";
-import { assertPlanEntitlement, effectivePlanAccess } from "@/lib/saas/plan-entitlements.mjs";
+import { assertPlanEntitlement, effectivePlanAccess, lockedSectionCapability } from "@/lib/saas/plan-entitlements.mjs";
 
 export function isInternalAdminUser(user) {
   return (
@@ -118,6 +118,9 @@ export async function requireClinicSection(section) {
   if (!canAccessSection(membership?.papel, section, membership)) {
     redirect("/dashboard?erro=permissao");
   }
+
+  const missingCapability = lockedSectionCapability(activeClinic, section);
+  if (missingCapability) redirect(`/dashboard/assinatura?recurso=${encodeURIComponent(missingCapability)}`);
 
   const plan = await getClinicPlan(activeClinic);
   const capabilities = await getClinicCapabilities({ clinic: activeClinic, plan, client: supabase });

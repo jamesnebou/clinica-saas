@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, Bell, BookOpenCheck, CalendarDays, CreditCard, KanbanSquare, LayoutDashboard, Menu, MessageCircleMore, ReceiptText, Scissors, ShoppingBag, PackageCheck, Settings, Sparkles, Stethoscope, UserCog, UsersRound, Workflow, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { LockedFeature } from "@/components/app-shell/locked-feature";
 
 const iconMap = {
   dashboard: LayoutDashboard,
@@ -35,6 +36,12 @@ export function SidebarNav({ items, forceDocumentNavigation = false }) {
         const Icon = iconMap[item.icon] || LayoutDashboard;
         const active = item.href === "/dashboard" ? pathname === "/dashboard" : pathname === item.href || pathname.startsWith(`${item.href}/`);
         const NavigationLink = forceDocumentNavigation ? "a" : Link;
+        if (item.lock) return (
+          <LockedFeature key={item.href} label={item.label} lock={item.lock} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-neutral-500 transition hover:bg-white/75 hover:text-[var(--clinic-primary)]">
+            <Icon size={17} />
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          </LockedFeature>
+        );
         return (
           <NavigationLink
             key={item.href}
@@ -133,6 +140,12 @@ export function MobileSidebarMenu({ items, brandName, logoUrl, forceDocumentNavi
                 const Icon = iconMap[item.icon] || LayoutDashboard;
                 const active = item.href === "/dashboard" ? pathname === "/dashboard" : pathname === item.href || pathname.startsWith(`${item.href}/`);
                 const NavigationLink = forceDocumentNavigation ? "a" : Link;
+                if (item.lock) return (
+                  <LockedFeature key={item.href} label={item.label} lock={item.lock} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-semibold text-neutral-500 transition hover:bg-white/75">
+                    <Icon size={18} />
+                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  </LockedFeature>
+                );
                 return (
                   <NavigationLink
                     key={item.href}

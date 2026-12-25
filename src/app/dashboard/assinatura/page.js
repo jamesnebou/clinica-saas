@@ -199,7 +199,7 @@ export default async function AssinaturaPage({ searchParams }) {
               </div>
             </form>
 
-            <section className="min-w-0 overflow-hidden rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+            <section id="planos" className="scroll-mt-24 min-w-0 overflow-hidden rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
               <div className="flex items-center gap-2"><CreditCard size={20} className="text-[var(--clinic-primary)]" /><h2 className="text-lg font-semibold">Ativar ou trocar plano</h2></div>
               <div className="mt-4 space-y-4">
                 {plans.map((plan) => {

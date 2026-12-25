@@ -18,7 +18,7 @@ const fakeModules = new Map([
   ["@/lib/saas/plans", "export const isInternalAdminEmail = () => false; export const getClinicPlan = async () => null;"],
   ["@/lib/auth/permissions", "export const canAccessSection = () => false; export const getCurrentMembership = () => null; export const sectionHasCapability = () => false;"],
   ["@/lib/segments/service", "export const getClinicCapabilities = async () => ({});"],
-  ["@/lib/saas/plan-entitlements.mjs", "export const assertPlanEntitlement = () => {}; export const effectivePlanAccess = () => false;"],
+  ["@/lib/saas/plan-entitlements.mjs", "export const assertPlanEntitlement = () => {}; export const effectivePlanAccess = () => false; export const lockedSectionCapability = () => null;"],
   ["@/lib/security/public-antiabuse", `export const consumePublicRateLimit = (input) => { globalThis.__ai02c.limits.push(input); return { allowed: true }; };
     export const hashPublicRateLimitValue = () => 'opaque-tenant';
     export const noStoreJson = (body, init = {}) => Response.json(body, { ...init, headers: { ...init.headers, 'Cache-Control': 'no-store' } });`],
