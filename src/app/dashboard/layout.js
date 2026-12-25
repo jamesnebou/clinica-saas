@@ -18,6 +18,7 @@ import { DashboardThemeToggle } from "@/components/app-shell/dashboard-theme-tog
 import { canUseClinicAi } from "@/lib/ai/access.mjs";
 import { getPendingSystemAnnouncements } from "@/lib/announcements/service";
 import { SystemAnnouncementBanner } from "@/components/app-shell/system-announcement-banner";
+import { HolidayPopup } from "@/components/app-shell/holiday-popup";
 import { SystemAnnouncementPopup } from "@/components/app-shell/system-announcement-popup";
 import { ClinicAiConversationProvider } from "./ia/conversation-memory";
 
@@ -239,6 +240,7 @@ export default async function DashboardLayout({ children }) {
         </form>
       </aside>
       <section className="min-w-0">
+        <HolidayPopup userId={user.id} isDemo={isDemo} />
         <SystemAnnouncementPopup key={`popup:${user.id}:${activeClinic.id}:${popups.map((item) => item.id).join(",")}`} announcements={popups} />
         <SystemAnnouncementBanner key={`${user.id}:${activeClinic.id}:${notices.map((item) => item.id).join(",")}`} announcements={notices} hasClinicSwitcher={clinicOptions.length > 1} />
         {isDemo ? (
