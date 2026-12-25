@@ -19,3 +19,8 @@ test("agendador le endereco e segredo do Vault e ninguem de fora pode dispara-lo
   assert.match(sql, /revoke all on function app_private\.call_app_cron\(text\) from public, anon, authenticated, service_role/);
   assert.doesNotMatch(sql, /https:\/\/[a-z]+\.|create_secret/);
 });
+
+test("agendador nao duplica as reservas da loja nem apaga historico de outro sistema", () => {
+  assert.doesNotMatch(sql, /expirar_pedidos_loja\(/);
+  assert.match(sql, /delete from cron\.job_run_details where .*jobname like 'nexawi-%'/);
+});

@@ -32,9 +32,8 @@ revoke all on function app_private.call_app_cron(text) from public, anon, authen
 select cron.schedule('nexawi-notifications', '*/5 * * * *', $$select app_private.call_app_cron('notifications')$$);
 select cron.schedule('nexawi-automations', '2-59/10 * * * *', $$select app_private.call_app_cron('automations')$$);
 select cron.schedule('nexawi-meta-capi', '3-59/15 * * * *', $$select app_private.call_app_cron('meta-capi')$$);
--- Reservas vencidas da loja: roda dentro do banco, sem chamar o site.
-select cron.schedule('nexawi-store-expirations', '4-59/5 * * * *', $$select public.expirar_pedidos_loja()$$);
--- Guarda sete dias de historico das execucoes.
-select cron.schedule('nexawi-cron-cleanup', '20 7 * * *', $$delete from cron.job_run_details where end_time < now() - interval '7 days'$$);
+-- As reservas vencidas da loja ja rodam no banco real pela rotina antiga 'expirar-pedidos-loja': nao duplicar.
+-- Guarda sete dias de historico, so das rotinas daqui: o agendador e dividido com outro sistema.
+select cron.schedule('nexawi-cron-cleanup', '20 7 * * *', $$delete from cron.job_run_details where end_time < now() - interval '7 days' and jobid in (select jobid from cron.job where jobname like 'nexawi-%')$$);
 
 commit;
