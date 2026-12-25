@@ -33,6 +33,15 @@ O plano Vercel Hobby nao permite um cron de cinco minutos. Manter o financeiro d
 
 Para recuperar uma fila, usar Run workflow em main no Operational Workers. Nao repetir continuamente sem verificar o resultado. Para SLA de lembretes, configurar um agendador externo confiavel com o mesmo Bearer CRON_SECRET ou, apos autorizacao de mudanca de plano, Vercel Pro. Nao publicar secrets em URLs nem ativar um segundo scheduler sem revisar o existente.
 
+### Ativar a rotina de cinco minutos (exige Vercel Pro)
+
+No Hobby, um cron com mais de uma execucao por dia faz a publicacao falhar. Depois de contratar o Pro:
+
+1. Copiar `docs/vercel-cron-pro.json` por cima de `vercel.json` e publicar.
+2. Confirmar `CRON_SECRET` no ambiente Production: a Vercel o envia sozinha no cabecalho Authorization.
+3. Conferir em Settings > Cron Jobs que as cinco rotinas aparecem e que as execucoes retornam 200.
+4. Manter os workflows do GitHub como reserva ate confirmar um dia inteiro; os claims com SKIP LOCKED evitam envio duplicado. Depois, desativa-los.
+
 ### Verificacao de execucao
 
 1. Verificar a ultima execucao no GitHub Actions/Vercel.

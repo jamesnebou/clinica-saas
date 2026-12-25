@@ -6,6 +6,7 @@ import { AUTOMATION_FLAG_BY_PURPOSE, PURPOSE_BY_EVENT, deterministicInteractionT
 import { MetaCloudProvider } from "./meta/provider";
 import { sanitizeMetaError } from "./meta/errors";
 import { classifyTemplateLifecycle, deferredTemplateJobUpdate, notificationCancellationReason } from "./template-lifecycle.mjs";
+import { reminderCancellationReason, selectSchedulableJobs } from "./reminder-schedule.mjs";
 import { createTemplateRefresher, readConnectionTemplates } from "./template-store.mjs";
 
 const PURPOSE_LABELS = Object.freeze({
@@ -68,7 +69,8 @@ function scheduledJobs({ event, booking, publicBooking, settings, recipient }) {
       if (settings.payment_expired_enabled) jobs.push({ purpose: "payment_expired", scheduledAt: new Date(created + settings.payment_expiration_minutes * 60000).toISOString() });
     }
   }
-  return jobs.filter((item) => new Date(item.scheduledAt).getTime() > Date.now() - 60_000 && settings[AUTOMATION_FLAG_BY_PURPOSE[item.purpose]] !== false)
+  return selectSchedulableJobs(jobs, { startsAt: booking.inicio, occurredAt: event.occurred_at })
+    .filter((item) => settings[AUTOMATION_FLAG_BY_PURPOSE[item.purpose]] !== false)
     .map((item) => ({ clinica_id: event.clinica_id, event_id: event.id, channel: "whatsapp", recipient, template_purpose: item.purpose, scheduled_at: item.scheduledAt }));
 }
 
@@ -127,7 +129,7 @@ async function sendContext(job) {
     bookingContext(event),
     supabaseAdmin.from("whatsapp_connections").select("*").eq("clinica_id", job.clinica_id).eq("is_primary", true).eq("connection_status", "connected").eq("onboarding_status", "ready").maybeSingle(),
     supabaseAdmin.from("communication_preferences").select("whatsapp_transactional_opt_in,opt_out_at").eq("clinica_id", job.clinica_id).eq("phone_normalized", job.recipient).maybeSingle(),
-    supabaseAdmin.from("whatsapp_automation_settings").select("payment_expiration_minutes").eq("clinica_id", job.clinica_id).maybeSingle(),
+    supabaseAdmin.from("whatsapp_automation_settings").select("payment_expiration_minutes,reminder_3h_enabled,reminder_3h_minutes").eq("clinica_id", job.clinica_id).maybeSingle(),
   ]);
   if (connectionResult.error) throw connectionResult.error;
   if (preferenceResult.error) throw preferenceResult.error;
@@ -206,7 +208,7 @@ export async function processNotificationJob(job, { provider = new MetaCloudProv
       purpose: job.template_purpose,
       bookingStatus: context.booking.status,
       paymentStatus: context.publicBooking?.pagamento_status,
-    });
+    }) || reminderCancellationReason({ purpose: job.template_purpose, startsAt: context.booking.inicio, settings: context.settings });
     if (cancellationReason) {
       const { error: cancelError } = await supabaseAdmin.from("notification_jobs").update({ status: "cancelled", cancelled_at: new Date().toISOString(), locked_at: null, locked_by: null, last_error: null }).eq("id", job.id);
       if (cancelError) throw cancelError;

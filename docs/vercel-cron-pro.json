@@ -1,0 +1,29 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "integration/intelligence-release-candidate": false
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/finance-recurring",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/notifications",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/store-expirations",
+      "schedule": "1-59/5 * * * *"
+    },
+    {
+      "path": "/api/cron/automations",
+      "schedule": "2-59/5 * * * *"
+    },
+    {
+      "path": "/api/cron/meta-capi",
+      "schedule": "3-59/5 * * * *"
+    }
+  ]
+}
