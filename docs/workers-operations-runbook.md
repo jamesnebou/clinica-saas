@@ -42,6 +42,14 @@ No Hobby, um cron com mais de uma execucao por dia faz a publicacao falhar. Depo
 3. Conferir em Settings > Cron Jobs que as cinco rotinas aparecem e que as execucoes retornam 200.
 4. Manter os workflows do GitHub como reserva ate confirmar um dia inteiro; os claims com SKIP LOCKED evitam envio duplicado. Depois, desativa-los.
 
+### Agendar pelo Supabase (gratis, sem Vercel Pro)
+
+1. No Vault do projeto, criar `nexawi_cron_url` (endereco do site, sem barra no fim) e `nexawi_cron_secret` (o `CRON_SECRET` da Vercel).
+2. Rodar `docs/supabase-cron/ligar.sql` no editor SQL.
+3. Conferir com `docs/supabase-cron/conferir.sql`: todas as rotinas com `succeeded` e respostas 200. `succeeded` sozinho so prova que o pedido saiu.
+4. Manter os workflows do GitHub como reserva por um dia inteiro. So depois desativa-los e deixar o repositorio privado: no GitHub gratis, os segredos do environment sao ignorados em repositorio privado.
+5. Para parar tudo: `docs/supabase-cron/desligar.sql`. Nao ligar junto com os crons da Vercel Pro.
+
 ### Verificacao de execucao
 
 1. Verificar a ultima execucao no GitHub Actions/Vercel.
