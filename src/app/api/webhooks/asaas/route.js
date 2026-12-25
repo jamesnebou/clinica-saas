@@ -17,6 +17,7 @@ import { closeDirectSaleOpportunityFromBooking } from "@/lib/crm/payments";
 import { deliverMetaConversionRecord, enqueueClinicLifecycleMetaEvent, queueAndDeliverMetaConversionEvent } from "@/lib/tracking/service";
 import { markLeadCustomer } from "@/lib/admin/lead-lifecycle";
 import { buildSaasPurchaseDecision, normalizeAsaasPaymentStatus, saasPaymentActivation } from "@/lib/saas/payment-tracking.mjs";
+import { nextBillingAfterPayment } from "@/lib/saas/subscription-lifecycle.mjs";
 
 export const runtime = "nodejs";
 
@@ -101,21 +102,21 @@ async function findClinicByPayment(payment, authorizedClinicId = null) {
   const externalReference = payment?.externalReference || "";
 
   if (subscriptionId) {
-    let query = supabaseAdmin.from("clinicas").select("id, status, plano, assinatura_status, asaas_customer_id, asaas_subscription_id, metadata").eq("asaas_subscription_id", subscriptionId);
+    let query = supabaseAdmin.from("clinicas").select("id, status, plano, assinatura_status, asaas_customer_id, asaas_subscription_id, proxima_cobranca_em, metadata").eq("asaas_subscription_id", subscriptionId);
     if (authorizedClinicId) query = query.eq("id", authorizedClinicId);
     const { data } = await query.maybeSingle();
     if (data?.id) return data;
   }
 
   if (externalReference) {
-    let query = supabaseAdmin.from("clinicas").select("id, status, plano, assinatura_status, asaas_customer_id, asaas_subscription_id, metadata").eq("id", externalReference);
+    let query = supabaseAdmin.from("clinicas").select("id, status, plano, assinatura_status, asaas_customer_id, asaas_subscription_id, proxima_cobranca_em, metadata").eq("id", externalReference);
     if (authorizedClinicId) query = query.eq("id", authorizedClinicId);
     const { data } = await query.maybeSingle();
     if (data?.id) return data;
   }
 
   if (customerId) {
-    let query = supabaseAdmin.from("clinicas").select("id, status, plano, assinatura_status, asaas_customer_id, asaas_subscription_id, metadata").eq("asaas_customer_id", customerId);
+    let query = supabaseAdmin.from("clinicas").select("id, status, plano, assinatura_status, asaas_customer_id, asaas_subscription_id, proxima_cobranca_em, metadata").eq("asaas_customer_id", customerId);
     if (authorizedClinicId) query = query.eq("id", authorizedClinicId);
     const { data } = await query.maybeSingle();
     if (data?.id) return data;
@@ -394,7 +395,12 @@ export async function POST(request) {
     }
     if (commercialUpdate) {
       const { error: clinicError } = await supabaseAdmin.from("clinicas")
-        .update({ ...commercialUpdate, proxima_cobranca_em: payment?.dueDate || null })
+        .update({
+          ...commercialUpdate,
+          proxima_cobranca_em: activation.activate
+            ? nextBillingAfterPayment(payment?.dueDate, clinic.proxima_cobranca_em)
+            : payment?.dueDate || null,
+        })
         .eq("id", clinic.id)
         .eq("asaas_subscription_id", payment.subscription)
         .in("assinatura_status", ["trial", "pendente", "ativa", "atrasada"]);

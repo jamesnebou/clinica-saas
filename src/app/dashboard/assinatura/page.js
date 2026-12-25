@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, CreditCard, ReceiptText, ShieldCheck } fro
 import { Field, PageHeader, SubmitButton } from "@/components/app-shell/ui";
 import { requireClinicSection } from "@/lib/auth/session";
 import { getClinicBillingState, getClinicPlan, getClinicUsage, getLimitRows, getSystemPlans } from "@/lib/saas/plans";
-import { filterOperationalCharges } from "@/lib/saas/subscription-lifecycle.mjs";
+import { filterOperationalCharges, formatBillingDate as formatDate } from "@/lib/saas/subscription-lifecycle.mjs";
 import { entitlementUpgradeMessage, isFullAccessClinic, REGISTERED_CAPABILITIES } from "@/lib/saas/plan-entitlements.mjs";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { PendingPaymentCard } from "./pending-payment-card";
@@ -15,11 +15,6 @@ export const metadata = { title: "Assinatura | NexaWi Clínicas" };
 
 function formatMoney(value) {
   return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function formatDate(value) {
-  if (!value) return "-";
-  return new Date(`${value}`.includes("T") ? value : `${value}T12:00:00`).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" });
 }
 
 function pct(used, limit) {

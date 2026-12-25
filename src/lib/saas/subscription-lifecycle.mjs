@@ -54,6 +54,28 @@ export function openInvoiceUrl(payments) {
   return null;
 }
 
+// Data para mostrar na tela. A Asaas informa só o dia do pagamento, que é guardado como meia-noite UTC:
+// converter para o horário do Brasil mostraria o dia anterior.
+export function formatBillingDate(value) {
+  if (!value) return "-";
+  const text = String(value);
+  const dayOnly = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ]00:00(?::00(?:\.0+)?)?(?:Z|\+00(?::?00)?)?)?$/);
+  if (dayOnly) return `${dayOnly[3]}/${dayOnly[2]}/${dayOnly[1]}`;
+  return new Date(text).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" });
+}
+
+// Depois de um pagamento confirmado, a próxima cobrança é um mês após o vencimento pago.
+// Um aviso atrasado de uma cobrança antiga não pode fazer a data voltar.
+export function nextBillingAfterPayment(paidDueDate, currentNext = null) {
+  const current = currentNext ? String(currentNext).slice(0, 10) : null;
+  const match = String(paidDueDate || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return current;
+  const [year, month, day] = match.slice(1).map(Number);
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const next = new Date(Date.UTC(year, month, Math.min(day, lastDay))).toISOString().slice(0, 10);
+  return current && current > next ? current : next;
+}
+
 export function nextSubscriptionDueDate(now = new Date()) {
   const date = new Date(now);
   date.setUTCDate(date.getUTCDate() + 1);
