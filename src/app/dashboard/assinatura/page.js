@@ -8,6 +8,7 @@ import { filterOperationalCharges } from "@/lib/saas/subscription-lifecycle.mjs"
 import { entitlementUpgradeMessage, isFullAccessClinic, REGISTERED_CAPABILITIES } from "@/lib/saas/plan-entitlements.mjs";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { PendingPaymentCard } from "./pending-payment-card";
+import { ManageSubscriptionCard } from "./manage-subscription-card";
 import { cancelSubscriptionAction, pauseSubscriptionAction, startSubscriptionAction, updateBillingEmailAction } from "./actions";
 
 export const metadata = { title: "Assinatura | NexaWi Clínicas" };
@@ -80,6 +81,8 @@ function planButtonState({ plan, currentPlan, assinaturaStatus, hasSubscription,
 export default async function AssinaturaPage({ searchParams }) {
   const params = await searchParams;
   const { activeClinic } = await requireClinicSection("assinatura");
+  // Sem negócio na sessão, o layout já leva ao login.
+  if (!activeClinic) return null;
   const [currentPlan, plans, usage, cobrancas] = await Promise.all([
     getClinicPlan(activeClinic),
     getSystemPlans(),
@@ -152,6 +155,16 @@ export default async function AssinaturaPage({ searchParams }) {
                 </div>
               </div>
             </article>
+
+            {hasSubscription && !isExempt ? (
+              <ManageSubscriptionCard
+                active={assinaturaStatus === "ativa"}
+                pauseAction={pauseSubscriptionAction}
+                cancelAction={cancelSubscriptionAction}
+                pauseKey={randomUUID()}
+                cancelKey={randomUUID()}
+              />
+            ) : null}
 
             <article className="min-w-0 overflow-hidden rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
               <h2 className="text-lg font-semibold">Uso do plano</h2>
@@ -229,27 +242,6 @@ export default async function AssinaturaPage({ searchParams }) {
                 })}
               </div>
             </section>
-
-            {hasSubscription && !isExempt ? (
-              <section className="min-w-0 overflow-hidden rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-                <h2 className="text-lg font-semibold">Gerenciar recorrência</h2>
-                <p className="mt-2 text-sm leading-6 text-neutral-600">Pausar mantém a assinatura para uma futura reativação. Cancelar definitivamente encerra a recorrência e não pode ser desfeito.</p>
-                {assinaturaStatus === "ativa" ? (
-                  <form action={pauseSubscriptionAction} className="mt-4">
-                    <input type="hidden" name="operation_key" value={randomUUID()} />
-                    <ActionButton type="submit" className="h-10 w-full rounded-lg border border-amber-300 bg-amber-50 px-4 text-sm font-semibold text-amber-900 transition hover:bg-amber-100">Pausar cobrança</ActionButton>
-                  </form>
-                ) : null}
-                <form action={cancelSubscriptionAction} className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
-                  <input type="hidden" name="operation_key" value={randomUUID()} />
-                  <label className="flex items-start gap-3 text-xs leading-5 text-red-900">
-                    <input type="checkbox" name="confirmar_cancelamento" required className="mt-1" />
-                    <span>Confirmo que desejo encerrar definitivamente esta assinatura. O Asaas removerá as cobranças pendentes ou vencidas pertencentes à recorrência.</span>
-                  </label>
-                  <ActionButton type="submit" className="mt-3 h-10 w-full rounded-lg bg-red-700 px-4 text-sm font-semibold text-white transition hover:bg-red-800">Cancelar assinatura definitivamente</ActionButton>
-                </form>
-              </section>
-            ) : null}
           </aside>
         </div>
       </section>
