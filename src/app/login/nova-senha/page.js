@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LockKeyhole } from "lucide-react";
-import { getCurrentUser, isInternalAdminUser } from "@/lib/auth/session";
+import { getCurrentAdmin, isInternalAdminUser } from "@/lib/auth/session";
 import { UpdateRecoveredPasswordForm } from "../password-reset-form";
 
 export const metadata = {
@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function NovaSenhaAdminPage() {
-  const user = await getCurrentUser();
+  const user = await getCurrentAdmin();
 
   if (!isInternalAdminUser(user)) {
     redirect("/login/recuperar-senha");

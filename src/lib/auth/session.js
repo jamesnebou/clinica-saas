@@ -16,8 +16,8 @@ export function isInternalAdminUser(user) {
   );
 }
 
-export async function getCurrentUser() {
-  const supabase = await createClient();
+export async function getCurrentUser(session) {
+  const supabase = await createClient(session);
   const { data, error } = await supabase.auth.getUser();
 
   if (error || !data?.user) {
@@ -25,6 +25,11 @@ export async function getCurrentUser() {
   }
 
   return data.user;
+}
+
+// Sessão do painel interno, separada da sessão das clínicas.
+export async function getCurrentAdmin() {
+  return getCurrentUser({ admin: true });
 }
 
 export async function requireUser(loginPath = "/login-cliente") {
@@ -155,10 +160,11 @@ export async function requireClinicCapability(section, capability, { redirectOnD
 }
 
 export async function requireInternalAdmin() {
-  const user = await requireUser("/login?next=/dashboard-admin");
+  const user = await getCurrentAdmin();
+  if (!user) redirect("/login?next=/dashboard-admin");
 
   if (!isInternalAdminUser(user)) {
-    const supabase = await createClient();
+    const supabase = await createClient({ admin: true });
     await supabase.auth.signOut({ scope: "local" });
     redirect("/login?erro=admin");
   }

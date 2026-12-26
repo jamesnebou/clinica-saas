@@ -4,6 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { AccessShell } from "@/components/access/access-shell";
+import { isAdminSessionPath } from "@/lib/supabase/admin-session.mjs";
 import { createClient } from "@/lib/supabase/client";
 
 export function PasswordRecoveryBridge({ next, errorPath }) {
@@ -25,7 +26,7 @@ export function PasswordRecoveryBridge({ next, errorPath }) {
         }
 
         window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
-        const supabase = createClient();
+        const supabase = createClient({ admin: isAdminSessionPath(next) });
         const { data, error } = await supabase.auth.setSession({
           access_token: accessToken,
           refresh_token: refreshToken,

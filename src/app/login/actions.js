@@ -9,6 +9,7 @@ import { safeInternalNext } from "@/lib/auth/self-service.mjs";
 import { ensureDemoAccountAndReset, isDemoLoginEmail, isDemoPassword } from "@/lib/demo/demo-account";
 import { isInternalAdminEmail } from "@/lib/saas/plans";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { isAdminSessionPath } from "@/lib/supabase/admin-session.mjs";
 import { createClient } from "@/lib/supabase/server";
 import { getTrustedAppOrigin } from "@/lib/security/app-origin";
 import { consumePublicRateLimit } from "@/lib/security/public-antiabuse";
@@ -83,7 +84,7 @@ export async function signInAction(_prevState, formData) {
     }
   }
 
-  const supabase = await createClient();
+  const supabase = await createClient({ admin: mode === "admin" });
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
@@ -180,7 +181,7 @@ export async function updateRecoveredPasswordAction(_prevState, formData) {
     return { ok: false, message: "A confirmação da senha não confere." };
   }
 
-  const supabase = await createClient();
+  const supabase = await createClient({ admin: true });
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -224,7 +225,8 @@ export async function updateClientRecoveredPasswordAction(_prevState, formData) 
 }
 
 export async function signOutAction(formData) {
-  const supabase = await createClient();
+  const next = safeInternalNext(formData?.get?.("next"), "/login-cliente");
+  const supabase = await createClient({ admin: isAdminSessionPath(next) });
   const endpoint = String(formData?.get?.("push_endpoint") || "").slice(0, 1000);
   if (endpoint) {
     // Quem sai do sistema deixa de receber avisos com nomes de clientes neste aparelho.
@@ -234,5 +236,5 @@ export async function signOutAction(formData) {
     } catch (error) { console.error("clinic_push_signout_failed", { code: error?.code || "unknown" }); }
   }
   await supabase.auth.signOut({ scope: "local" });
-  redirect(safeInternalNext(formData?.get?.("next"), "/login-cliente"));
+  redirect(next);
 }

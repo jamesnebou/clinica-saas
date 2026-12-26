@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
+import { ADMIN_SESSION_OPTIONS, isAdminSessionPath } from "@/lib/supabase/admin-session.mjs";
 import { consumePublicRateLimit, noStoreJson, publicRateLimitResponse } from "@/lib/security/public-antiabuse";
 
 export const config = {
@@ -38,6 +39,7 @@ async function refreshAuthSession(request) {
   if (!supabaseUrl || !supabaseAnonKey) return response;
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+    ...(isAdminSessionPath(request.nextUrl.pathname) ? ADMIN_SESSION_OPTIONS : {}),
     cookies: {
       getAll() {
         return request.cookies.getAll();

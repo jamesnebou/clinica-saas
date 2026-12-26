@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LockKeyhole, ShieldCheck, Sparkles } from "lucide-react";
-import { getCurrentUser, isInternalAdminUser } from "@/lib/auth/session";
+import { getCurrentAdmin, isInternalAdminUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { InstallCapture } from "@/components/app-shell/install-app";
 import LoginForm from "./login-form";
@@ -18,14 +18,14 @@ export const maxDuration = 60;
 
 export default async function LoginPage({ searchParams }) {
   const params = await searchParams;
-  const user = await getCurrentUser();
+  const user = await getCurrentAdmin();
 
   if (user && isInternalAdminUser(user)) {
     redirect("/dashboard-admin");
   }
 
   if (user && !isInternalAdminUser(user)) {
-    const supabase = await createClient();
+    const supabase = await createClient({ admin: true });
     await supabase.auth.signOut({ scope: "local" });
   }
 

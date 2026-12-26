@@ -1,9 +1,9 @@
-import { getCurrentUser, isInternalAdminUser } from "@/lib/auth/session";
+import { getCurrentAdmin, isInternalAdminUser } from "@/lib/auth/session";
 import { bahiaDateKey, csvCell, stageLabel } from "@/lib/admin/growth-core.mjs";
 import { loadLeadsForExport } from "@/lib/admin/growth-service";
 
 export async function GET(request) {
-  const user = await getCurrentUser();
+  const user = await getCurrentAdmin();
   if (!isInternalAdminUser(user)) return new Response("Acesso negado.", { status: 403 });
   const { searchParams } = new URL(request.url);
   const rows = await loadLeadsForExport({ q: searchParams.get("q"), campanha: searchParams.get("campanha"), status: searchParams.get("status") });
