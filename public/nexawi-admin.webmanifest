@@ -4,7 +4,7 @@
   "short_name": "NexaWi Admin",
   "description": "Contatos e clientes da NexaWi.",
   "start_url": "/dashboard-admin/leads",
-  "scope": "/",
+  "scope": "/dashboard-admin",
   "display": "standalone",
   "lang": "pt-BR",
   "background_color": "#0f0f11",

@@ -43,6 +43,8 @@ test("app instala com ícones que existem e sem guardar dados no aparelho", () =
     assert.equal(manifest.display, "standalone");
     for (const icon of manifest.icons) assert.ok(existsSync(new URL(`../public${icon.src}`, import.meta.url)), icon.src);
   }
+  // Com o site inteiro no app do admin, o celular não deixa instalar o da clínica.
+  assert.equal(JSON.parse(read("public/nexawi-admin.webmanifest")).scope, "/dashboard-admin");
   assert.doesNotMatch(read("public/sw.js"), /caches|"fetch"/);
 });
 
