@@ -13,7 +13,7 @@ import { getSystemPlans } from "@/lib/saas/plans";
 import { AudienceProvider } from "../teste-gratis/audience";
 import { SalesVideo } from "../teste-gratis/sales-video";
 import { TrackedDetails, TrialForm } from "../teste-gratis/trial-form";
-import { CinemaMotion, CinemaSticky, SystemVideo } from "./motion";
+import { CinemaMotion, CinemaSticky, DemoButton, SystemVideo } from "./motion";
 import "./cinema.css";
 
 const title = "A cliente marca sozinha | Teste a NexaWi Clínicas por 14 dias";
@@ -122,8 +122,8 @@ export default async function CinemaTrialPage({ searchParams }) {
             <div>
               <h1>A cliente marca sozinha. <span className="luz acende">Você só atende.</span></h1>
               <p className="apoio">Seu site mostra os horários livres, ela escolhe e o atendimento já aparece na sua agenda.</p>
-              <TrackedAnchor href="#comecar" eventName="cta_click" eventData={{ location: "teste_gratis2_abertura" }} className="botao">Testar 14 dias grátis</TrackedAnchor>
-              <p className="nota">Não pedimos cartão.</p>
+              <div className="acoes"><TrackedAnchor href="#comecar" eventName="cta_click" eventData={{ location: "teste_gratis2_abertura" }} className="botao">Testar 14 dias grátis</TrackedAnchor><DemoButton place="abertura" /></div>
+              <p className="nota">Não pedimos cartão. A demonstração abre sem cadastro.</p>
             </div>
             <div id="celular" className="aparelho" data-cena="site:1700,servico:1700,dados:1700,revisa:1900,pronto:3000" data-final="pronto" role="img" aria-label="A cliente escolhe o serviço e o horário no site, e o atendimento aparece na agenda">
               <div className="vidro">{scene.map(([name, stage]) => <Screen key={name} name={name} data-em={stage} loading="eager" />)}</div>
@@ -147,6 +147,7 @@ export default async function CinemaTrialPage({ searchParams }) {
             <div className="note__borda" aria-hidden="true" />
           </div></div>
           <p className="nota centro">Gravação do sistema real, com dados de demonstração.</p>
+          <div className="experimenta"><h3>Agora mexa você.</h3><p className="apoio">Marque um horário, abra uma ficha, veja o financeiro. É tudo de mentira, então não tem como estragar nada.</p><DemoButton place="notebook" /></div>
         </div></section>
 
         <section className="secao"><div className="miolo">
@@ -239,6 +240,7 @@ export default async function CinemaTrialPage({ searchParams }) {
               <h2>Use por 14 dias <span className="luz acende">no seu negócio.</span></h2>
               <p className="apoio">Deixe seu contato, crie uma senha e confirme o e-mail. Depois, cadastre um profissional e um serviço, e a agenda já abre.</p>
               <p className="apoio">Só paga se decidir assinar.</p>
+              <div className="duvida"><p className="apoio">Quer olhar antes de criar a conta?</p><DemoButton place="oferta" /></div>
             </div>
             <div id="comecar" className="ficha"><TrialForm /></div>
           </div>

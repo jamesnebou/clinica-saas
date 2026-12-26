@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
+import { ArrowUpRight, LoaderCircle, Pause, Play } from "lucide-react";
 import { trackMarketingEvent } from "@/components/marketing/conversion-tracker";
 import { startCinema } from "./cinema";
 
@@ -48,5 +48,26 @@ export function SystemVideo({ src, poster }) {
       <video ref={video} src={src} poster={poster} preload="none" muted loop playsInline aria-label="Sistema em uso: um horário é marcado na agenda, depois aparecem o financeiro e os gráficos" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
       <button type="button" className="note__pausa" onClick={toggle} aria-label={playing ? "Pausar a gravação" : "Ver a gravação"}>{playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}</button>
     </>
+  );
+}
+
+// A demonstração é preparada na hora e leva alguns segundos: o botão avisa que está abrindo.
+export function DemoButton({ place }) {
+  const [opening, setOpening] = useState(false);
+  useEffect(() => {
+    const reset = () => setOpening(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+  function open(event) {
+    if (opening) { event.preventDefault(); return; }
+    trackMarketingEvent("demo_click", { location: `teste_gratis2_${place}` });
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey) setOpening(true);
+  }
+  return (
+    <a href="/demo" rel="nofollow" onClick={open} aria-busy={opening} className="botao-demo">
+      <span aria-live="polite">{opening ? "Abrindo, leva alguns segundos" : "Abrir demonstração grátis"}</span>
+      {opening ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : <ArrowUpRight size={18} aria-hidden="true" />}
+    </a>
   );
 }

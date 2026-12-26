@@ -57,7 +57,8 @@ export default function CadastroForm({ selectedPlan }) {
       <div className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900">
         <p className="font-black">Confira seu e-mail</p>
         <p className="mt-2 leading-6">{state.message}</p>
-        <Link href="/login-cliente" className="mt-4 inline-flex font-bold underline">Voltar ao login</Link>
+        <p className="mt-2 leading-6">Não chegou em alguns minutos? Olhe o spam. Se este e-mail já tinha uma conta, é só entrar com ela.</p>
+        <Link href="/login-cliente" className="mt-4 inline-flex font-bold underline">Já tenho conta, quero entrar</Link>
       </div>
     );
   }

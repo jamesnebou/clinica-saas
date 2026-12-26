@@ -92,7 +92,10 @@ test("administrador interno não pode nascer pelo cadastro público", () => {
 });
 
 test("usuário real sem clínica acessando cadastro segue para onboarding", () => {
-  assert.match(cadastroPage, /if \(user\) redirect\(`\/onboarding\?plan=/);
+  assert.match(cadastroPage, /path === "\/onboarding" \? `\/onboarding\?plan=/);
+  // Sessão de administrador interno sem negócio vê o formulário, em vez de voltar ao login.
+  assert.match(cadastroPage, /adminSession = Boolean\(user && context\.isInternalAdmin && !context\.error\)/);
+  assert.match(cadastroPage, /if \(user && !adminSession\) \{/);
 });
 
 test("entrada da clínica não desvia uma sessão sem clínica para onboarding", () => {

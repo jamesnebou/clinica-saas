@@ -22,8 +22,12 @@ export default async function CadastroPage({ searchParams }) {
     redirect(`/auth/leave-demo?next=${encodeURIComponent(`/cadastro?plan=${selectedPlan}`)}`);
   }
   if (user && activeClinic) redirect("/dashboard");
-  if (user && pathWithoutClinic(context) !== "/onboarding") redirect(pathWithoutClinic(context));
-  if (user) redirect(`/onboarding?plan=${selectedPlan}`);
+  // O administrador interno também pode criar uma conta de cliente: ele vê o formulário em vez de voltar ao login.
+  const adminSession = Boolean(user && context.isInternalAdmin && !context.error);
+  if (user && !adminSession) {
+    const path = pathWithoutClinic(context);
+    redirect(path === "/onboarding" ? `/onboarding?plan=${selectedPlan}` : path);
+  }
 
   return (
     <main className="grid min-h-screen bg-[#f7f7f4] text-neutral-950 lg:grid-cols-[0.9fr_1.1fr]">
@@ -53,6 +57,7 @@ export default async function CadastroPage({ searchParams }) {
             <p className="mt-5 text-xs font-black uppercase tracking-[0.22em] text-[#ed7009]">Criar conta</p>
             <h2 className="mt-2 text-3xl font-black tracking-tight">Teste grátis por 14 dias</h2>
             <p className="mt-3 text-sm leading-6 text-neutral-600">Você vai testar o plano <strong className="capitalize text-neutral-950">{selectedPlan}</strong>. Não pedimos cartão e nada é cobrado durante o teste.</p>
+            {adminSession ? <p className="mt-4 rounded-lg border border-orange-200 bg-orange-50 px-4 py-3 text-sm leading-6 text-neutral-800">Você está com o acesso de administrador aberto. Use outro e-mail para criar a conta. Quando confirmar, este navegador passa para a conta nova.</p> : null}
             <CadastroForm selectedPlan={selectedPlan} />
           </div>
           <p className="mt-5 text-center text-sm text-neutral-600">Já tem uma conta? <Link href="/login-cliente" className="font-black text-[#ed7009]">Entrar</Link></p>
