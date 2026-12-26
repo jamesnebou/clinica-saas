@@ -9,6 +9,9 @@ export function startCinema(raiz) {
   const largo = matchMedia("(min-width: 900px)");
   const naTela = (el, cb, margem = "0px") => { const v = new IntersectionObserver((itens) => itens.forEach((i) => cb(i.isIntersecting, el)), { rootMargin: margem }); v.observe(el); vigias.push(v); };
 
+  // Enfeites que se mexem sozinhos só gastam bateria enquanto aparecem.
+  todos(".malha, .papeis").forEach((el) => naTela(el, (sim) => el.classList.toggle("vista", sim)));
+
   // Cena por etapas: data-cena="etapa:ms,etapa:ms" data-final="etapa"; os filhos com data-em="etapa etapa" ligam e desligam.
   todos("[data-cena]").forEach((cena) => {
     const etapas = cena.dataset.cena.split(",").map((p) => { const [nome, ms] = p.trim().split(":"); return { nome, ms: Number(ms) || 1000 }; });
@@ -41,7 +44,7 @@ export function startCinema(raiz) {
   const frases = calmo ? [] : todos(".frase").map((bloco) => ({ bloco, palavras: todos(".pal", bloco) }));
 
   const trilhos = calmo ? [] : todos(".trilho").map((bloco) => ({ bloco, fila: bloco.querySelector(".trilho__fila"), sobra: 0 }));
-  const entradas = calmo ? [] : todos("[data-entra]"), inclinados = calmo ? [] : todos(".inclina");
+  const entradas = calmo ? [] : todos("[data-entra]"), inclinados = calmo ? [] : todos(".inclina, [data-avanca]");
   const medir = () => {
     trilhos.forEach((t) => {
       t.bloco.classList.toggle("preso", largo.matches);

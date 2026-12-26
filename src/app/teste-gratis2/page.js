@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { CalendarX, Check, CircleCheck, Clock, FileCheck, MessageCircle, Minus, NotebookPen, Wallet, X } from "lucide-react";
 import { MarketingTracking } from "@/components/marketing/marketing-tracking";
 import { MarketingSectionView, PlanCta } from "@/components/marketing/plan-cta";
 import { TrackedAnchor, TrackedLink } from "@/components/marketing/tracked-link";
@@ -13,7 +13,7 @@ import { getSystemPlans } from "@/lib/saas/plans";
 import { AudienceProvider } from "../teste-gratis/audience";
 import { SalesVideo } from "../teste-gratis/sales-video";
 import { TrackedDetails, TrialForm } from "../teste-gratis/trial-form";
-import { CinemaMotion, CinemaSticky } from "./motion";
+import { CinemaMotion, CinemaSticky, SystemVideo } from "./motion";
 import "./cinema.css";
 
 const title = "A cliente marca sozinha | Teste a NexaWi Clínicas por 14 dias";
@@ -75,10 +75,31 @@ const features = [
     ["Tutoriais em vídeo", "Aulas curtas dentro do sistema para você e a equipe.", "agenda"],
   ] },
 ];
+// Compara com tipos de ferramenta, não com marcas. "sim" ajuda, "meio" depende, "nao" não resolve.
+const compare = (price) => [
+  { name: "Como a cliente marca", us: "Sozinha, pelo seu site", others: [["nao", "Caderno e WhatsApp", "Espera você responder"], ["nao", "Planilha", "Espera você responder"], ["meio", "App só de agenda", "Depende do aplicativo"]] },
+  { name: "Duas clientes no mesmo horário", us: "O sistema não deixa", others: [["nao", "Caderno e WhatsApp", "Você descobre quando elas chegam"], ["nao", "Planilha", "Só se alguém conferir"], ["sim", "App só de agenda", "Em geral, evita"]] },
+  { name: "O que ela já fez com você", us: "Na ficha, com fotos e termos", others: [["nao", "Caderno e WhatsApp", "Perdido entre páginas e conversas"], ["meio", "Planilha", "Se alguém lembrou de anotar"], ["meio", "App só de agenda", "Depende do aplicativo"]] },
+  { name: "Quanto entrou hoje", us: "Já está no financeiro", others: [["nao", "Caderno e WhatsApp", "Você soma no fim do dia"], ["meio", "Planilha", "Você digita e confere"], ["meio", "App só de agenda", "Às vezes fica em outro sistema"]] },
+  { name: "Quanto custa", us: `A partir de ${price} por mês`, others: [["meio", "Caderno e WhatsApp", "Grátis, mas toma a sua noite"], ["meio", "Planilha", "Grátis, mas alguém preenche"], ["meio", "App só de agenda", "Varia. Veja o que vem junto"]] },
+];
+const MARKS = { sim: [Check, "Resolve"], meio: [Minus, "Depende"], nao: [X, "Não resolve"] };
+const takeaways = [
+  ["A agenda e o site de agendamento.", "A cliente escolhe o horário livre e você vê na hora."],
+  ["A ficha de cada cliente.", "Histórico, anamnese, termos e fotos no mesmo lugar."],
+  ["O financeiro do seu negócio.", "O que entrou, o que falta receber e o sinal das reservas."],
+  ["As aulas em vídeo.", "Curtas, dentro do sistema, para você e a equipe."],
+  ["Ajuda para começar.", "Travou em alguma parte? Chame a NexaWi no WhatsApp."],
+  ["14 dias para usar de verdade.", "Sem cartão. O que você registrar continua guardado."],
+];
+const places = [["pc", "No computador", "Na recepção, com a agenda do dia aberta."], ["note", "No notebook", "Em casa, para fechar o caixa sem planilha."], ["tablet", "No iPad ou tablet", "Na sala, com a ficha da cliente à mão."], ["cel", "No celular", "Em qualquer lugar, entre um atendimento e outro."]];
 const PLAN_NAMES = { growth: "A partir do Growth", premium: "No Premium" };
 const ribbon = ["14 dias grátis", "sem cartão", "da agenda ao caixa", "14 dias grátis", "sem cartão", "da agenda ao caixa"];
 
 const Screen = ({ name, alt = "", ...props }) => <Image src={`/marketing/teste-gratis2/${name}.webp`} width={620} height={1294} alt={alt} unoptimized {...props} />;
+const Grid = () => <div className="malha" aria-hidden="true"><b /><b /><i /><i /></div>;
+const Mark = ({ kind }) => { const [Icon, label] = MARKS[kind]; return <span className={`marca marca--${kind}`} role="img" aria-label={label}><Icon size={16} strokeWidth={3} /></span>; };
+const Device = ({ kind, width, height }) => <div className={`tela tela--${kind}`} data-lugar={kind}><div><Image src={`/marketing/teste-gratis2/uso-${kind}.webp`} width={width} height={height} alt="" unoptimized /></div></div>;
 const Cta = ({ place }) => <div className="chama"><TrackedAnchor href="#comecar" eventName="cta_click" eventData={{ location: `teste_gratis2_${place}` }} className="botao">Testar 14 dias grátis</TrackedAnchor><span>Sem cartão.</span></div>;
 const Words = ({ children }) => children.split(" ").map((word, index) => <span key={index}><span className="pal">{word}</span>{" "}</span>);
 
@@ -118,6 +139,16 @@ export default async function CinemaTrialPage({ searchParams }) {
           <div className="filme__tela"><SalesVideo src="/marketing/teste-gratis/video.mp4" poster="/marketing/teste-gratis/video.webp" duration="2 minutos" /></div>
         </div></section>
 
+        <section className="secao meio"><Grid /><div className="miolo">
+          <div className="cabeca centro"><h2>Este é o sistema. <span className="luz acende">Funcionando.</span></h2><p className="apoio">Marcar um horário, ver o dinheiro do mês e abrir os gráficos. Tudo sem sair do lugar.</p></div>
+          <div className="note" data-avanca=""><div className="note__corpo">
+            <div className="note__tampa"><SystemVideo src="/marketing/teste-gratis2/sistema.mp4" poster="/marketing/teste-gratis2/sistema.webp" /></div>
+            <div className="note__base" aria-hidden="true"><div className="note__teclas">{Array.from({ length: 65 }, (_, index) => <i key={index} />)}</div><span /></div>
+            <div className="note__borda" aria-hidden="true" />
+          </div></div>
+          <p className="nota centro">Gravação do sistema real, com dados de demonstração.</p>
+        </div></section>
+
         <section className="secao"><div className="miolo">
           <div className="cabeca"><h2 className="titulo">Um atendimento, do pedido ao caixa.</h2><p className="apoio">Acompanhe a Juliana. Cada passo dela já deixa o próximo pronto para você.</p></div>
           <div className="passos">
@@ -142,8 +173,30 @@ export default async function CinemaTrialPage({ searchParams }) {
             {businesses.map((item) => <article key={item.name} className="cartao quem"><div className="dia" aria-hidden="true">{item.day.map(([size, busy], index) => <i key={index} style={{ "--t": size }} className={busy ? "on" : undefined} />)}</div><h3>{item.name}</h3><p>{item.text}</p></article>)}
           </div></div></section>
 
+        <section className="folha secao"><div className="miolo">
+          <div className="cabeca centro"><h2>Compare com o que <span className="luz acende">você usa hoje.</span></h2></div>
+          <div className="compara">{compare(plans[0]?.price || "R$ 69").map((row) => <article key={row.name}>
+            <h3>{row.name}</h3>
+            <div className="compara__linha">
+              <p className="compara__nos"><Mark kind="sim" /><span><small>NexaWi Clínicas</small><b>{row.us}</b></span></p>
+              {row.others.map(([kind, name, text]) => <p key={name}><Mark kind={kind} /><span><small>{name}</small>{text}</span></p>)}
+            </div>
+          </article>)}</div>
+          <p className="nota centro">Comparação por tipo de ferramenta. Cada aplicativo tem recursos e preços próprios.</p>
+          <div className="centro"><Cta place="comparativo" /></div>
+        </div></section>
+
+        <section className="secao meio leva"><Grid /><div className="miolo">
+          <div className="cabeca centro"><h2>Abre onde <span className="luz acende">você estiver.</span></h2><p className="apoio">Sem instalar nada. O mesmo acesso e os mesmos dados em todos os aparelhos.</p></div>
+          <div className="lugares" data-cena="pc:2600,note:2600,tablet:2600,cel:2600" data-final="pc">
+            <div className="lugares__palco" aria-hidden="true"><Device kind="pc" width={1440} height={810} /><Device kind="note" width={1200} height={750} /><Device kind="tablet" width={768} height={1024} /><Device kind="cel" width={620} height={1294} /></div>
+            <ul>{places.map(([id, name, text]) => <li key={id} data-lugar={id}><b>{name}</b><span>{text}</span></li>)}</ul>
+          </div>
+          <div className="recibo"><h3>O que você leva</h3><ul>{takeaways.map(([name, text]) => <li key={name}><Check size={20} strokeWidth={3} aria-hidden="true" /><p><b>{name}</b> {text}</p></li>)}</ul><Cta place="leva" /></div>
+        </div></section>
+
         <section className="secao"><div className="miolo">
-          <div className="cabeca"><h2 className="titulo">Tudo o que vem na NexaWi.</h2><p className="apoio">O que não tem etiqueta já vem em todos os planos.</p></div>
+          <div className="cabeca"><h2 className="titulo">Recurso por recurso.</h2><p className="apoio">O que não tem etiqueta já vem em todos os planos.</p></div>
           {features.map((group) => <div key={group.name} className="grupo"><h3>{group.name}</h3><ul>{group.items.map(([name, text, capability]) => { const plan = PLAN_NAMES[minimumPlanFor(capability)]; return <li key={name}><h4>{name}{plan ? <span>{plan}</span> : null}</h4><p>{text}</p></li>; })}</ul></div>)}
           <Cta place="recursos" />
         </div></section>
@@ -161,7 +214,26 @@ export default async function CinemaTrialPage({ searchParams }) {
           </article>)}</div>
         </div></section>
 
-        <section className="secao"><div className="miolo">
+        <section className="secao meio"><Grid /><div className="miolo">
+          <div className="cabeca centro"><h2>Agora você tem <span className="luz acende">dois caminhos.</span></h2></div>
+          <div className="caminhos">
+            <article className="caminho">
+              <div className="papeis" aria-hidden="true"><p><MessageCircle size={20} />Cliente esperando resposta</p><p><CalendarX size={20} />Dois nomes às 14:00</p><p><NotebookPen size={20} />Caixa para somar depois</p></div>
+              <span className="marca marca--fim" aria-hidden="true"><X size={20} strokeWidth={3} /></span>
+              <h3>Continuar como está</h3>
+              <p className="apoio">Responder à noite, conferir o caderno e descobrir o caixa só no fim do mês.</p>
+            </article>
+            <article className="caminho caminho--luz viva"><span className="viva__fundo" />
+              <div className="pilha" data-cena="a:900,b:900,c:3600" data-final="c" aria-hidden="true"><p data-em="a b c"><Clock size={20} />Horário marcado<CircleCheck size={20} /></p><p data-em="b c"><FileCheck size={20} />Ficha atualizada<CircleCheck size={20} /></p><p data-em="c"><Wallet size={20} />Pagamento no financeiro<CircleCheck size={20} /></p></div>
+              <span className="marca marca--luz" aria-hidden="true"><Check size={20} strokeWidth={3} /></span>
+              <h3>Testar a NexaWi</h3>
+              <p className="apoio">A cliente marca pelo site, a agenda se organiza e o dinheiro aparece no financeiro.</p>
+              <Cta place="caminhos" />
+            </article>
+          </div>
+        </div></section>
+
+        <section className="secao meio"><Grid /><div className="miolo">
           <div className="viva oferta"><span className="viva__fundo" />
             <div>
               <h2>Use por 14 dias <span className="luz acende">no seu negócio.</span></h2>
