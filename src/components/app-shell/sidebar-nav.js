@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, Bell, BookOpenCheck, CalendarDays, CreditCard, KanbanSquare, LayoutDashboard, Menu, MessageCircleMore, ReceiptText, Scissors, ShoppingBag, PackageCheck, Settings, Sparkles, Stethoscope, UserCog, UsersRound, Workflow, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { InstallApp } from "@/components/app-shell/install-app";
 import { LockedFeature } from "@/components/app-shell/locked-feature";
 
 const iconMap = {
@@ -68,7 +69,7 @@ export function SidebarNav({ items, forceDocumentNavigation = false }) {
   );
 }
 
-export function MobileSidebarMenu({ items, brandName, logoUrl, forceDocumentNavigation = false }) {
+export function MobileSidebarMenu({ items, brandName, logoUrl, forceDocumentNavigation = false, canInstall = false }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -168,6 +169,7 @@ export function MobileSidebarMenu({ items, brandName, logoUrl, forceDocumentNavi
                   </NavigationLink>
                 );
               })}
+              {canInstall ? <InstallApp className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-semibold text-neutral-600 transition hover:bg-white/75" /> : null}
             </nav>
           </aside>
         </div>

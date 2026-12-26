@@ -4,6 +4,8 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { marketingPhoneCandidates } from "@/lib/tracking/core.mjs";
 import { sendAutomationEmail } from "@/lib/automations/email";
 import { formatPhone } from "./growth-core.mjs";
+import { leadNotice } from "./push-core.mjs";
+import { sendAdminPush } from "./push";
 
 const LEADS = "clinica_marketing_leads";
 const REPEAT_WINDOW_DAYS = 30;
@@ -76,25 +78,50 @@ export async function markLeadCustomer(clinicId) {
   for (const lead of data || []) await addLeadHistory(lead.id, "pagamento", "Primeiro pagamento confirmado. Virou cliente.");
 }
 
-// Aviso interno por e-mail para o administrador responder rápido. Não vai para o contato.
-export async function notifyNewLead(lead) {
-  const to = String(process.env.INTERNAL_ADMIN_EMAILS || "").split(",").map((item) => item.trim()).find(Boolean);
-  if (!to) return;
-  try {
-    await sendAutomationEmail({
-      to,
-      subject: `Novo contato: ${lead.nome}`.slice(0, 120),
+export const ALERTS_CONFIG_KEY = "admin_avisos";
+
+// Quem recebe: o e-mail escolhido no painel ou, sem escolha, o primeiro administrador.
+export async function getAlertEmail() {
+  const { data } = await supabaseAdmin.from("app_configuracoes").select("valor").eq("chave", ALERTS_CONFIG_KEY).maybeSingle();
+  return data?.valor?.email || String(process.env.INTERNAL_ADMIN_EMAILS || "").split(",").map((item) => item.trim()).find(Boolean) || "";
+}
+
+async function deliverAlert({ push, email }) {
+  const [pushed, mailed] = await Promise.allSettled([sendAdminPush(push), getAlertEmail().then((to) => sendAutomationEmail({ to, ...email }))]);
+  for (const result of [pushed, mailed]) if (result.status === "rejected") console.error("lead_notification_failed", { code: result.reason?.code || "unknown" });
+  const devices = pushed.status === "fulfilled" ? pushed.value : 0;
+  const emailed = mailed.status === "fulfilled" && mailed.value?.status === "completed";
+  if (!emailed && mailed.status === "fulfilled") console.error("lead_notification_failed", { code: mailed.value?.reason || "EMAIL_NOT_SENT" });
+  return { devices, emailed };
+}
+
+// Aviso interno, no celular e por e-mail, para o administrador responder rápido. Não vai para o contato.
+export async function notifyNewLead(lead, kind = "novo") {
+  const title = leadNotice(lead, kind);
+  // Reenvios seguidos do mesmo formulário contam como um aviso só por hora.
+  const hour = kind === "retorno" ? `-${new Date().toISOString().slice(0, 13)}` : "";
+  return deliverAlert({
+    push: { title, body: `WhatsApp ${formatPhone(lead.whatsapp)}. Toque para responder.`, url: `/dashboard-admin/leads/${lead.id}`, tag: `lead-${lead.id}` },
+    email: {
+      subject: title,
       message: [
-        `${lead.nome} quer conhecer a NexaWi.`,
+        kind === "cadastro" ? `${lead.nome} criou a conta para testar a NexaWi.` : `${lead.nome} quer conhecer a NexaWi.`,
         `WhatsApp: ${formatPhone(lead.whatsapp)}`,
         lead.clinica_nome ? `Clínica: ${lead.clinica_nome}` : null,
-        `Profissionais: ${lead.profissionais_qtd || 1}`,
+        lead.profissionais_qtd ? `Profissionais: ${lead.profissionais_qtd}` : null,
         lead.utm_campaign ? `Campanha: ${lead.utm_campaign}` : null,
         "Responda pelo painel administrativo, em Leads. Quanto antes, melhor.",
       ].filter(Boolean).join("\n"),
-      idempotencyKey: `lead-${lead.id}`,
-    });
-  } catch (error) {
-    console.error("lead_notification_failed", { code: error?.code || "unknown" });
-  }
+      idempotencyKey: `lead-${lead.id}-${kind}${hour}`,
+    },
+  });
+}
+
+export async function sendTestAlert() {
+  const { devices, emailed } = await deliverAlert({
+    push: { title: "Aviso de teste", body: "É assim que um novo contato vai aparecer.", url: "/dashboard-admin/leads", tag: "teste" },
+    email: { subject: "Aviso de teste da NexaWi", message: "Se você recebeu este e-mail, os avisos de novos contatos chegam aqui.", idempotencyKey: `teste-${Date.now()}` },
+  });
+  const parts = [devices ? `Enviado para ${devices} ${devices === 1 ? "aparelho" : "aparelhos"}.` : "Nenhum aparelho recebeu.", emailed ? "E-mail enviado. Se não achar, olhe o spam." : "O e-mail não saiu."];
+  return { ok: Boolean(devices && emailed), message: parts.join(" ") };
 }

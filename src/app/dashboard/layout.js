@@ -22,8 +22,14 @@ import { SystemAnnouncementBanner } from "@/components/app-shell/system-announce
 import { HolidayPopup } from "@/components/app-shell/holiday-popup";
 import { SystemAnnouncementPopup } from "@/components/app-shell/system-announcement-popup";
 import { ClinicAiConversationProvider } from "./ia/conversation-memory";
+import { InstallApp, InstallCapture } from "@/components/app-shell/install-app";
 import { chargeNotice } from "@/lib/saas/subscription-lifecycle.mjs";
 
+const APP_METADATA = {
+  manifest: "/nexawi.webmanifest",
+  appleWebApp: { capable: true, title: "NexaWi", statusBarStyle: "default" },
+  icons: { apple: "/app/apple-180.png" },
+};
 
 export async function generateMetadata() {
   try {
@@ -34,15 +40,16 @@ export async function generateMetadata() {
     const faviconUrl = site.favicon_url || metadata.logo_url || "";
 
     return {
+      ...APP_METADATA,
       title: `${brandName} | Dashboard`,
       icons: faviconUrl ? {
         icon: [{ url: faviconUrl }],
         shortcut: [{ url: faviconUrl }],
         apple: [{ url: faviconUrl }],
-      } : undefined,
+      } : APP_METADATA.icons,
     };
   } catch {
-    return { title: "Dashboard | Cl\u00ednica SaaS" };
+    return { ...APP_METADATA, title: "Dashboard | Cl\u00ednica SaaS" };
   }
 }
 
@@ -186,9 +193,10 @@ export default async function DashboardLayout({ children }) {
         "color-mix(in srgb, var(--clinic-accent) 10%, var(--dashboard-soft-base))",
     }}
   >
+    <InstallCapture />
     <DashboardThemeToggle />
       {isDemo ? <><DemoGuidedTour /><DemoConversionCta /></> : null}
-      <MobileSidebarMenu items={allowedNavItems} brandName={brandName} logoUrl={logoUrl} forceDocumentNavigation={isDemo} />
+      <MobileSidebarMenu items={allowedNavItems} brandName={brandName} logoUrl={logoUrl} forceDocumentNavigation={isDemo} canInstall={!isDemo} />
       {clinicOptions.length > 1 ? (
         <form action={switchActiveClinicAction} className="sticky top-[65px] z-30 flex items-center gap-2 border-b border-neutral-200 bg-white/95 px-4 py-2 shadow-[0_2px_8px_rgba(0,0,0,0.06)] backdrop-blur md:hidden">
           <select name="clinic_id" defaultValue={activeClinic.id} aria-label="Negócio ativo" className="h-10 min-w-0 flex-1 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-semibold">
@@ -237,6 +245,7 @@ export default async function DashboardLayout({ children }) {
 
         <SidebarNav items={allowedNavItems} forceDocumentNavigation={isDemo} />
 
+        {isDemo ? null : <InstallApp className="inline-flex w-full min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-neutral-600 transition hover:bg-white/75 hover:text-[var(--clinic-primary)]" />}
         <form action={signOutAction} className="mt-3 hidden shrink-0 border-t border-neutral-200 pt-3 md:block">
           <input type="hidden" name="next" value="/login-cliente" />
           <ActionButton className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-neutral-500 transition hover:bg-red-50 hover:text-red-700" type="submit">

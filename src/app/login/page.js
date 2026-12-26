@@ -3,10 +3,14 @@ import { redirect } from "next/navigation";
 import { LockKeyhole, ShieldCheck, Sparkles } from "lucide-react";
 import { getCurrentUser, isInternalAdminUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { InstallCapture } from "@/components/app-shell/install-app";
 import LoginForm from "./login-form";
 
 export const metadata = {
   title: "Admin | NexaWi Clínicas",
+  manifest: "/nexawi-admin.webmanifest",
+  appleWebApp: { capable: true, title: "NexaWi Admin", statusBarStyle: "default" },
+  icons: { apple: "/app/apple-180.png" },
 };
 
 // O login da conta demo restaura o ambiente antes de entrar.
@@ -27,6 +31,7 @@ export default async function LoginPage({ searchParams }) {
 
   return (
     <main className="grid min-h-screen bg-[#f7f7f4] text-neutral-950 lg:grid-cols-[minmax(0,1fr)_520px]">
+      <InstallCapture />
       <section className="hidden min-h-screen flex-col justify-between border-r border-neutral-200 bg-[#1c1c1c] p-10 text-white lg:flex">
         <Link href="/" className="flex items-center gap-2 text-orange-300"><Sparkles size={20} /><span className="text-sm font-black uppercase tracking-[0.18em]">NexaWi Clínicas</span></Link>
         <div className="max-w-xl">

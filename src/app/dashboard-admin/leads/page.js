@@ -7,6 +7,9 @@ import { loadLeadBoard, loadLeadCampaignNames, loadLeadPage } from "@/lib/admin/
 import { createLeadAction } from "../growth-actions";
 import { AdminHeader, Banner, Empty, Pagination, Panel, Pill, dateTime, ghostButton, inputClass, number, primaryButton, safely } from "../growth-ui";
 import { LeadBoard } from "./lead-board";
+import { LeadAlerts } from "../lead-alerts";
+import { getAlertEmail } from "@/lib/admin/lead-lifecycle";
+import { pushPublicKey } from "@/lib/admin/push";
 
 export const metadata = { title: "Leads | NexaWi Clínicas" };
 const PATH = "/dashboard-admin/leads";
@@ -19,9 +22,10 @@ export default async function LeadsPage({ searchParams }) {
   const filters = { q: one("q"), campanha: one("campanha"), status: one("status") };
   const asList = one("ver") === "lista";
   const page = Math.max(1, Math.min(10000, Number.parseInt(one("pagina"), 10) || 1));
-  const [result, campaigns] = await Promise.all([
+  const [result, campaigns, alertEmail] = await Promise.all([
     safely(asList ? loadLeadPage(filters, page, PAGE_SIZE) : loadLeadBoard(filters), "leads"),
     loadLeadCampaignNames(),
+    getAlertEmail().catch(() => ""),
   ]);
   const active = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
   const listHref = `${PATH}?${new URLSearchParams({ ver: "lista", ...(filters.q && { q: filters.q }), ...(filters.campanha && { campanha: filters.campanha }) })}`;
@@ -35,6 +39,8 @@ export default async function LeadsPage({ searchParams }) {
       </AdminHeader>
       {one("erro") === "dados" ? <Banner tone="danger">Confira o nome e o WhatsApp com DDD.</Banner> : null}
       {one("ok") === "excluido" ? <Banner>Contato excluído.</Banner> : null}
+
+      <LeadAlerts publicKey={pushPublicKey()} email={alertEmail} />
 
       <form action={PATH} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_200px_auto]">
         {asList ? <input type="hidden" name="ver" value="lista" /> : null}

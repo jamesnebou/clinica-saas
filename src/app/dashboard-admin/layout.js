@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { signOutAction } from "@/app/login/actions";
+import { InstallCapture } from "@/components/app-shell/install-app";
 import { AdminMobileMenu, AdminSidebarNav } from "@/app/dashboard-admin/admin-sidebar-nav";
 import { countWaitingLeads } from "@/lib/admin/growth-service";
 import { requireInternalAdmin } from "@/lib/auth/session";
@@ -50,12 +51,19 @@ function DashboardAdminSidebar({ user, waiting }) {
   );
 }
 
+export const metadata = {
+  manifest: "/nexawi-admin.webmanifest",
+  appleWebApp: { capable: true, title: "NexaWi Admin", statusBarStyle: "default" },
+  icons: { apple: "/app/apple-180.png" },
+};
+
 export default async function DashboardAdminLayout({ children }) {
   const user = await requireInternalAdmin();
   const waiting = await countWaitingLeads();
 
   return (
     <main className="premium-shell min-h-screen overflow-x-hidden text-neutral-950" style={{ "--clinic-primary": "#ed7009", "--clinic-accent": "#ffb25b" }}>
+      <InstallCapture />
       <DashboardAdminSidebar user={user} waiting={waiting} />
       <section className="min-w-0 lg:pl-72">
         <div className="mx-auto w-full max-w-7xl min-w-0 px-5 pb-10 pt-24 sm:px-8 lg:px-10 lg:pt-8">{children}</div>

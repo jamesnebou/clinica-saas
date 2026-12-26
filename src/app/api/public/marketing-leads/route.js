@@ -119,6 +119,7 @@ export async function POST(request) {
     if (known) {
       if (known.status === "perdido") await supabaseAdmin.from("clinica_marketing_leads").update({ status: "novo", motivo_perda: null, primeiro_contato_em: null, proxima_acao: null, proxima_acao_em: null }).eq("id", known.id);
       await addLeadHistory(data.id, "retorno", "Enviou o formulário do site de novo.");
+      after(() => notifyNewLead({ id: known.id, nome, whatsapp, profissionais_qtd: profissionais, utm_campaign: attribution.utm_campaign }, "retorno"));
     } else {
       await addLeadHistory(data.id, "entrada", "Chegou pelo formulário do site.");
       after(() => notifyNewLead({ id: data.id, nome, whatsapp, clinica_nome: cleanText(body.clinic_name, 120), profissionais_qtd: profissionais, utm_campaign: attribution.utm_campaign }));

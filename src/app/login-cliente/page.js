@@ -3,10 +3,14 @@ import { redirect } from "next/navigation";
 import { CalendarCheck, LockKeyhole, Palette, Sparkles } from "lucide-react";
 import { getUserClinics } from "@/lib/auth/session";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo/demo-account";
+import { InstallCapture } from "@/components/app-shell/install-app";
 import LoginForm from "@/app/login/login-form";
 
 export const metadata = {
   title: "Entrar | NexaWi Clínicas",
+  manifest: "/nexawi.webmanifest",
+  appleWebApp: { capable: true, title: "NexaWi", statusBarStyle: "default" },
+  icons: { apple: "/app/apple-180.png" },
 };
 
 // O login da conta demo restaura o ambiente antes de entrar.
@@ -22,6 +26,7 @@ export default async function LoginClientePage({ searchParams }) {
 
   return (
     <main className="grid min-h-screen bg-[#f7f7f4] text-neutral-950 lg:grid-cols-[1fr_520px]">
+      <InstallCapture />
       <section className="hidden min-h-screen flex-col justify-between border-r border-neutral-200 bg-white p-10 lg:flex">
         <Link href="/" className="flex items-center gap-2 text-[#ed7009]">
           <Sparkles size={20} />

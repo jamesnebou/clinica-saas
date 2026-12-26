@@ -138,7 +138,7 @@ export async function signUpAction(_previousState, formData) {
   // Conta que já existia volta sem identidade nova: nesse caso não há contato novo para registrar.
   if (data.user?.identities?.length !== 0) {
     const leadId = await registerSignupLead({ name, email, phone, plan: selectedPlan, attribution, sessionId, ipHash: context.ipHash });
-    if (leadId) after(() => notifyNewLead({ id: leadId, nome: name, whatsapp: phone, utm_campaign: attribution.utm_campaign }));
+    if (leadId) after(() => notifyNewLead({ id: leadId, nome: name, whatsapp: phone, utm_campaign: attribution.utm_campaign }, "cadastro"));
   }
 
   if (data.session) redirect(onboardingPath);

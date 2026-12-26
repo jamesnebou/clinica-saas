@@ -247,7 +247,7 @@ export default async function CinemaTrialPage({ searchParams }) {
         <section className="folha secao"><div className="miolo perguntas"><h2>Antes de testar</h2><div>
           <TrackedDetails question="Preciso colocar cartão?">Não. Você cria o acesso e usa por 14 dias. Só paga se decidir assinar depois.</TrackedDetails>
           <TrackedDetails question="O que acontece quando o teste acaba?">O sistema pausa os novos cadastros e agendamentos. O que você já registrou continua guardado, e basta assinar para seguir de onde parou.</TrackedDetails>
-          <TrackedDetails question="A cliente precisa baixar aplicativo?">Não. Ela marca pelo seu site, direto no navegador. Você também usa pelo navegador, no celular ou no computador.</TrackedDetails>
+          <TrackedDetails question="A cliente precisa baixar aplicativo?">Não. Ela marca pelo seu site, direto no navegador. Você também usa pelo navegador, no celular ou no computador. Se preferir, coloque o ícone da NexaWi na tela e abra como aplicativo.</TrackedDetails>
           <TrackedDetails question="Trabalho sozinha. Serve para mim?">Serve. O plano Starter foi feito para começar, e a cliente marca pelo site enquanto você atende. Como o sistema se chama NexaWi Clínicas, você vai ver a palavra “clínica” em algumas telas.</TrackedDetails>
           <TrackedDetails question="Não entendo de tecnologia. Consigo usar?">Sim. O sistema tem tutoriais em vídeo e a NexaWi ajuda você a começar pelo WhatsApp.</TrackedDetails>
           <TrackedDetails question="A recepção consegue ver o financeiro?">Só se você permitir. No Growth e no Premium, você escolhe o que cada pessoa da equipe pode acessar.</TrackedDetails>
