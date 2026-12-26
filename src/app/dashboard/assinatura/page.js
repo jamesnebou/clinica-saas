@@ -4,7 +4,7 @@ import { AlertTriangle, Check, CheckCircle2, CreditCard, ReceiptText, ShieldChec
 import { Field, PageHeader, SubmitButton } from "@/components/app-shell/ui";
 import { requireClinicSection } from "@/lib/auth/session";
 import { getClinicBillingState, getClinicPlan, getClinicUsage, getLimitRows, getSystemPlans } from "@/lib/saas/plans";
-import { filterOperationalCharges, formatBillingDate as formatDate } from "@/lib/saas/subscription-lifecycle.mjs";
+import { chargeNotice, filterOperationalCharges, isFutureRenewal, formatBillingDate as formatDate } from "@/lib/saas/subscription-lifecycle.mjs";
 import { entitlementUpgradeMessage, isFullAccessClinic, PLAN_HIGHLIGHTS, REGISTERED_CAPABILITIES } from "@/lib/saas/plan-entitlements.mjs";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { PendingPaymentCard } from "./pending-payment-card";
@@ -20,10 +20,6 @@ function formatMoney(value) {
 function pct(used, limit) {
   if (!limit) return 0;
   return Math.min(100, Math.round((Number(used || 0) / Number(limit || 1)) * 100));
-}
-
-function isOpenChargeStatus(status) {
-  return ["pending", "pendente", "overdue", "vencido"].includes(String(status || "").toLowerCase());
 }
 
 function Notice({ type, children }) {
@@ -46,7 +42,7 @@ function SelectField({ label, name, defaultValue = "", children }) {
   );
 }
 
-async function getBillingRows(clinicaId, currentSubscriptionId) {
+async function getBillingRows(clinicaId, currentSubscriptionId, subscriptionStatus) {
   const { data, error } = await supabaseAdmin
     .from("asaas_cobrancas")
     .select("id, asaas_subscription_id, status, valor, vencimento, pago_em, invoice_url, bank_slip_url, created_at")
@@ -59,7 +55,8 @@ async function getBillingRows(clinicaId, currentSubscriptionId) {
     return [];
   }
 
-  return filterOperationalCharges(data || [], currentSubscriptionId).slice(0, 6);
+  // A mensalidade que ainda está longe não entra na lista: pareceria dívida.
+  return filterOperationalCharges(data || [], currentSubscriptionId).filter((item) => !isFutureRenewal(item, subscriptionStatus)).slice(0, 6);
 }
 
 function planButtonState({ plan, currentPlan, assinaturaStatus, hasSubscription, isExempt }) {
@@ -82,14 +79,15 @@ export default async function AssinaturaPage({ searchParams }) {
     getClinicPlan(activeClinic),
     getSystemPlans(),
     getClinicUsage(activeClinic.id),
-    getBillingRows(activeClinic.id, activeClinic.asaas_subscription_id),
+    getBillingRows(activeClinic.id, activeClinic.asaas_subscription_id, activeClinic.assinatura_status),
   ]);
   const billingState = getClinicBillingState(activeClinic);
   const limits = getLimitRows({ plan: currentPlan, usage });
   const latestCharge = cobrancas[0] || null;
-  const openCharge = ["cancelada"].includes(String(activeClinic.status || "").toLowerCase()) || ["cancelada", "isenta"].includes(String(activeClinic.assinatura_status || "").toLowerCase())
+  const notice = ["cancelada"].includes(String(activeClinic.status || "").toLowerCase()) || ["cancelada", "isenta"].includes(String(activeClinic.assinatura_status || "").toLowerCase())
     ? null
-    : isOpenChargeStatus(latestCharge?.status) ? latestCharge : null;
+    : chargeNotice(cobrancas, activeClinic.assinatura_status);
+  const openCharge = notice?.charge || null;
   const assinaturaStatus = String(activeClinic.assinatura_status || "").toLowerCase();
   const hasSubscription = Boolean(activeClinic.asaas_subscription_id);
   const isExempt = assinaturaStatus === "isenta" || isFullAccessClinic(activeClinic);
@@ -128,7 +126,7 @@ export default async function AssinaturaPage({ searchParams }) {
           <PendingPaymentCard
             amount={formatMoney(openCharge.valor)}
             dueDate={formatDate(openCharge.vencimento)}
-            overdue={["overdue", "vencido"].includes(String(openCharge.status).toLowerCase())}
+            kind={notice.kind}
             invoiceUrl={openCharge.invoice_url}
           />
         ) : null}

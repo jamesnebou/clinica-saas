@@ -54,6 +54,35 @@ export function openInvoiceUrl(payments) {
   return null;
 }
 
+// A Asaas cria a mensalidade seguinte cerca de 40 dias antes do vencimento.
+// Quem está em dia só vê essa cobrança como lembrete, a partir de 3 dias antes.
+export const REMINDER_DAYS = 3;
+const OPEN_CHARGE_STATUSES = new Set(["PENDING", "PENDENTE", "OVERDUE", "VENCIDO"]);
+const isOverdueCharge = (charge) => ["OVERDUE", "VENCIDO"].includes(String(charge?.status || "").toUpperCase());
+
+function daysUntilDue(dueDate, now) {
+  const due = Date.parse(`${String(dueDate || "").slice(0, 10)}T00:00:00Z`);
+  const today = Date.parse(`${new Date(now).toLocaleDateString("en-CA", { timeZone: "America/Bahia" })}T00:00:00Z`);
+  return Number.isFinite(due) ? Math.round((due - today) / 86400000) : null;
+}
+
+export function isFutureRenewal(charge, subscriptionStatus, now = new Date()) {
+  if (!["ativa", "pausada"].includes(String(subscriptionStatus || "").toLowerCase())) return false;
+  if (!OPEN_CHARGE_STATUSES.has(String(charge?.status || "").toUpperCase()) || isOverdueCharge(charge)) return false;
+  const days = daysUntilDue(charge.vencimento, now);
+  return days !== null && days > REMINDER_DAYS;
+}
+
+// O que mostrar para a clínica: "vencido", "lembrete" (mensalidade de quem está em dia), "pagamento" (ativação) ou nada.
+export function chargeNotice(charges = [], subscriptionStatus, now = new Date()) {
+  const charge = charges
+    .filter((item) => OPEN_CHARGE_STATUSES.has(String(item?.status || "").toUpperCase()) && !isFutureRenewal(item, subscriptionStatus, now))
+    .sort((a, b) => Number(isOverdueCharge(b)) - Number(isOverdueCharge(a)) || String(a.vencimento || "").localeCompare(String(b.vencimento || "")))[0];
+  if (!charge) return null;
+  if (isOverdueCharge(charge)) return { kind: "vencido", charge };
+  return { kind: ["ativa", "pausada"].includes(String(subscriptionStatus || "").toLowerCase()) ? "lembrete" : "pagamento", charge };
+}
+
 // Data para mostrar na tela. A Asaas informa só o dia do pagamento, que é guardado como meia-noite UTC:
 // converter para o horário do Brasil mostraria o dia anterior.
 export function formatBillingDate(value) {

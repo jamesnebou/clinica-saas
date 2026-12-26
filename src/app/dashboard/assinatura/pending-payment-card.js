@@ -1,18 +1,26 @@
 import { CreditCard } from "lucide-react";
 
-export function PendingPaymentCard({ amount, dueDate, overdue, invoiceUrl }) {
+const COPY = {
+  vencido: { title: "Seu pagamento venceu", text: (date) => `Venceu em ${date}. Pague para não ter o acesso bloqueado.`, button: "Pagar agora" },
+  pagamento: { title: "Falta só o pagamento", text: (date) => `Vence em ${date}. O plano é liberado assim que o pagamento for confirmado.`, button: "Pagar agora" },
+  lembrete: { title: "Lembrete da sua mensalidade", text: (date) => `Vence em ${date}. Sua conta está em dia e o acesso continua normal.`, button: "Pagar mensalidade" },
+};
+
+export function PendingPaymentCard({ amount, dueDate, kind, invoiceUrl }) {
+  const copy = COPY[kind] || COPY.pagamento;
+  const reminder = kind === "lembrete";
   return (
-    <section aria-label="Pagamento pendente" className="mt-6 flex flex-col gap-5 rounded-lg border-2 border-[var(--clinic-primary)] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+    <section aria-label={copy.title} className={`mt-6 flex flex-col gap-5 rounded-lg bg-white ${reminder ? "border border-neutral-200" : "border-2 border-[var(--clinic-primary)]"} p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6`}>
       <div className="min-w-0">
-        <p className="text-lg font-semibold text-neutral-950">{overdue ? "Seu pagamento venceu" : "Falta só o pagamento"}</p>
+        <p className="text-lg font-semibold text-neutral-950">{copy.title}</p>
         <p className="mt-1 text-3xl font-semibold text-neutral-950">{amount}</p>
         <p className="mt-2 text-sm leading-6 text-neutral-600">
-          {overdue ? `Venceu em ${dueDate}. Pague para não ter o acesso bloqueado.` : `Vence em ${dueDate}. O plano é liberado assim que o pagamento for confirmado.`}
+          {copy.text(dueDate)}
         </p>
       </div>
       {invoiceUrl ? (
-        <a href={invoiceUrl} className="inline-flex min-h-14 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--clinic-primary)] px-8 text-base font-bold text-white transition hover:brightness-90 sm:w-auto">
-          <CreditCard size={20} aria-hidden="true" />Pagar agora
+        <a href={invoiceUrl} className={`inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg text-base font-bold transition sm:w-auto ${reminder ? "min-h-12 border border-neutral-300 px-6 text-neutral-900 hover:bg-neutral-50" : "min-h-14 bg-[var(--clinic-primary)] px-8 text-white hover:brightness-90"}`}>
+          <CreditCard size={20} aria-hidden="true" />{copy.button}
         </a>
       ) : <p className="text-sm font-semibold text-neutral-700">O link de pagamento chega no seu e-mail de cobrança.</p>}
     </section>

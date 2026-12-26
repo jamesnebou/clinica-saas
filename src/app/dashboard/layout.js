@@ -22,6 +22,7 @@ import { SystemAnnouncementBanner } from "@/components/app-shell/system-announce
 import { HolidayPopup } from "@/components/app-shell/holiday-popup";
 import { SystemAnnouncementPopup } from "@/components/app-shell/system-announcement-popup";
 import { ClinicAiConversationProvider } from "./ia/conversation-memory";
+import { chargeNotice } from "@/lib/saas/subscription-lifecycle.mjs";
 
 
 export async function generateMetadata() {
@@ -76,11 +77,7 @@ function formatDate(value) {
   return new Date(`${value}`.includes("T") ? value : `${value}T12:00:00`).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" });
 }
 
-function isOpenChargeStatus(status) {
-  return ["pending", "pendente", "overdue", "vencido"].includes(String(status || "").toLowerCase());
-}
-
-async function getOpenCharge(activeClinic) {
+async function getChargeNotice(activeClinic) {
   if (["cancelada"].includes(String(activeClinic?.status || "").toLowerCase())) return null;
   if (["cancelada", "isenta"].includes(String(activeClinic?.assinatura_status || "").toLowerCase())) return null;
 
@@ -91,16 +88,15 @@ async function getOpenCharge(activeClinic) {
     .in("status", ["pending", "pendente", "overdue", "vencido"]);
   if (activeClinic.asaas_subscription_id) query = query.eq("asaas_subscription_id", activeClinic.asaas_subscription_id);
   const { data, error } = await query
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .order("vencimento", { ascending: true })
+    .limit(10);
 
   if (error) {
     console.error("Erro ao carregar cobranca pendente:", error);
     return null;
   }
 
-  return isOpenChargeStatus(data?.status) ? data : null;
+  return chargeNotice(data || [], activeClinic.assinatura_status);
 }
 
 async function getNotificationBadgeCount(activeClinic) {
@@ -140,8 +136,8 @@ export default async function DashboardLayout({ children }) {
   const role = membership?.papel || "recepcao";
   const isDemo = isDemoLoginEmail(user?.email);
   const supabase = await createClient();
-  const [openCharge, notificationCount, plan, systemAnnouncements] = await Promise.all([
-    getOpenCharge(activeClinic),
+  const [billingNotice, notificationCount, plan, systemAnnouncements] = await Promise.all([
+    getChargeNotice(activeClinic),
     getNotificationBadgeCount(activeClinic),
     getClinicPlan(activeClinic),
     getPendingSystemAnnouncements(context),
@@ -263,10 +259,17 @@ export default async function DashboardLayout({ children }) {
             <strong>{billingState.title}.</strong> {billingState.message}
           </div>
         ) : null}
-        {openCharge ? (
+        {billingNotice?.kind === "lembrete" ? (
+          <div className="border-b border-neutral-200 bg-white/90 px-5 py-3 text-sm text-neutral-700 shadow-sm backdrop-blur sm:px-8 lg:px-10">
+            <strong>Lembrete.</strong> Sua mensalidade vence em {formatDate(billingNotice.charge.vencimento)}. Sua conta está em dia.
+            {billingNotice.charge.invoice_url ? <a href={billingNotice.charge.invoice_url} target="_blank" className="ml-2 font-bold underline">Ver fatura</a> : null}
+          </div>
+        ) : billingNotice ? (
           <div className="border-b border-amber-200 bg-amber-50/90 px-5 py-3 text-sm text-amber-900 shadow-sm backdrop-blur sm:px-8 lg:px-10">
-            <strong>Pagamento pendente.</strong> Existe uma cobrança com vencimento em {formatDate(openCharge.vencimento)}. Se não for regularizada, o sistema pode ser bloqueado automaticamente.
-            {openCharge.invoice_url ? <a href={openCharge.invoice_url} target="_blank" className="ml-2 font-bold underline">Abrir fatura</a> : null}
+            {billingNotice.kind === "vencido"
+              ? <><strong>Pagamento vencido.</strong> Venceu em {formatDate(billingNotice.charge.vencimento)}. Pague para não ter o acesso bloqueado.</>
+              : <><strong>Falta só o pagamento.</strong> O plano é liberado assim que o pagamento for confirmado.</>}
+            {billingNotice.charge.invoice_url ? <a href={billingNotice.charge.invoice_url} target="_blank" className="ml-2 font-bold underline">Abrir fatura</a> : null}
           </div>
         ) : null}
         <div className="h-1" style={{ background: "linear-gradient(90deg, var(--clinic-primary), var(--clinic-accent))" }} />
