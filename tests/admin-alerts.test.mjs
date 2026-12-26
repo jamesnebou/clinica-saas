@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import webpush from "web-push";
-import { leadNotice, normalizeSubscription, pushDeviceKey, vapidKeysFrom } from "../src/lib/admin/push-core.mjs";
+import { bookingNotice, clinicPushKey, clinicPushPrefix, leadNotice, normalizeSubscription, pushDeviceKey, vapidKeysFrom } from "../src/lib/admin/push-core.mjs";
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 const device = webpush.generateVAPIDKeys();
@@ -44,4 +44,34 @@ test("app instala com ícones que existem e sem guardar dados no aparelho", () =
     for (const icon of manifest.icons) assert.ok(existsSync(new URL(`../public${icon.src}`, import.meta.url)), icon.src);
   }
   assert.doesNotMatch(read("public/sw.js"), /caches|"fetch"/);
+});
+
+test("aviso do agendamento traz nome e horário do negócio, sem procedimento nem telefone", () => {
+  const booking = { id: "b1", nome: "Juliana  Reis", telefone: "77999990000", data_hora: "2027-01-08T17:00:00Z", pagamento_status: "sem_sinal", payload: { procedimentos: [{ nome: "Microderme" }] } };
+  const notice = bookingNotice(booking, "America/Sao_Paulo");
+  assert.equal(notice.body, "Juliana Reis, sexta-feira, 08/01 às 14:00.");
+  assert.match(bookingNotice(booking, "America/Manaus").body, /13:00/);
+  assert.match(bookingNotice({ ...booking, pagamento_status: "pendente" }, "America/Sao_Paulo").body, /Aguardando o sinal\.$/);
+  assert.doesNotMatch(JSON.stringify(notice), /Microderme|77999990000/);
+});
+
+test("aparelho é separado por negócio e a permissão vale a cada envio", () => {
+  const endpoint = "https://fcm.googleapis.com/a";
+  assert.ok(clinicPushKey("c1", endpoint).startsWith(clinicPushPrefix("c1")));
+  assert.notEqual(clinicPushKey("c1", endpoint), clinicPushKey("c2", endpoint));
+  const source = read("src/lib/notifications/clinic-push.js");
+  assert.match(source, /eq\("ativo", true\)/);
+  assert.match(source, /canAccessSection\(item\.papel, "notificacoes", item\)/);
+  assert.match(source, /isDemoClinic\(clinic\)/);
+  const actions = read("src/app/dashboard/notificacoes/push-actions.js");
+  assert.equal(actions.split("export async function ").length - 1, actions.split("return withDevice(").length - 1);
+  assert.match(actions, /requireClinicSection\("notificacoes"\)/);
+  assert.match(read("src/app/c/[slug]/actions.js"), /after\(\(\) => notifyClinicDevicesOfBooking\(/);
+});
+
+test("Sair aparece também no menu do celular", () => {
+  for (const [file, name] of [["src/components/app-shell/sidebar-nav.js", "export function MobileSidebarMenu"], ["src/app/dashboard-admin/admin-sidebar-nav.js", "export function AdminMobileMenu"]]) {
+    const source = read(file);
+    assert.match(source.slice(source.indexOf(name)), /action=\{signOutAction\}[\s\S]*Sair/, file);
+  }
 });

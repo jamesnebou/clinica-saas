@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { LogOut, Sparkles } from "lucide-react";
 import { pathWithoutClinic, requireClinic } from "@/lib/auth/session";
 import { signOutAction } from "@/app/login/actions";
+import { PushDeviceField } from "@/components/app-shell/push-device";
 import { getClinicBillingState, getClinicPlan, getSystemPlans } from "@/lib/saas/plans";
 import { buildPlanCards, describeLock, lockedSectionCapability } from "@/lib/saas/plan-entitlements.mjs";
 import { MobileSidebarMenu, SidebarNav } from "@/components/app-shell/sidebar-nav";
@@ -225,12 +226,6 @@ export default async function DashboardLayout({ children }) {
               <div className="mt-3 h-1.5 w-24 rounded-full md:mx-auto md:w-28" style={{ background: "linear-gradient(90deg, var(--clinic-primary), var(--clinic-accent))" }} />
             </div>
           </div>
-          <form action={signOutAction} className="md:hidden">
-            <input type="hidden" name="next" value="/login-cliente" />
-            <ActionButton className="rounded-lg border border-neutral-200 p-2 text-neutral-600 transition hover:border-[var(--clinic-primary)] hover:text-[var(--clinic-primary)]" type="submit" title="Sair">
-              <LogOut size={18} />
-            </ActionButton>
-          </form>
         </div>
 
         {clinicOptions.length > 1 ? (
@@ -247,7 +242,7 @@ export default async function DashboardLayout({ children }) {
 
         {isDemo ? null : <InstallApp className="inline-flex w-full min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-neutral-600 transition hover:bg-white/75 hover:text-[var(--clinic-primary)]" />}
         <form action={signOutAction} className="mt-3 hidden shrink-0 border-t border-neutral-200 pt-3 md:block">
-          <input type="hidden" name="next" value="/login-cliente" />
+          <input type="hidden" name="next" value="/login-cliente" /><PushDeviceField />
           <ActionButton className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-neutral-500 transition hover:bg-red-50 hover:text-red-700" type="submit">
             <LogOut size={17} />
             Sair

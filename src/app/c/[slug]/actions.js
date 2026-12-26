@@ -4,11 +4,13 @@ import { placeText } from "@/lib/public-site/place.mjs";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { createAsaasCustomerForPatient, createAsaasPaymentForBooking, isAsaasConfigured } from "@/lib/asaas/client";
 import { createInfinitePayCheckout } from "@/lib/infinitepay/client";
 import { resolveClinicPaymentProvider } from "@/lib/payments/provider";
 import { notifyClinicPublicBooking } from "@/lib/notifications/booking";
+import { notifyClinicDevicesOfBooking } from "@/lib/notifications/clinic-push";
 import { clinicTimeZone, dateFromClinicLocal, isWithinWorkingPeriods, getWorkingPeriods, weekdayFromDateKey, localTimeFromDate, dateKeyInTimeZone } from "@/lib/clinic/schedule";
 import { canPerformProcedures, isProfessionalOnline, isProfessionalWorking, onlineBookingWindow, professionalConfig } from "@/lib/clinic/booking-rules";
 import { totalAppointmentMinutes } from "@/lib/domain/schedule-core.mjs";
@@ -442,6 +444,8 @@ export async function createPublicBookingAction(formData) {
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/agenda");
 
+  // Depois da resposta: a cliente não espera o aviso chegar ao celular da equipe.
+  after(() => notifyClinicDevicesOfBooking({ clinic, booking: publicBooking }));
   await notifyClinicPublicBooking({
     clinic,
     booking: publicBooking,

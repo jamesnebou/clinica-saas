@@ -29,7 +29,26 @@ export function normalizeSubscription(input) {
 }
 
 export const PUSH_KEY_PREFIX = "admin_push:";
-export const pushDeviceKey = (endpoint) => `${PUSH_KEY_PREFIX}${createHash("sha256").update(String(endpoint)).digest("hex").slice(0, 40)}`;
+const deviceHash = (endpoint) => createHash("sha256").update(String(endpoint)).digest("hex").slice(0, 40);
+export const pushDeviceKey = (endpoint) => `${PUSH_KEY_PREFIX}${deviceHash(endpoint)}`;
+
+// Um registro por negócio e aparelho: o mesmo celular pode receber de mais de um lugar.
+export const clinicPushPrefix = (clinicId) => `clinic_push:${clinicId}:`;
+export const clinicPushKey = (clinicId, endpoint) => `${clinicPushPrefix(clinicId)}${deviceHash(endpoint)}`;
+
+// Vai para a tela bloqueada: nome e horário, nunca o procedimento nem o telefone.
+export function bookingNotice(booking, timeZone) {
+  const when = new Date(booking.data_hora);
+  const part = (options) => new Intl.DateTimeFormat("pt-BR", { timeZone, ...options }).format(when);
+  const name = String(booking.nome || "Cliente").replace(/\s+/g, " ").trim().slice(0, 60);
+  const waiting = booking.pagamento_status === "pendente" ? " Aguardando o sinal." : "";
+  return {
+    title: "Novo horário na agenda",
+    body: `${name}, ${part({ weekday: "long" })}, ${part({ day: "2-digit", month: "2-digit" })} às ${part({ hour: "2-digit", minute: "2-digit" })}.${waiting}`,
+    url: "/dashboard/notificacoes",
+    tag: `booking-${booking.id}`,
+  };
+}
 
 const HEADLINES = { novo: "Novo contato", retorno: "Voltou a procurar", cadastro: "Criou a conta" };
 

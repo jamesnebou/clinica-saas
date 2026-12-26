@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { requestClientPasswordResetAction, updateClientRecoveredPasswordAction } from "@/app/login/actions";
 import { PublicFormGuard } from "@/components/public-site/public-form-guard";
@@ -28,11 +28,13 @@ export function ClientPasswordResetRequestForm() {
 
 export function ClientPasswordUpdateForm() {
   const [state, formAction] = useActionState(updateClientRecoveredPasswordAction, initialState);
+  const [show, setShow] = useState(false);
   return (
     <form action={formAction} className="mt-6 space-y-4">
-      <label className="block"><span className="text-sm font-medium text-neutral-700">Nova senha</span><input className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 outline-none focus:border-[#ed7009]" type="password" name="password" autoComplete="new-password" minLength={8} required /></label>
-      <label className="block"><span className="text-sm font-medium text-neutral-700">Confirmar nova senha</span><input className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 outline-none focus:border-[#ed7009]" type="password" name="password_confirm" autoComplete="new-password" minLength={8} required /></label>
+      <label className="block"><span className="text-sm font-medium text-neutral-700">Nova senha</span><input className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 outline-none focus:border-[#ed7009]" type={show ? "text" : "password"} name="password" autoComplete="new-password" minLength={8} required /></label>
+      <label className="block"><span className="text-sm font-medium text-neutral-700">Repita a senha</span><input className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 outline-none focus:border-[#ed7009]" type={show ? "text" : "password"} name="password_confirm" autoComplete="new-password" minLength={8} required /></label>
       {!state?.ok && state?.message ? <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{state.message}</p> : null}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-600"><span>Pelo menos 8 caracteres.</span><label className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold"><input type="checkbox" checked={show} onChange={(event) => setShow(event.target.checked)} className="h-4 w-4 accent-[#c4560a]" />Mostrar senha</label></div>
       <SubmitButton pendingLabel="Salvando...">Salvar nova senha</SubmitButton>
     </form>
   );

@@ -11,7 +11,7 @@ self.addEventListener("push", (event) => {
     renotify: Boolean(data.tag),
     icon: "/app/icon-192.png",
     badge: "/app/badge-96.png",
-    data: { url: data.url || "/dashboard-admin/leads" },
+    data: { url: data.url || "/dashboard" },
   }));
 });
 
@@ -21,7 +21,9 @@ self.addEventListener("notificationclick", (event) => {
   if (url.origin !== self.location.origin) return;
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    const open = windows.find((client) => new URL(client.url).pathname.startsWith("/dashboard-admin"));
+    // Reaproveita a janela do mesmo painel: o da equipe e o do administrador são separados.
+    const area = url.pathname.split("/")[1];
+    const open = windows.find((client) => new URL(client.url).pathname.split("/")[1] === area);
     if (open) {
       await open.focus();
       try { await open.navigate(url.href); return; } catch {}

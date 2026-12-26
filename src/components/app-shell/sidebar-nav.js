@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Bell, BookOpenCheck, CalendarDays, CreditCard, KanbanSquare, LayoutDashboard, Menu, MessageCircleMore, ReceiptText, Scissors, ShoppingBag, PackageCheck, Settings, Sparkles, Stethoscope, UserCog, UsersRound, Workflow, X } from "lucide-react";
+import { BarChart3, Bell, BookOpenCheck, CalendarDays, CreditCard, KanbanSquare, LayoutDashboard, Menu, MessageCircleMore, LogOut, ReceiptText, Scissors, ShoppingBag, PackageCheck, Settings, Sparkles, Stethoscope, UserCog, UsersRound, Workflow, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { signOutAction } from "@/app/login/actions";
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import { InstallApp } from "@/components/app-shell/install-app";
+import { PushDeviceField } from "@/components/app-shell/push-device";
 import { LockedFeature } from "@/components/app-shell/locked-feature";
 
 const iconMap = {
@@ -171,6 +174,11 @@ export function MobileSidebarMenu({ items, brandName, logoUrl, forceDocumentNavi
               })}
               {canInstall ? <InstallApp className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-semibold text-neutral-600 transition hover:bg-white/75" /> : null}
             </nav>
+            {/* Fora da lista que rola: Sair fica sempre à vista. */}
+            <form action={signOutAction} className="-mx-1 shrink-0 border-t border-neutral-200 pt-3 pb-[env(safe-area-inset-bottom)]">
+              <input type="hidden" name="next" value="/login-cliente" /><PushDeviceField />
+              <ActionButton className="flex min-h-11 w-full items-center gap-3 rounded-lg px-4 py-2 text-left text-sm font-semibold text-neutral-700 transition hover:bg-red-50 hover:text-red-700" type="submit"><LogOut size={18} aria-hidden="true" />Sair</ActionButton>
+            </form>
           </aside>
         </div>
       ) : null}

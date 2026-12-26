@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { removeClinicDevice } from "@/lib/notifications/clinic-push";
 import { headers } from "next/headers";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { isInternalAdminUser } from "@/lib/auth/session";
@@ -224,6 +225,14 @@ export async function updateClientRecoveredPasswordAction(_prevState, formData) 
 
 export async function signOutAction(formData) {
   const supabase = await createClient();
+  const endpoint = String(formData?.get?.("push_endpoint") || "").slice(0, 1000);
+  if (endpoint) {
+    // Quem sai do sistema deixa de receber avisos com nomes de clientes neste aparelho.
+    try {
+      const { data } = await supabase.auth.getUser();
+      if (data?.user) await removeClinicDevice({ userId: data.user.id, endpoint });
+    } catch (error) { console.error("clinic_push_signout_failed", { code: error?.code || "unknown" }); }
+  }
   await supabase.auth.signOut({ scope: "local" });
   redirect(safeInternalNext(formData?.get?.("next"), "/login-cliente"));
 }

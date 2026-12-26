@@ -112,7 +112,7 @@ function harness(options = {}) {
     isAsaasConfigured: () => true, resolveClinicPaymentProvider: () => "asaas",
     decryptClinicSecrets: () => ({}), getTrustedAppOrigin: async () => "https://example.test",
     upsertTransactionalConsent: async () => {}, emitDomainEvent: async () => {},
-    notifyClinicPublicBooking: async () => { state.notifications++; },
+    notifyClinicPublicBooking: async () => { state.notifications++; }, after: (task) => task(), notifyClinicDevicesOfBooking: async () => { state.pushes = (state.pushes || 0) + 1; },
   };
   return {
     state, deps,
@@ -135,12 +135,12 @@ test("booking normal, sequential retry: one booking, charge and notification", a
   const h = harness();
   assert.match(await run(h.booking, form()), /^https:\/\/payment/);
   await run(h.booking, form());
-  assert.equal(h.state.bookings, 1); assert.equal(h.state.charges, 1); assert.equal(h.state.notifications, 1);
+  assert.equal(h.state.bookings, 1); assert.equal(h.state.charges, 1); assert.equal(h.state.notifications, 1); assert.equal(h.state.pushes, 1);
 });
 test("booking concurrent retry: RPC loser never calls gateway", async () => {
   const h = harness();
   await Promise.all([run(h.booking, form()), run(h.booking, form())]);
-  assert.equal(h.state.bookings, 1); assert.equal(h.state.charges, 1); assert.equal(h.state.notifications, 1);
+  assert.equal(h.state.bookings, 1); assert.equal(h.state.charges, 1); assert.equal(h.state.notifications, 1); assert.equal(h.state.pushes, 1);
 });
 test("booking ambiguous gateway failure: retry cannot issue second charge", async () => {
   const h = harness({ gatewayThrows: true });

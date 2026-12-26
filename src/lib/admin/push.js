@@ -24,16 +24,21 @@ export async function savePushDevice(input, email) {
   return true;
 }
 
+export async function hasPushDevice(endpoint) {
+  const { data, error } = await supabaseAdmin.from(TABLE).select("chave").eq("chave", pushDeviceKey(endpoint)).maybeSingle();
+  if (error) throw error;
+  return Boolean(data);
+}
+
 export async function removePushDevice(endpoint) {
   const { error } = await supabaseAdmin.from(TABLE).delete().eq("chave", pushDeviceKey(endpoint));
   if (error) throw error;
 }
 
 // Devolve em quantos aparelhos o aviso foi aceito.
-export async function sendAdminPush({ title, body, url, tag }) {
+export async function deliverPush(devices, { title, body, url, tag }) {
   const vapid = keys();
   if (!vapid) return 0;
-  const devices = await listDevices();
   const results = await Promise.all(devices.map(async ({ chave, valor }) => {
     const subscription = normalizeSubscription(valor?.subscription);
     if (!subscription) return false;
@@ -46,9 +51,11 @@ export async function sendAdminPush({ title, body, url, tag }) {
     } catch (error) {
       // Aparelho que desinstalou ou bloqueou: sai da lista sozinho.
       if ([404, 410].includes(error?.statusCode)) await supabaseAdmin.from(TABLE).delete().eq("chave", chave);
-      else console.error("admin_push_failed", { code: error?.statusCode || error?.code || "unknown" });
+      else console.error("push_failed", { code: error?.statusCode || error?.code || "unknown" });
       return false;
     }
   }));
   return results.filter(Boolean).length;
 }
+
+export const sendAdminPush = async (notice) => deliverPush(await listDevices(), notice);

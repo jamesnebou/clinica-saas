@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireInternalAdmin } from "@/lib/auth/session";
 import { ALERTS_CONFIG_KEY, sendTestAlert } from "@/lib/admin/lead-lifecycle";
-import { removePushDevice, savePushDevice } from "@/lib/admin/push";
+import { hasPushDevice, removePushDevice, savePushDevice } from "@/lib/admin/push";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 async function attempt(run) {
@@ -16,6 +16,11 @@ async function attempt(run) {
 export async function savePushAction(subscription) {
   const user = await requireInternalAdmin();
   return attempt(async () => (await savePushDevice(subscription, user.email)) ? { ok: true } : { ok: false, message: "Este navegador não aceita avisos." });
+}
+
+export async function pushStatusAction(endpoint) {
+  await requireInternalAdmin();
+  return attempt(async () => ({ ok: await hasPushDevice(endpoint) }));
 }
 
 export async function removePushAction(endpoint) {

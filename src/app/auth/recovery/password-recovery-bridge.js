@@ -1,8 +1,9 @@
 "use client";
 
-import { KeyRound } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { AccessShell } from "@/components/access/access-shell";
 import { createClient } from "@/lib/supabase/client";
 
 export function PasswordRecoveryBridge({ next, errorPath }) {
@@ -51,14 +52,9 @@ export function PasswordRecoveryBridge({ next, errorPath }) {
   }, [errorPath, next, router]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f7f7f4] px-5 py-10 text-neutral-950">
-      <div className="w-full max-w-md rounded-lg border border-neutral-200 bg-white p-6 text-center shadow-sm sm:p-7">
-        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg bg-orange-50 text-[#ed7009]">
-          <KeyRound size={21} />
-        </div>
-        <h1 className="mt-5 text-xl font-black">Validando link seguro</h1>
-        <p className="mt-2 text-sm leading-6 text-neutral-600">Aguarde enquanto preparamos a troca da sua senha.</p>
-      </div>
-    </main>
+    <AccessShell title="Só um" highlight="instante.">
+      <h2>Conferindo o seu link</h2>
+      <p role="status" className="mt-3 flex items-center gap-3 text-neutral-600"><LoaderCircle size={20} className="shrink-0 animate-spin" aria-hidden="true" />A tela da senha nova abre sozinha.</p>
+    </AccessShell>
   );
 }

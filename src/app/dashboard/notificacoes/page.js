@@ -6,6 +6,9 @@ import { createClient } from "@/lib/supabase/server";
 import { Card, EmptyClinicState, EmptyState, PageHeader } from "@/components/app-shell/ui";
 import { markAllNotificationsViewedAction, markNotificationViewedAction } from "./actions";
 import { clinicTimeZone } from "@/lib/clinic/schedule";
+import { pushPublicKey } from "@/lib/admin/push";
+import { isDemoClinic } from "@/lib/demo/demo-account";
+import { DeviceAlerts } from "./device-alerts";
 
 export const metadata = { title: "Notificações | NexaWi Clínicas" };
 
@@ -107,6 +110,8 @@ export default async function NotificacoesPage() {
             </form>
           ) : null}
         />
+
+        {isDemoClinic(activeClinic) ? null : <DeviceAlerts key={activeClinic.id} publicKey={pushPublicKey()} />}
 
         <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           {cards.map((card) => {

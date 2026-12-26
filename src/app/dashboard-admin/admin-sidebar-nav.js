@@ -16,8 +16,9 @@ import {
   MousePointerClick,
   Settings,
   UserCheck,
-  X,
-} from "lucide-react";
+  X, LogOut } from "lucide-react";
+import { signOutAction } from "@/app/login/actions";
+import { ActionButton } from "@/components/app-shell/form-buttons";
 import { useState } from "react";
 
 export const adminNavItems = [
@@ -119,7 +120,7 @@ export function AdminMobileMenu({ waiting = 0 }) {
               </button>
             </div>
 
-            <nav className="max-h-[calc(100vh-7rem)] space-y-1 overflow-y-auto py-3">
+            <nav className="max-h-[calc(100dvh-11.5rem)] space-y-1 overflow-y-auto py-3">
               {adminNavItems.map((item) => {
                 const Icon = item.icon;
                 const active = isActivePath(pathname, item.href);
@@ -143,6 +144,10 @@ export function AdminMobileMenu({ waiting = 0 }) {
                 );
               })}
             </nav>
+            <form action={signOutAction} className="border-t border-white/10 pt-3">
+              <input type="hidden" name="next" value="/login" />
+              <ActionButton type="submit" className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 text-left text-sm font-bold text-white/80 transition hover:bg-white/10"><LogOut size={17} aria-hidden="true" />Sair</ActionButton>
+            </form>
           </aside>
         </div>
       ) : null}

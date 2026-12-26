@@ -2,42 +2,16 @@
 
 import { BellRing, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { InstallApp, isAppleMobile, isInstalled } from "@/components/app-shell/install-app";
-import { removePushAction, saveAlertEmailAction, savePushAction, testAlertAction } from "./alert-actions";
+import { InstallApp } from "@/components/app-shell/install-app";
+import { PUSH_STATUS, currentSubscription, pushBlocker, subscribeDevice } from "@/components/app-shell/push-device";
+import { pushStatusAction, removePushAction, saveAlertEmailAction, savePushAction, testAlertAction } from "./alert-actions";
 import { ghostButton, inputClass, primaryButton } from "./growth-ui";
 
-const STATUS = {
-  checking: "Verificando este aparelho.",
-  off: "Este aparelho ainda não recebe avisos.",
-  on: "Este aparelho recebe os avisos.",
-  denied: "Os avisos estão bloqueados neste navegador. Libere em Configurações do site, Notificações.",
-  apple: "No iPhone e no iPad, instale o app primeiro e abra por ele para ligar os avisos.",
-  unsupported: "Este navegador não recebe avisos. Use o Chrome no Android ou no computador.",
-};
-
-const keyBytes = (key) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(key.length / 4) * 4, "=")), (char) => char.charCodeAt(0));
-const sameKey = (buffer, bytes) => !buffer || (buffer.byteLength === bytes.length && new Uint8Array(buffer).every((value, index) => value === bytes[index]));
-
-async function subscribeDevice(publicKey) {
-  const registration = await navigator.serviceWorker.register("/sw.js");
-  await navigator.serviceWorker.ready;
-  const applicationServerKey = keyBytes(publicKey);
-  const current = await registration.pushManager.getSubscription();
-  if (current && sameKey(current.options?.applicationServerKey, applicationServerKey)) return current;
-  if (current) await current.unsubscribe();
-  return registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
-}
-
 async function detect(publicKey) {
-  if (!publicKey) return "unsupported";
-  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return isAppleMobile() && !isInstalled() ? "apple" : "unsupported";
-  if (Notification.permission === "denied") return "denied";
-  if (Notification.permission !== "granted") return "off";
-  const registration = await navigator.serviceWorker.getRegistration("/");
-  if (!(await registration?.pushManager.getSubscription())) return "off";
-  // Confirma o cadastro a cada visita, para o aparelho não sair da lista em silêncio.
-  const saved = await savePushAction((await subscribeDevice(publicKey)).toJSON());
-  return saved.ok ? "on" : "off";
+  const blocker = pushBlocker(publicKey);
+  if (blocker) return blocker;
+  const subscription = await currentSubscription();
+  return subscription && (await pushStatusAction(subscription.endpoint)).ok ? "on" : "off";
 }
 
 export function LeadAlerts({ publicKey, email }) {
@@ -66,9 +40,9 @@ export function LeadAlerts({ publicKey, email }) {
   });
 
   const turnOff = () => run("push", async () => {
-    const registration = await navigator.serviceWorker.getRegistration("/");
-    const subscription = await registration?.pushManager.getSubscription();
-    if (subscription) { await removePushAction(subscription.endpoint); await subscription.unsubscribe(); }
+    // A inscrição do navegador fica: ela pode servir também aos avisos de um negócio.
+    const subscription = await currentSubscription();
+    if (subscription) await removePushAction(subscription.endpoint);
     setStatus("off");
     return null;
   });
@@ -79,7 +53,7 @@ export function LeadAlerts({ publicKey, email }) {
     <details open={status === "off" || status === "apple" || status === "denied" || undefined} className="rounded-2xl border border-neutral-200 bg-white">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3">
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${status === "on" ? "bg-emerald-100 text-emerald-800" : "bg-orange-100 text-[#a94a07]"}`}><BellRing size={18} aria-hidden="true" /></span>
-        <span className="min-w-0"><strong className="block text-sm">Avisos de novos contatos</strong><span className="block text-sm text-neutral-600">{STATUS[status]}</span></span>
+        <span className="min-w-0"><strong className="block text-sm">Avisos de novos contatos</strong><span className="block text-sm text-neutral-600">{PUSH_STATUS[status]}</span></span>
       </summary>
       <div className="grid gap-4 border-t border-neutral-200 p-4">
         <div className="flex flex-wrap gap-2">
