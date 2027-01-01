@@ -91,6 +91,13 @@ export function classifyManagementQuestion(question, lastIntent = null) {
     : { intent: null, followUp: false, message: AVAILABLE };
 }
 
+// "Como foi meu mês?", "E a semana passada?", "Como estou indo?": perguntas inteiras sobre o período, sem citar um assunto.
+export function isPeriodOverviewQuestion(question) {
+  const text = normalize(question).trim();
+  return /^(?:e\s+|entao\s+)?(?:como\s+(?:foi|esta|vai|anda|ficou)\s+)?(?:(?:o|a|no|na|meu|minha|est[ea]|ess[ea]|nest[ea]|ness[ea])\s+)*(?:mes|semana|hoje|ontem)(?:\s+(?:passad[oa]|atual|ate\s+agora|ate\s+hoje))?\W*$/.test(text)
+    || /^como\s+(?:estou|estamos|vou|vamos)\s+indo\W*$/.test(text);
+}
+
 // Lista ou contagem de horários de dias específicos: respondida pelo servidor, sem enviar nomes ao modelo.
 export function wantsAgendaDetails(question, lastIntent = null, agendaContext = null) {
   const text = normalize(question);

@@ -6,7 +6,7 @@ import { buildChatPeriod, explicitChatPeriodKey } from "../src/lib/ai/chat-perio
 import { chatReplySchema, generateChatReply } from "../src/lib/ai/chat-reply.mjs";
 import { assertChatNumbersGrounded, buildChatFacts } from "../src/lib/ai/chat-facts.mjs";
 import { blockedChatQuestion, maskChatQuestion } from "../src/lib/ai/chat-privacy.mjs";
-import { chatRequestSchema, wantsAgendaDetails } from "../src/lib/ai/chat-intents.mjs";
+import { chatRequestSchema, isPeriodOverviewQuestion, wantsAgendaDetails } from "../src/lib/ai/chat-intents.mjs";
 import { findGuide, guideForSections, isHowToQuestion, SYSTEM_GUIDE } from "../src/lib/ai/system-guide.mjs";
 import { getClinicChatCatalog } from "../src/lib/ai/chat-catalog.mjs";
 import { summarizeClinicRows } from "../src/lib/ai/clinic-summary-core.mjs";
@@ -101,7 +101,7 @@ test("numbers must match the right indicator", () => {
   assert.throws(() => assertChatNumbersGrounded("Entraram R$ 1.200,50.", { facts: buildChatFacts(snapshot, ["agenda"]), reference: "" }), /AI_UNSAFE_OUTPUT/);
 });
 
-test("generator makes one call, reports only metadata and rejects unsafe text", async () => quiet(async (logs) => {
+test("generator retries a refused answer once, reports only metadata and rejects unsafe text", async () => quiet(async (logs) => {
   const calls = [];
   const run = (output) => generateChatReply({ question: "Pergunta", context: {}, facts, tokens: { prof_1: "Lia" }, model: "test/model", tenantHash: "opaque-hash", environment: "test",
     generate: async (options) => { calls.push(options); if (output instanceof Error) throw output; return { output, usage: {} }; } });
@@ -114,8 +114,40 @@ test("generator makes one call, reports only metadata and rejects unsafe text", 
   }
   await assert.rejects(run({ message: "ok", facts: [], screen: null, extra: "leak" }), /AI_UNSAFE_OUTPUT/);
   await assert.rejects(run(new Error("provider unavailable")), /AI_UNAVAILABLE/);
-  assert.equal(calls.length, 8);
+  assert.equal(calls.length, 14);
+  assert.deepEqual([...new Set(logs.map(([, entry]) => entry.rule).filter(Boolean))].sort(), ["contagem", "dados_pessoais", "formato", "marcador", "orientacao_clinica"]);
   assert.doesNotMatch(JSON.stringify(logs), /999|dipirona|segredo|leak|Lia|Pergunta/);
+}));
+
+test("a refused answer is rewritten once within the same time limit", async () => quiet(async (logs) => {
+  const calls = [];
+  const replies = ["Foram 999 agendamentos.", "Foram 12 agendamentos."];
+  const reply = await generateChatReply({ question: "Pergunta", context: {}, facts, model: "test/model", tenantHash: "opaque-hash", environment: "test",
+    generate: async (options) => { calls.push(options); return { output: { message: replies[calls.length - 1], facts: [], screen: null }, usage: {} }; } });
+  assert.equal(reply.message, "Foram 12 agendamentos.");
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].abortSignal, calls[1].abortSignal);
+  assert.equal(calls[0].prompt, calls[1].prompt);
+  assert.match(calls[1].system, /recusada pela conferência/);
+  assert.doesNotMatch(calls[0].system, /recusada pela conferência/);
+  assert.doesNotMatch(calls[1].system, /999/);
+  assert.deepEqual(logs.map(([, entry]) => [entry.status, entry.attempt]), [["error", 1], ["ok", 2]]);
+}));
+
+test("questions about a whole period fall back to confirmed numbers", async () => quiet(async () => {
+  for (const question of ["Como foi meu mês até agora?", "Como foi minha semana?", "E no mês passado?", "Como estou indo?", "Como está hoje?"]) assert.equal(isPeriodOverviewQuestion(question), true, question);
+  for (const question of ["Como foi a consulta da Ana hoje?", "Como está o paciente hoje?", "E amanhã?", "Como foi minha semana de provas?", "Oi"]) assert.equal(isPeriodOverviewQuestion(question), false, question);
+  const ask = (question, sources = null) => runClinicChat({ body: { question, days: 30 }, clinic, user: { id: "user-a" }, model: "test/model", now,
+    limiter: async () => ({ allowed: true }), snapshot: async () => snapshot, sourcesAllowed: async ([source]) => !sources || sources.includes(source),
+    generate: async () => { throw new Error("AI_UNSAFE_OUTPUT"); } });
+  for (const [question, period] of [["Como foi meu mês até agora?", "this_month"], ["Como foi minha semana?", "this_week"], ["E no mês passado?", "last_month"]]) {
+    const result = await ask(question);
+    assert.match(result.message, /números confirmados/, question);
+    assert.equal(result.period.key, period, question);
+    assert.deepEqual(result.confirmed.map(({ label }) => label), ["Agendamentos", "Entradas realizadas", "Saídas realizadas", "Clientes novos cadastrados no período"]);
+  }
+  assert.deepEqual((await ask("Como foi meu mês?", ["agenda"])).confirmed.map(({ label }) => label), ["Agendamentos"]);
+  assert.match((await ask("Conte uma curiosidade")).message, /Não consegui responder com segurança/);
 }));
 
 test("catalog reads only active items of the clinic and only the permitted tables", async () => {

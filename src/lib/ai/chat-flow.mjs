@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { chatRequestSchema, classifyManagementQuestion, wantsAgendaDetails } from "./chat-intents.mjs";
+import { chatRequestSchema, classifyManagementQuestion, isPeriodOverviewQuestion, wantsAgendaDetails } from "./chat-intents.mjs";
 import { agendaRequestForQuestion } from "./agenda-details.mjs";
 import { buildChatPeriod, explicitChatPeriodKey } from "./chat-periods.mjs";
 import { blockedChatQuestion, containsPersonalData, maskChatQuestion } from "./chat-privacy.mjs";
@@ -144,7 +144,7 @@ export async function runClinicChat({ body, clinic, agendaClinic = clinic, user,
     // Sem uma resposta confiável do modelo, ainda entrega o que o servidor sabe sobre o assunto perguntado.
     const topic = findGuide(input.question, guide);
     if (howTo && topic) return answer({ message: `${topic.label}: ${topic.text}`, stored: topic.text, keys: [], screen: topic });
-    const intent = classifyManagementQuestion(input.question).intent;
+    const intent = classifyManagementQuestion(input.question).intent || (isPeriodOverviewQuestion(input.question) ? "overview" : null);
     const keys = (FALLBACK_FACTS[intent] || []).filter((key) => facts.some((fact) => fact.key === key));
     if (keys.length) {
       const message = error?.message === "AI_UNSAFE_OUTPUT"

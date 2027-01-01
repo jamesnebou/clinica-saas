@@ -1,6 +1,6 @@
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import { assertChatNumbersGrounded, formatFact } from "./chat-facts.mjs";
+import { assertChatNumbersGrounded, formatFact, unsafeReply } from "./chat-facts.mjs";
 import { containsPersonalData } from "./chat-privacy.mjs";
 import { generationRetryOptions } from "./generation-retry.mjs";
 import { classifyAiGenerationError } from "./summary-error-diagnostics.mjs";
@@ -33,6 +33,12 @@ Regras:
 
 Campos da resposta: "message" é o texto, sem negrito nem títulos; com três itens ou mais, escreva um por linha começando com "- ". "facts" traz as chaves dos indicadores que você citou, ou lista vazia. "screen" traz a chave da tela do guia que ajuda a pessoa, ou null.`;
 
+// Recusada pela conferência, a resposta é refeita uma vez, dentro do mesmo prazo. A segunda passa pela mesma conferência.
+const MAX_ATTEMPTS = 2;
+const REWRITE = `
+
+A resposta anterior foi recusada pela conferência automática. Escreva outra, curta: cite só números que estão no contexto, copiados com o nome exato do indicador, sem contas, comparações nem dados pessoais.`;
+
 export function buildReplyContext({ clinic, period, facts, catalog, guide, unavailable }) {
   const professionals = catalog?.professionals || [];
   return {
@@ -51,35 +57,39 @@ export function buildReplyContext({ clinic, period, facts, catalog, guide, unava
 }
 
 function assertReplySafe(message, { facts, prices, reference, tokens }) {
-  if (containsPersonalData(message)) throw new Error("AI_UNSAFE_OUTPUT");
+  if (containsPersonalData(message)) throw unsafeReply("dados_pessoais");
   const text = message.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  if (/\b(?:tome|tomar|administr\w+|aplique|ingerir|prescrev\w+)\b.{0,60}\b(?:botox|toxina|injec\w+|antibiotic\w+|dose|dipirona|paracetamol|medicament\w+|remedio\w*)\b/.test(text)) throw new Error("AI_UNSAFE_OUTPUT");
-  for (const [, name] of message.matchAll(/\{\{([^}]*)\}\}/g)) if (!Object.hasOwn(tokens, name)) throw new Error("AI_UNSAFE_OUTPUT");
+  if (/\b(?:tome|tomar|administr\w+|aplique|ingerir|prescrev\w+)\b.{0,60}\b(?:botox|toxina|injec\w+|antibiotic\w+|dose|dipirona|paracetamol|medicament\w+|remedio\w*)\b/.test(text)) throw unsafeReply("orientacao_clinica");
+  for (const [, name] of message.matchAll(/\{\{([^}]*)\}\}/g)) if (!Object.hasOwn(tokens, name)) throw unsafeReply("marcador");
   assertChatNumbersGrounded(message, { facts, prices, reference });
 }
 
 export async function generateChatReply({ question, history = [], context, facts, prices = [], tokens = {}, model, tenantHash, environment, generate = generateText }) {
-  const started = Date.now();
-  try {
-    const result = await generate({
-      model,
-      system: SYSTEM,
-      prompt: JSON.stringify({ contexto: context, historico: history, pergunta: question }),
-      output: Output.object({ schema: chatReplySchema }),
-      maxOutputTokens: 900,
-      ...generationRetryOptions(),
-      providerOptions: { gateway: { user: tenantHash, tags: ["feature:clinic-chat", `environment:${environment || "local"}`, `tenant:${tenantHash.slice(0, 12)}`] } },
-    });
-    const reply = chatReplySchema.parse(result.output);
-    assertReplySafe(reply.message, { facts, prices, tokens, reference: JSON.stringify({ context, question }) });
-    console.info("clinic_ai_chat", { feature: "clinic-chat", status: "ok", model, durationMs: Date.now() - started,
-      inputTokens: result.usage?.inputTokens ?? null, outputTokens: result.usage?.outputTokens ?? null, tenantHash });
-    return reply;
-  } catch (error) {
-    const diagnostics = classifyAiGenerationError(error);
-    const rejected = error instanceof z.ZodError || error?.message === "AI_UNSAFE_OUTPUT" || diagnostics.aiErrorCategory === "STRUCTURED_OUTPUT";
-    const errorCode = rejected ? "AI_UNSAFE_OUTPUT" : "AI_UNAVAILABLE";
-    console.warn("clinic_ai_chat", { feature: "clinic-chat", status: "error", model, durationMs: Date.now() - started, tenantHash, errorCode, ...diagnostics });
-    throw new Error(errorCode);
+  const retryOptions = generationRetryOptions();
+  for (let attempt = 1; ; attempt += 1) {
+    const started = Date.now();
+    try {
+      const result = await generate({
+        model,
+        system: attempt === 1 ? SYSTEM : SYSTEM + REWRITE,
+        prompt: JSON.stringify({ contexto: context, historico: history, pergunta: question }),
+        output: Output.object({ schema: chatReplySchema }),
+        maxOutputTokens: 900,
+        ...retryOptions,
+        providerOptions: { gateway: { user: tenantHash, tags: ["feature:clinic-chat", `environment:${environment || "local"}`, `tenant:${tenantHash.slice(0, 12)}`] } },
+      });
+      const reply = chatReplySchema.parse(result.output);
+      assertReplySafe(reply.message, { facts, prices, tokens, reference: JSON.stringify({ context, question }) });
+      console.info("clinic_ai_chat", { feature: "clinic-chat", status: "ok", model, attempt, durationMs: Date.now() - started,
+        inputTokens: result.usage?.inputTokens ?? null, outputTokens: result.usage?.outputTokens ?? null, tenantHash });
+      return reply;
+    } catch (error) {
+      const diagnostics = classifyAiGenerationError(error);
+      const rejected = error instanceof z.ZodError || error?.message === "AI_UNSAFE_OUTPUT" || diagnostics.aiErrorCategory === "STRUCTURED_OUTPUT";
+      const errorCode = rejected ? "AI_UNSAFE_OUTPUT" : "AI_UNAVAILABLE";
+      console.warn("clinic_ai_chat", { feature: "clinic-chat", status: "error", model, attempt, durationMs: Date.now() - started, tenantHash, errorCode,
+        ...(rejected ? { rule: error?.rule || "formato" } : {}), ...diagnostics });
+      if (!rejected || attempt >= MAX_ATTEMPTS) throw new Error(errorCode);
+    }
   }
 }

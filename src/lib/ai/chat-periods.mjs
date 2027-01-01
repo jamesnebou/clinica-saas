@@ -60,7 +60,7 @@ export function explicitChatPeriodKey(question) {
   if (/\bmes passado\b/.test(text)) return "last_month";
   if (/\b(?:este|esse|neste|nesse|meu|no) mes\b(?! (?:que vem|seguinte))|\bmes (?:atual|ate agora|ate hoje)\b/.test(text)) return "this_month";
   if (/\bsemana passada\b/.test(text)) return "last_week";
-  if (/\b(?:esta|essa|nesta) semana\b/.test(text)) return "this_week";
+  if (/\b(?:esta|essa|nesta) semana\b|\bminha semana\b(?! (?:que vem|seguinte))/.test(text)) return "this_week";
   if (/\bultimos? 7 dias\b/.test(text)) return "last_7_days";
   if (/\bultimos? 30 dias\b/.test(text)) return "last_30_days";
   if (/\bamanha\b/.test(text)) return "tomorrow";

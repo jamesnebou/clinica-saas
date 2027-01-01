@@ -1,4 +1,8 @@
-const UNSAFE = "AI_UNSAFE_OUTPUT";
+// "rule" é só o nome da regra, para o registro técnico; o texto recusado nunca é guardado.
+export function unsafeReply(rule) {
+  return Object.assign(new Error("AI_UNSAFE_OUTPUT"), { rule });
+}
+
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const decimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 const round = (value) => Math.round(value * 100) / 100;
@@ -55,7 +59,7 @@ const COUNT_CLAIM = new RegExp(`\\b(\\d[\\d.]*|${Object.keys(WORDS).join("|")})\
 
 // Todo número da resposta precisa existir no contexto enviado; valores com unidade precisam bater com o indicador certo.
 export function assertChatNumbersGrounded(message, { facts, prices = [], reference }) {
-  const fail = () => { throw new Error(UNSAFE); };
+  const fail = (rule) => { throw unsafeReply(rule); };
   const text = normalize(message).replace(/\u00a0/g, " ");
   const values = (pattern) => facts.filter((fact) => pattern.test(fact.key)).map((fact) => fact.value);
   const near = (list, value, tolerance) => list.some((item) => Math.abs(Math.abs(item) - Math.abs(value)) <= tolerance);
@@ -64,14 +68,14 @@ export function assertChatNumbersGrounded(message, { facts, prices = [], referen
 
   for (const sentence of text.split(/[!?;\n]+|\.(?=\s|$)/)) {
     const found = [...sentence.matchAll(/r\$\s*(-?\d[\d.]*(?:,\d+)?)/g)].map((match) => parseNumber(match[1].replace(/\.$/, "")));
-    if (found.some((value) => !near(amounts, value, 0.005))) fail();
+    if (found.some((value) => !near(amounts, value, 0.005))) fail("valor_desconhecido");
     // O sistema não apura lucro no chat: um valor só pode aparecer junto da ressalva.
-    if (found.length && /\b(?:lucro|lucrou|lucrativ\w*)\b/.test(sentence) && !/\bnao\b/.test(sentence)) fail();
+    if (found.length && /\b(?:lucro|lucrou|lucrativ\w*)\b/.test(sentence) && !/\bnao\b/.test(sentence)) fail("lucro");
     if (found.length === 1 && !/\b(?:anterior|passad[oa]|antes|saldo|menos|diferenca|preco|custa)\b/.test(sentence)) {
       const entry = /\b(?:entradas?|entrou|receb\w+|receita|fatur\w+)\b/.test(sentence);
       const exit = /\b(?:saidas?|saiu|gast\w+|despesas?)\b/.test(sentence);
-      if (entry && !exit && !near([...values(/^entradas/), ...prices], found[0], 0.005)) fail();
-      if (exit && !entry && !near([...values(/^saidas/), ...prices], found[0], 0.005)) fail();
+      if (entry && !exit && !near([...values(/^entradas/), ...prices], found[0], 0.005)) fail("entrada_trocada");
+      if (exit && !entry && !near([...values(/^saidas/), ...prices], found[0], 0.005)) fail("saida_trocada");
     }
     // Só avalia afirmações sobre o passado; sugestões e hipóteses ficam livres.
     if (!/^\s*(?:se|caso)\b/.test(sentence)) {
@@ -81,25 +85,25 @@ export function assertChatNumbersGrounded(message, { facts, prices = [], referen
       const schedule = /\b(?:agendamentos|atendimentos)\b/.test(sentence);
       if (up !== down && money !== schedule) {
         const trend = values(money ? /^variacao_entradas$/ : /^variacao_agendamentos$/)[0];
-        if (!Number.isFinite(trend) || (up ? trend <= 0 : trend >= 0)) fail();
+        if (!Number.isFinite(trend) || (up ? trend <= 0 : trend >= 0)) fail("tendencia");
       }
     }
   }
   for (const match of text.matchAll(/(-?\d+(?:[.,]\d+)?)\s*(?:%|por cento)/g)) {
-    if (!near(percents, parseNumber(match[1]), 0.05)) fail();
+    if (!near(percents, parseNumber(match[1]), 0.05)) fail("percentual");
   }
   const nouns = { agendamento: /^(?:agendamentos|concluidos|confirmados|cancelamentos|faltas|proximos|mais_realizado)/, falta: /^faltas$/,
     cancelamento: /^cancelamentos$/, cliente: /^clientes/ };
   for (const match of text.matchAll(COUNT_CLAIM)) {
     const value = match[1] in WORDS ? WORDS[match[1]] : parseNumber(match[1]);
     const expected = values(nouns[match[2] === "atendimento" ? "agendamento" : match[2]]);
-    if (!expected.includes(value)) fail();
+    if (!expected.includes(value)) fail("contagem");
   }
   const known = new Set(normalize(reference).replace(/\u00a0/g, " ").match(/\d+(?:[.,:]\d+)*/g) || []);
   for (const fact of facts) if (fact.kind === "count") known.add(String(fact.value));
   const rest = text.replace(/r\$\s*-?\d[\d.]*(?:,\d+)?/g, " ").replace(/-?\d+(?:[.,]\d+)?\s*(?:%|por cento)/g, " ")
     .replace(/(^|\n)\s*\d{1,2}[.)]\s/g, " ").replace(/\{\{[a-z_\d]+\}\}/g, " ");
   for (const [value] of rest.matchAll(/\d+(?:[.,:]\d+)*/g)) {
-    if (!known.has(value) && !known.has(value.replace(/\./g, "")) && !known.has(value.replace(/^0/, "")) && !known.has(`0${value}`)) fail();
+    if (!known.has(value) && !known.has(value.replace(/\./g, "")) && !known.has(value.replace(/^0/, "")) && !known.has(`0${value}`)) fail("numero_desconhecido");
   }
 }
