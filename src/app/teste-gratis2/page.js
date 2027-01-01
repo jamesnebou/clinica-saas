@@ -154,7 +154,7 @@ export default async function CinemaTrialPage({ searchParams }) {
           <div className="cabeca"><h2 className="titulo">Um atendimento, do pedido ao caixa.</h2><p className="apoio">Acompanhe a Juliana. Cada passo dela já deixa o próximo pronto para você.</p></div>
           <div className="passos">
             <div className="passos__lista">
-              {steps.map((step) => <article key={step.mark} className="passo"><span className="passo__n">{step.mark}</span><h3>{step.title}</h3><p className="apoio">{step.text}</p><div className="aparelho"><div className="vidro"><Screen name={step.image} alt={step.alt} /></div></div></article>)}
+              {steps.map((step) => <article key={step.mark} className="passo"><span className="passo__n">{step.mark}</span><h3>{step.title}</h3><p className="apoio">{step.text}</p><div className="aparelho"><div className="vidro"><Screen name={step.image} alt={step.alt} loading="eager" /></div></div></article>)}
             </div>
             <div className="passos__palco" />
           </div>
