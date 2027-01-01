@@ -50,6 +50,7 @@ const takeaways = [
 const ribbon = PROFESSIONS.filter((item) => item.id !== "outra").map((item) => item.label);
 
 const css = (text) => Object.fromEntries(text.split(";").map((part) => part.split(":")));
+// As telas dos passos carregam junto com a página: deixadas para depois, ficam na fila atrás do vídeo em internet lenta.
 const Screen = ({ name, alt = "", ...props }) => <Image src={`/marketing/${name.startsWith("tela") ? "profissoes" : "teste-gratis2"}/${name}.webp`} width={620} height={1294} alt={alt} unoptimized {...props} />;
 const Grid = () => <div className="malha" aria-hidden="true"><b /><b /><i /><i /></div>;
 const Cta = ({ place }) => <div className="chama"><TrackedAnchor href="#comecar" eventName="cta_click" eventData={{ location: `${PAGE}_${place}` }} className="botao">Testar 14 dias grátis</TrackedAnchor><span>Sem cartão.</span></div>;
@@ -110,7 +111,7 @@ export default async function ProfessionsPage({ searchParams }) {
           <div className="cabeca"><h2 className="titulo">Um atendimento, do pedido ao caixa.</h2><p className="apoio">O caminho é o mesmo em qualquer profissão. Cada passo já deixa o próximo pronto.</p></div>
           <div className="passos">
             <div className="passos__lista">
-              {steps.map((step) => <article key={step.mark} className="passo"><span className="passo__n">{step.mark}</span><h3>{step.title}</h3><p className="apoio">{step.text}</p><div className="aparelho"><div className="vidro"><Screen name={step.image} alt={step.alt} /></div></div></article>)}
+              {steps.map((step) => <article key={step.mark} className="passo"><span className="passo__n">{step.mark}</span><h3>{step.title}</h3><p className="apoio">{step.text}</p><div className="aparelho"><div className="vidro"><Screen name={step.image} alt={step.alt} loading="eager" /></div></div></article>)}
             </div>
             <div className="passos__palco" />
           </div>
