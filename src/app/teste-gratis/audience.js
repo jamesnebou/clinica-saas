@@ -6,13 +6,18 @@ import { resolveAudience, TRIAL_AUDIENCES } from "@/lib/marketing/trial-audience
 
 const AudienceContext = createContext(null);
 
-export function AudienceProvider({ initial, children }) {
+// Com "options", a página usa a própria lista de públicos; sem ela, a do teste grátis.
+export function AudienceProvider({ initial, options, children }) {
   const [id, setId] = useState(initial);
-  return <AudienceContext.Provider value={{ audience: resolveAudience(id), setId }}>{children}</AudienceContext.Provider>;
+  return <AudienceContext.Provider value={{ audience: options ? options.find((item) => item.id === id) || options[0] : resolveAudience(id), setId }}>{children}</AudienceContext.Provider>;
 }
 
 export function useAudience() {
   return useContext(AudienceContext).audience;
+}
+
+export function useAudienceChoice() {
+  return useContext(AudienceContext);
 }
 
 export function AudienceHeadline(props) {

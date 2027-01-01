@@ -1,0 +1,20 @@
+// Profissões da página /profissoes. "day" é um exemplo de dia de trabalho; "use" cita só recursos que existem hoje em todos os planos.
+export const PROFESSIONS = Object.freeze([
+  { id: "odontologia", label: "Dentista", day: ["Avaliação", "Limpeza", "Clareamento", "Retorno"], use: "Anamnese, termos e fotos guardados na ficha de cada paciente." },
+  { id: "manicure", label: "Manicure", day: ["Pé e mão", "Manutenção", "Alongamento", "Esmaltação"], use: "Horários curtos, um atrás do outro, sem se atropelar." },
+  { id: "psicologia", label: "Psicólogo", day: ["Sessão individual", "Primeira consulta", "Sessão individual", "Sessão de casal"], use: "A próxima sessão na agenda e o histórico na ficha." },
+  { id: "barbearia", label: "Barbeiro", day: ["Corte", "Corte e barba", "Barba", "Acabamento"], use: "O cliente escolhe o barbeiro e o horário pelo seu site." },
+  { id: "estetica", label: "Esteticista", day: ["Limpeza de pele", "Drenagem", "Peeling", "Retorno"], use: "Anamnese e fotos de antes e depois na ficha." },
+  { id: "fisioterapia", label: "Fisioterapeuta", day: ["Avaliação", "Sessão", "Sessão", "Reavaliação"], use: "Cada sessão registrada na ficha, com a evolução." },
+  { id: "cabelo", label: "Cabeleireiro", day: ["Escova", "Coloração", "Corte", "Hidratação"], use: "Cada profissional do salão com a sua agenda." },
+  { id: "nutricao", label: "Nutricionista", day: ["Primeira consulta", "Retorno", "Retorno", "Avaliação"], use: "Retornos marcados e o histórico de cada consulta no mesmo lugar." },
+  { id: "massagem", label: "Massoterapeuta", day: ["Massagem relaxante", "Drenagem", "Massagem modeladora", "Retorno"], use: "Você pode pedir um sinal para reservar o horário." },
+  { id: "tatuagem", label: "Tatuador", day: ["Conversa sobre o desenho", "Sessão", "Sessão", "Retoque"], use: "Sinal na reserva e termo guardado na ficha." },
+  { id: "maquiagem", label: "Maquiador", day: ["Teste de maquiagem", "Social", "Madrinha", "Noiva"], use: "Datas reservadas com sinal, quando você quiser." },
+  { id: "podologia", label: "Podólogo", day: ["Avaliação", "Podoprofilaxia", "Curativo", "Retorno"], use: "O que foi feito da última vez, sempre à mão." },
+  { id: "sobrancelhas", label: "Designer de sobrancelhas", day: ["Design", "Henna", "Design", "Retorno"], use: "O cliente marca pelo site enquanto você atende." },
+  { id: "pilates", label: "Instrutor de pilates", day: ["Aula experimental", "Aula individual", "Aula individual", "Avaliação"], use: "Os horários de cada instrutor em uma agenda só." },
+  { id: "personal", label: "Personal trainer", day: ["Avaliação", "Treino", "Treino", "Treino"], use: "Veja no financeiro quem pagou e o que falta receber." },
+  { id: "spa", label: "Spa", day: ["Banho relaxante", "Massagem", "Facial", "Dia de spa"], use: "Cada atendimento com a pessoa certa e no horário certo." },
+  { id: "outra", label: "Outra profissão", day: ["Primeiro atendimento", "Retorno", "Atendimento", "Atendimento"], use: "Você cadastra os seus serviços, com preço e duração." },
+].map(Object.freeze));

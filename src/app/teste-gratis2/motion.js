@@ -12,7 +12,7 @@ export function CinemaMotion() {
 }
 
 // No celular, o botão aparece depois da abertura e some enquanto o formulário está na tela.
-export function CinemaSticky() {
+export function CinemaSticky({ page = "teste_gratis2" }) {
   const [seen, setSeen] = useState({ abertura: true, comecar: false });
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => setSeen((now) => ({ ...now, ...Object.fromEntries(entries.map((entry) => [entry.target.id, entry.isIntersecting])) })));
@@ -20,7 +20,7 @@ export function CinemaSticky() {
     return () => observer.disconnect();
   }, []);
   if (seen.abertura || seen.comecar) return null;
-  return <div className="fixo hide-while-consent"><a className="botao" href="#comecar" onClick={() => trackMarketingEvent("cta_click", { location: "teste_gratis2_fixo" })}>Testar 14 dias grátis</a></div>;
+  return <div className="fixo hide-while-consent"><a className="botao" href="#comecar" onClick={() => trackMarketingEvent("cta_click", { location: `${page}_fixo` })}>Testar 14 dias grátis</a></div>;
 }
 
 // Gravação do sistema em uso. Só baixa perto da tela, toca sem som e para quando sai de vista.
@@ -52,7 +52,7 @@ export function SystemVideo({ src, poster }) {
 }
 
 // A demonstração é preparada na hora e leva alguns segundos: o botão avisa que está abrindo.
-export function DemoButton({ place }) {
+export function DemoButton({ place, page = "teste_gratis2" }) {
   const [opening, setOpening] = useState(false);
   useEffect(() => {
     const reset = () => setOpening(false);
@@ -61,7 +61,7 @@ export function DemoButton({ place }) {
   }, []);
   function open(event) {
     if (opening) { event.preventDefault(); return; }
-    trackMarketingEvent("demo_click", { location: `teste_gratis2_${place}` });
+    trackMarketingEvent("demo_click", { location: `${page}_${place}` });
     if (!event.ctrlKey && !event.metaKey && !event.shiftKey) setOpening(true);
   }
   return (
