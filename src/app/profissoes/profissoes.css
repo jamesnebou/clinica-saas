@@ -9,6 +9,7 @@
 .roda .aviso{z-index:3;left:50%;bottom:4%;translate:-50% 0;min-width:232px;text-align:center}
 .leque{display:flex;margin:0 0 26px 2px}.leque img{width:17.5%;max-width:74px;aspect-ratio:3/4;object-fit:cover;border-radius:13px;border:2px solid #ffffffd9;margin-right:-1.2%;rotate:calc((var(--n) - 2.5)*3.2deg);translate:0 calc((var(--n) - 2.5)*(var(--n) - 2.5)*1.6px);box-shadow:0 12px 26px -6px #000;animation:prof-leque .7s calc(var(--n)*.07s) var(--curva) backwards}
 .folha .chama{color:var(--tinta-apoio)}.fita__faixa{transform-origin:50vw 50%}
+.trilho__palco{grid-template-columns:100%}.quem .dia{margin-bottom:auto}.quem p b{color:#fff;font-weight:600}.caminho .chama{justify-content:center;text-align:center}
 .assina{display:grid;justify-items:center;gap:3px}.topo .assina img{width:118px;height:auto}.assina b{font-size:.68rem;font-weight:600;letter-spacing:.34em;margin-left:.3em}
 .escolha{display:grid;gap:30px}.escolha__lista{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start}
 .escolha__lista button{min-height:48px;padding:10px 20px;border-radius:99px;border:1.5px solid #cfcac3;background:#fff;color:var(--tinta);font:600 1rem/1.2 var(--fonte);cursor:pointer;transition:background .25s,border-color .25s,color .25s,transform .25s var(--curva)}

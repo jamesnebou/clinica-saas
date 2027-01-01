@@ -13,6 +13,7 @@ import { TrackedDetails, TrialForm } from "../teste-gratis/trial-form";
 import { CinemaMotion, CinemaSticky, DemoButton, SystemVideo } from "../teste-gratis2/motion";
 import { ProfessionPicker } from "./picker";
 import { PROFESSIONS } from "./professions.mjs";
+import { Anywhere, Compare, FeatureList, LessToCheck, MadeFor, TwoPaths } from "./sections";
 import "../teste-gratis2/cinema.css";
 import "./profissoes.css";
 
@@ -118,11 +119,20 @@ export default async function ProfessionsPage({ searchParams }) {
           <div className="fecho"><p className="nota">Telas do sistema, com serviços e nomes de exemplo.</p><Cta place="passos" /></div>
         </div></section>
 
-        <div className="fita" aria-hidden="true"><div className="fita__faixa">{[0, 1].map((copy) => <div key={copy}>{ribbon.map((text) => <span key={text}>{text}</span>)}</div>)}</div></div>
+        <LessToCheck />
+
+        <MadeFor />
+
+        <Compare price={plans[0]?.price || "R$ 69"}><Cta place="comparativo" /></Compare>
 
         <section className="secao meio leva"><Grid /><div className="miolo">
+          <Anywhere />
           <div className="recibo"><h3>O que você leva</h3><ul>{takeaways.map(([name, text]) => <li key={name}><Check size={20} strokeWidth={3} aria-hidden="true" /><p><b>{name}</b> {text}</p></li>)}</ul><Cta place="leva" /></div>
         </div></section>
+
+        <FeatureList><Cta place="recursos" /></FeatureList>
+
+        <div className="fita" aria-hidden="true"><div className="fita__faixa">{[0, 1].map((copy) => <div key={copy}>{ribbon.map((text) => <span key={text}>{text}</span>)}</div>)}</div></div>
 
         <section id="planos" className="folha secao"><div className="miolo">
           <MarketingSectionView targetId="planos" eventName="pricing_view" metadata={{ location: PAGE, segment: PAGE }} />
@@ -134,6 +144,8 @@ export default async function ProfessionsPage({ searchParams }) {
             <PlanCta plan={plan.slug} segment={PAGE} label="Testar este plano" className="plano__botao" />
           </article>)}</div>
         </div></section>
+
+        <section className="secao meio"><Grid /><div className="miolo"><TwoPaths><Cta place="caminhos" /></TwoPaths></div></section>
 
         <section className="secao meio"><Grid /><div className="miolo">
           <div className="viva oferta"><span className="viva__fundo" />
