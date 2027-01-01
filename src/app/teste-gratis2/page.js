@@ -99,7 +99,7 @@ const ribbon = ["14 dias grátis", "sem cartão", "da agenda ao caixa", "14 dias
 const Screen = ({ name, alt = "", ...props }) => <Image src={`/marketing/teste-gratis2/${name}.webp`} width={620} height={1294} alt={alt} unoptimized {...props} />;
 const Grid = () => <div className="malha" aria-hidden="true"><b /><b /><i /><i /></div>;
 const Mark = ({ kind }) => { const [Icon, label] = MARKS[kind]; return <span className={`marca marca--${kind}`} role="img" aria-label={label}><Icon size={16} strokeWidth={3} /></span>; };
-const Device = ({ kind, width, height }) => <div className={`tela tela--${kind}`} data-lugar={kind}><div><Image src={`/marketing/teste-gratis2/uso-${kind}.webp`} width={width} height={height} alt="" unoptimized /></div></div>;
+const Device = ({ kind, width, height }) => <div className={`tela tela--${kind}`} data-lugar={kind}><div><Image src={`/marketing/teste-gratis2/uso-${kind}.webp`} width={width} height={height} alt="" unoptimized loading="eager" fetchPriority="low" /></div></div>;
 const Cta = ({ place }) => <div className="chama"><TrackedAnchor href="#comecar" eventName="cta_click" eventData={{ location: `teste_gratis2_${place}` }} className="botao">Testar 14 dias grátis</TrackedAnchor><span>Sem cartão.</span></div>;
 const Words = ({ children }) => children.split(" ").map((word, index) => <span key={index}><span className="pal">{word}</span>{" "}</span>);
 
